@@ -67,6 +67,8 @@ export function settle(ctx: Ctx): void {
       s.phase = { k: 'over' };
       return;
     }
+    // The picker traded away their last tile while choosing: nothing left to pick, skip it.
+    if (s.phase.k === 'pickTile' && !ownedTiles(s, s.phase.player).length) s.phase = { k: 'resolving' };
     if (s.phase.k !== 'resolving' && s.phase.k !== 'debt') return;
 
     if (s.debts.length) {

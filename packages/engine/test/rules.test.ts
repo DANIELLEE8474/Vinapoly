@@ -357,6 +357,13 @@ describe('cards', () => {
     expect(cash(r, 'p1') - cash(s, 'p1')).toBe(100);
   });
 
+  it('trading away your last tile while picking skips the pick', () => {
+    let s = draw('chance', 'chance-vn3', 7, (d) => (d.props[39] = { owner: 'p1', houses: 0, mortgaged: false })).s;
+    s = act(s, { t: 'offerTrade', player: 'p1', to: 'p2', give: { cash: 0, tiles: [39], jailCards: [] }, get: { cash: 1, tiles: [], jailCards: [] } }).s;
+    s = act(s, { t: 'acceptTrade', player: 'p2' }).s;
+    expect(s.phase.k).toBe('postRoll');
+  });
+
   it('nearest station behind: no salary', () => {
     const r = draw('chance', 'chance-vn2', 7).s;
     expect(pl(r, 'p1').pos).toBe(5);
