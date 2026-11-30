@@ -1,0 +1,49 @@
+import { applyAction, createGame, type Action, type CreateGameOptions, type GameEvent, type GameState } from '../src';
+
+export function game(opts: Partial<CreateGameOptions> = {}): GameState {
+  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts });
+}
+
+/** Copy of `s` changed by `f` (tests set up positions, owners, cash, decks directly). */
+export function mod(s: GameState, f: (d: GameState) => void): GameState {
+  const d = structuredClone(s);
+  f(d);
+  return d;
+}
+
+export interface Step {
+  s: GameState;
+  ev: GameEvent[];
+}
+
+export function act(s: GameState, a: Action): Step {
+  const r = applyAction(s, a);
+  return { s: r.state, ev: r.events };
+}
+
+export const roll = (s: GameState, player: string, a: number, b: number): Step =>
+  act(s, { t: 'roll', player, dice: [a, b] });
+
+export const cash = (s: GameState, id: string) => s.players.find((p) => p.id === id)!.cash;
+export const pl = (s: GameState, id: string) => s.players.find((p) => p.id === id)!;
+
+/** Give tiles to a player. */
+export function own(s: GameState, id: string, tiles: number[], houses = 0): GameState {
+  return mod(s, (d) => {
+    for (const t of tiles) d.props[t] = { owner: id, houses, mortgaged: false };
+  });
+}
+
+/** Put `id` three tiles before `tile` and roll 1+2 onto it (no doubles). */
+export function landOn(s: GameState, id: string, tile: number): Step {
+  const start = (tile - 3 + 40) % 40;
+  const salary = start > tile ? 200 : 0;
+  const prepared = mod(s, (d) => {
+    const p = d.players.find((x) => x.id === id)!;
+    p.pos = start;
+    p.cash -= salary; // cancel the Go salary so cash checks stay simple
+    d.turn.current = id;
+    d.phase = { k: 'preRoll' };
+  });
+  return roll(prepared, id, 1, 2);
+}

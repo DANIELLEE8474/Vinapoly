@@ -1,0 +1,439 @@
+// Turn resolution: the task loop, landing, cards, money, debts, bankruptcy and turn order.
+//
+// Flow: an action sets phase 'resolving' and queues tasks in state.todo, then calls settle().
+// settle() runs until a player must decide (buy, auction, pickTile, debt) or nothing is left; then
+// the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
+import { BOARD, BOARD_SIZE, ECONOMY, FREE_PARKING, JAIL, STATION_TILES, UTILITY_TILES, interestOn, isOwnable } from './data/board';
+import { CARD_BY_ID, type DeckId } from './data/cards';
+import {
+  alivePlayers,
+  baseRent,
+  buildingCount,
+  isAlive,
+  netWorth,
+  nextAlive,
+  ownedTiles,
+  player,
+  rentBoost,
+  seatOrderFrom,
+  type Ctx,
+} from './helpers';
+import { rollDie } from './rng';
+import type { Debt, GameState, PlayerId, Task } from './types';
+
+// ---------------------------------------------------------------- money
+
+function credit(ctx: Ctx, to: PlayerId | null, amount: number, toPot: boolean): void {
+  if (amount <= 0) return;
+  if (to !== null && isAlive(ctx.s, to)) player(ctx.s, to).cash += amount;
+  else if (toPot && ctx.s.init.options.freeParkingPot) ctx.s.pot += amount;
+}
+
+function payDebtNow(ctx: Ctx, d: Debt): void {
+  player(ctx.s, d.debtor).cash -= d.amount;
+  if (d.payees) {
+    for (const p of d.payees) {
+      credit(ctx, p.player, p.amount, false);
+      ctx.emit({ e: 'paid', from: d.debtor, to: p.player, amount: p.amount, reason: d.reason });
+    }
+    return;
+  }
+  credit(ctx, d.creditor, d.amount, !!d.toPot);
+  ctx.emit({ e: 'paid', from: d.debtor, to: d.creditor, amount: d.amount, reason: d.reason });
+}
+
+/** Charge now if the cash is there (and nothing older is pending for that player), else queue a debt. */
+export function charge(ctx: Ctx, d: Debt): void {
+  if (d.amount <= 0) return;
+  const p = player(ctx.s, d.debtor);
+  if (p.cash >= d.amount && !ctx.s.debts.some((x) => x.debtor === d.debtor)) payDebtNow(ctx, d);
+  else {
+    ctx.s.debts.push(d);
+    ctx.emit({ e: 'debt', debtor: d.debtor, amount: d.amount, creditor: d.creditor });
+  }
+}
+
+export function receive(ctx: Ctx, id: PlayerId, amount: number, reason: string): void {
+  player(ctx.s, id).cash += amount;
+  ctx.emit({ e: 'paid', from: 'bank', to: id, amount, reason });
+}
+
+// ---------------------------------------------------------------- the loop
+
+export function settle(ctx: Ctx): void {
+  const s = ctx.s;
+  for (let guard = 0; guard < 10_000; guard++) {
+    if (s.winner) {
+      s.phase = { k: 'over' };
+      return;
+    }
+    if (s.phase.k !== 'resolving' && s.phase.k !== 'debt') return;
+
+    if (s.debts.length) {
+      const d = s.debts[0];
+      if (!isAlive(s, d.debtor)) {
+        s.debts.shift();
+        continue;
+      }
+      if (player(s, d.debtor).cash >= d.amount) {
+        s.debts.shift();
+        payDebtNow(ctx, d);
+        s.phase = { k: 'resolving' };
+        continue;
+      }
+      s.phase = { k: 'debt' };
+      return;
+    }
+    s.phase = { k: 'resolving' };
+
+    if (s.auctionQueue.length) {
+      startAuction(ctx, s.auctionQueue.shift()!);
+      continue;
+    }
+
+    const task = s.todo.shift();
+    if (task) {
+      runTask(ctx, task);
+      continue;
+    }
+
+    if (!isAlive(s, s.turn.current)) startNextTurn(ctx);
+    else s.phase = { k: 'postRoll' };
+    return;
+  }
+  throw new Error('settle: no progress');
+}
+
+function startAuction(ctx: Ctx, tile: number): void {
+  const s = ctx.s;
+  const active = seatOrderFrom(s, s.turn.current).filter((id) => player(s, id).cash >= 1);
+  ctx.emit({ e: 'auctionStart', tile });
+  if (!active.length) {
+    ctx.emit({ e: 'auctionNoSale', tile });
+    return;
+  }
+  s.phase = { k: 'auction', tile, high: null, active, turn: 0 };
+}
+
+/** Called after every bid/pass: closes the auction when it is decided. */
+export function checkAuctionEnd(ctx: Ctx): void {
+  const s = ctx.s;
+  const ph = s.phase;
+  if (ph.k !== 'auction') return;
+  if (ph.active.length === 0) {
+    ctx.emit({ e: 'auctionNoSale', tile: ph.tile });
+  } else if (ph.high && ph.active.length === 1 && ph.active[0] === ph.high.player) {
+    const { player: winner, amount } = ph.high;
+    player(s, winner).cash -= amount;
+    s.props[ph.tile].owner = winner;
+    ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount });
+  } else return;
+  s.phase = { k: 'resolving' };
+  settle(ctx);
+}
+
+// ---------------------------------------------------------------- tasks
+
+function runTask(ctx: Ctx, task: Task): void {
+  const s = ctx.s;
+  const me = player(s, s.turn.current);
+  switch (task.k) {
+    case 'move': {
+      const from = me.pos;
+      const raw = from + task.by;
+      const to = ((raw % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
+      me.pos = to;
+      ctx.emit({ e: 'moved', player: me.id, from, to });
+      if (task.by > 0 && raw >= BOARD_SIZE) paySalary(ctx, to);
+      s.todo.unshift({ k: 'land' });
+      return;
+    }
+    case 'moveTo': {
+      const from = me.pos;
+      me.pos = task.tile;
+      ctx.emit({ e: 'moved', player: me.id, from, to: task.tile });
+      if (task.collectSalary && (task.tile < from || task.tile === 0)) paySalary(ctx, task.tile);
+      s.todo.unshift({ k: 'land', rentMult: task.rentMult, utilityRoll: task.utilityRoll });
+      return;
+    }
+    case 'land':
+      land(ctx, task);
+      return;
+    case 'goToJail':
+      sendToJail(ctx, me.id, task.reason);
+      return;
+    case 'forcedFineThenMove':
+      charge(ctx, { debtor: me.id, amount: ECONOMY.jailFine, creditor: null, toPot: true, reason: 'jailFine' });
+      s.todo.unshift({ k: 'move', by: task.by });
+      return;
+  }
+}
+
+function paySalary(ctx: Ctx, landedOn: number): void {
+  const exact = landedOn === 0 && ctx.s.init.options.doubleOnGo;
+  ctx.emit({ e: 'salary', player: ctx.s.turn.current, amount: exact ? 2 * ECONOMY.salary : ECONOMY.salary });
+  player(ctx.s, ctx.s.turn.current).cash += exact ? 2 * ECONOMY.salary : ECONOMY.salary;
+}
+
+export function sendToJail(ctx: Ctx, id: PlayerId, reason: 'tile' | 'card' | 'doubles'): void {
+  const s = ctx.s;
+  const p = player(s, id);
+  const from = p.pos;
+  p.pos = JAIL;
+  p.inJail = true;
+  p.jailTurns = 0;
+  if (s.turn.current === id) {
+    s.turn.extraRoll = false;
+    s.turn.doublesCount = 0;
+    s.todo = [];
+  }
+  if (from !== JAIL) ctx.emit({ e: 'moved', player: id, from, to: JAIL });
+  ctx.emit({ e: 'jailed', player: id, reason });
+}
+
+function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
+  const s = ctx.s;
+  const me = player(s, s.turn.current);
+  const tile = BOARD[me.pos];
+  switch (tile.kind) {
+    case 'corner':
+      if (tile.corner === 'goToJail') s.todo.unshift({ k: 'goToJail', reason: 'tile' });
+      else if (tile.corner === 'freeParking') landFreeParking(ctx);
+      return;
+    case 'tax':
+      charge(ctx, { debtor: me.id, amount: tile.amount, creditor: null, toPot: true, reason: 'tax' });
+      return;
+    case 'chance':
+    case 'chest':
+      drawCard(ctx, tile.kind);
+      return;
+    default: {
+      if (!isOwnable(tile)) return;
+      const ps = s.props[me.pos];
+      if (ps.owner === null) {
+        s.phase = { k: 'buy', tile: me.pos };
+        return;
+      }
+      if (ps.owner === me.id || ps.mortgaged) return;
+      const owner = player(s, ps.owner);
+      if (s.init.options.noRentInJail && owner.inJail) return;
+      let dice = s.turn.lastDice ? s.turn.lastDice[0] + s.turn.lastDice[1] : 0;
+      let utilMult: number | undefined;
+      if (task.utilityRoll) {
+        const d: [number, number] = [rollDie(s.rng), rollDie(s.rng)];
+        ctx.emit({ e: 'rolled', player: me.id, dice: d, doubles: d[0] === d[1], purpose: 'utility' });
+        dice = d[0] + d[1];
+        utilMult = 10;
+      }
+      const rent = baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos);
+      charge(ctx, { debtor: me.id, amount: rent, creditor: owner.id, reason: 'rent' });
+    }
+  }
+}
+
+function landFreeParking(ctx: Ctx): void {
+  const s = ctx.s;
+  const id = s.turn.current;
+  if (s.init.options.festival) {
+    if (ownedTiles(s, id).length) s.phase = { k: 'pickTile', player: id, reason: 'festival' };
+    return;
+  }
+  if (s.init.options.freeParkingPot && s.pot > 0) {
+    ctx.emit({ e: 'potTaken', player: id, amount: s.pot });
+    player(s, id).cash += s.pot;
+    s.pot = 0;
+  }
+}
+
+/** First tile of `kinds` strictly ahead (dir 1) or behind (dir -1). */
+function nearest(from: number, tiles: readonly number[], dir: 1 | -1): number {
+  for (let k = 1; k <= BOARD_SIZE; k++) {
+    const t = (((from + dir * k) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
+    if (tiles.includes(t)) return t;
+  }
+  throw new Error('nearest: none');
+}
+
+function drawCard(ctx: Ctx, deck: DeckId): void {
+  const s = ctx.s;
+  const me = player(s, s.turn.current);
+  const id = s.decks[deck].shift();
+  if (!id) return; // every card of the deck is held as a jail card
+  const card = CARD_BY_ID[id];
+  ctx.emit({ e: 'card', player: me.id, deck, card: id });
+  if (card.effect.k === 'jailFree') me.jailCards.push(id);
+  else s.decks[deck].push(id);
+  const ef = card.effect;
+  const others = alivePlayers(s).filter((p) => p.id !== me.id);
+  switch (ef.k) {
+    case 'moveTo':
+      s.todo.unshift({ k: 'moveTo', tile: ef.tile, collectSalary: true });
+      return;
+    case 'nearest': {
+      const tiles = ef.kind === 'station' ? STATION_TILES : UTILITY_TILES;
+      const to = nearest(me.pos, tiles, 1);
+      s.todo.unshift(
+        ef.kind === 'station'
+          ? { k: 'moveTo', tile: to, collectSalary: true, rentMult: 2 }
+          : { k: 'moveTo', tile: to, collectSalary: true, utilityRoll: true },
+      );
+      return;
+    }
+    case 'nearestBack':
+      s.todo.unshift({ k: 'moveTo', tile: nearest(me.pos, STATION_TILES, -1), collectSalary: false });
+      return;
+    case 'moveBy':
+      s.todo.unshift({ k: 'move', by: ef.steps });
+      return;
+    case 'gain':
+      receive(ctx, me.id, ef.amount, 'card');
+      return;
+    case 'pay':
+      charge(ctx, { debtor: me.id, amount: ef.amount, creditor: null, toPot: true, reason: 'card' });
+      return;
+    case 'payEach':
+      charge(ctx, {
+        debtor: me.id,
+        amount: ef.amount * others.length,
+        creditor: null,
+        payees: others.map((p) => ({ player: p.id, amount: ef.amount })),
+        reason: 'card',
+      });
+      return;
+    case 'collectEach':
+      for (const p of others) charge(ctx, { debtor: p.id, amount: ef.amount, creditor: me.id, reason: 'card' });
+      return;
+    case 'repairs': {
+      const { houses, hotels } = buildingCount(s, me.id);
+      const amount = houses * ef.house + hotels * ef.hotel;
+      charge(ctx, { debtor: me.id, amount, creditor: null, toPot: true, reason: 'repairs' });
+      return;
+    }
+    case 'jailFree':
+      return;
+    case 'goToJail':
+      s.todo.unshift({ k: 'goToJail', reason: 'card' });
+      return;
+    case 'skipTurn':
+      me.skipTurns += ef.turns;
+      ctx.emit({ e: 'skipTurns', player: me.id, turns: ef.turns });
+      return;
+    case 'landFever':
+      if (ownedTiles(s, me.id).length) s.phase = { k: 'pickTile', player: me.id, reason: 'fever' };
+      return;
+  }
+}
+
+// ---------------------------------------------------------------- bankruptcy
+
+/** Sell every building to the bank at half price (houses return to the bank). */
+function liquidateBuildings(s: GameState, id: PlayerId): void {
+  for (const t of ownedTiles(s, id)) {
+    const tile = BOARD[t];
+    const ps = s.props[t];
+    if (tile.kind !== 'land' || ps.houses === 0) continue;
+    player(s, id).cash += Math.floor(tile.houseCost / 2) * ps.houses;
+    if (ps.houses === 5) s.bank.hotels++;
+    else s.bank.houses += ps.houses;
+    ps.houses = 0;
+  }
+}
+
+export function goBankrupt(ctx: Ctx, debtor: PlayerId, creditor: PlayerId | null): void {
+  const s = ctx.s;
+  const p = player(s, debtor);
+  liquidateBuildings(s, debtor);
+  const tiles = ownedTiles(s, debtor);
+  const heir = creditor !== null && isAlive(s, creditor) ? creditor : null;
+  if (heir) {
+    const h = player(s, heir);
+    h.cash += p.cash;
+    h.jailCards.push(...p.jailCards);
+    let fees = 0;
+    for (const t of tiles) {
+      const ps = s.props[t];
+      ps.owner = heir;
+      if (ps.mortgaged) {
+        fees += interestOn(t);
+        ps.liftAtPar = true;
+      }
+    }
+    if (fees) charge(ctx, { debtor: heir, amount: fees, creditor: null, reason: 'interest' });
+  } else {
+    for (const card of p.jailCards) s.decks[CARD_BY_ID[card].deck].push(card);
+    for (const t of tiles) {
+      s.props[t] = { owner: null, houses: 0, mortgaged: false };
+      if (!s.init.options.noAuction) s.auctionQueue.push(t);
+    }
+  }
+  p.cash = 0;
+  p.jailCards = [];
+  p.bankrupt = true;
+  p.inJail = false;
+  p.skipTurns = 0;
+  ctx.emit({ e: 'bankrupt', player: debtor, creditor: heir });
+
+  s.debts = s.debts.filter((d) => d.debtor !== debtor);
+  if (s.trade && (s.trade.from === debtor || s.trade.to === debtor)) {
+    ctx.emit({ e: 'tradeCancelled', id: s.trade.id, why: 'stale' });
+    s.trade = null;
+  }
+  if (s.fever?.player === debtor) s.fever = null;
+  if (s.turn.current === debtor) {
+    s.todo = [];
+    s.turn.extraRoll = false;
+  }
+  checkLastStanding(ctx);
+}
+
+export function checkLastStanding(ctx: Ctx): void {
+  const alive = alivePlayers(ctx.s);
+  if (alive.length === 1 && !ctx.s.winner) declareWinner(ctx, alive[0].id, 'lastStanding');
+}
+
+function declareWinner(ctx: Ctx, id: PlayerId, reason: 'lastStanding' | 'maxRounds'): void {
+  ctx.s.winner = id;
+  ctx.s.endReason = reason;
+  ctx.s.phase = { k: 'over' };
+  ctx.s.todo = [];
+  ctx.s.debts = [];
+  ctx.s.auctionQueue = [];
+  ctx.emit({ e: 'won', player: id, reason });
+}
+
+// ---------------------------------------------------------------- turn order
+
+export function startNextTurn(ctx: Ctx): void {
+  const s = ctx.s;
+  const n = s.players.length;
+  const firstIdx = s.players.findIndex((p) => p.id === s.init.firstPlayer);
+  const rel = (id: PlayerId) => (s.players.findIndex((p) => p.id === id) - firstIdx + n) % n;
+  let cur = s.turn.current;
+  // "Lift at par" lasts until the end of the new owner's own turn.
+  for (const ps of Object.values(s.props)) if (ps.owner === cur) delete ps.liftAtPar;
+  for (let guard = 0; guard < 1000; guard++) {
+    const next = nextAlive(s, cur);
+    let round = s.turn.round;
+    if (rel(next) <= rel(cur)) round++;
+    const max = s.init.options.maxRounds;
+    if (max !== null && round > max) {
+      const ranked = alivePlayers(s).sort((a, b) => netWorth(s, b.id) - netWorth(s, a.id));
+      declareWinner(ctx, ranked[0].id, 'maxRounds');
+      return;
+    }
+    s.turn = { n: s.turn.n + 1, round, current: next, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null };
+    if (s.fever?.player === next) s.fever = null;
+    const p = player(s, next);
+    if (p.skipTurns > 0) {
+      p.skipTurns--;
+      if (p.inJail) p.jailTurns = Math.min(p.jailTurns + 1, 2);
+      ctx.emit({ e: 'skipped', player: next });
+      cur = next;
+      continue;
+    }
+    ctx.emit({ e: 'turn', player: next, n: s.turn.n, round });
+    s.phase = { k: 'preRoll' };
+    return;
+  }
+  throw new Error('startNextTurn: no progress');
+}

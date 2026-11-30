@@ -1,0 +1,471 @@
+// Validation and application of every action type.
+import { BOARD, ECONOMY, GROUP_TILES, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
+import { CARD_BY_ID } from './data/cards';
+import { groupHasMortgage, groupOf, isAlive, ownsGroup, player, tileIsBare, type Ctx } from './helpers';
+import { charge, checkAuctionEnd, goBankrupt, sendToJail, settle, startNextTurn } from './resolve';
+import { rollDie } from './rng';
+import type { Action, ActionType, GameState, PlayerId, TradeSide } from './types';
+
+export interface ActionError {
+  code: string;
+  message: string;
+}
+
+const err = (code: string, message: string): ActionError => ({ code, message });
+
+type ActionOf<T extends ActionType> = Extract<Action, { t: T }>;
+
+interface ActionDef<T extends ActionType> {
+  validate(s: GameState, a: ActionOf<T>): ActionError | null;
+  apply(ctx: Ctx, a: ActionOf<T>): void;
+}
+
+const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
+const isTile = (x: unknown): x is number => isInt(x) && x >= 0 && x < BOARD.length;
+
+function needCurrent(s: GameState, id: PlayerId, ...phases: GameState['phase']['k'][]): ActionError | null {
+  if (s.turn.current !== id) return err('NOT_YOUR_TURN', 'It is not your turn.');
+  if (!phases.includes(s.phase.k)) return err('WRONG_PHASE', `Not allowed in phase ${s.phase.k}.`);
+  return null;
+}
+
+/** Phases in which a player may raise money from the bank (sell / mortgage) or trade. */
+const MANAGE_PHASES: GameState['phase']['k'][] = ['preRoll', 'buy', 'debt', 'pickTile', 'postRoll'];
+
+function needOwner(s: GameState, id: PlayerId, tile: unknown): ActionError | null {
+  if (!isTile(tile) || !isOwnable(BOARD[tile])) return err('BAD_TILE', 'Not an ownable tile.');
+  if (s.props[tile].owner !== id) return err('NOT_OWNER', 'You do not own this tile.');
+  return null;
+}
+
+function validSide(s: GameState, id: PlayerId, side: TradeSide): ActionError | null {
+  if (!side || typeof side !== 'object') return err('BAD_TRADE', 'Malformed trade.');
+  if (!isInt(side.cash) || side.cash < 0) return err('BAD_TRADE', 'Cash must be a whole number >= 0.');
+  if (!Array.isArray(side.tiles) || !Array.isArray(side.jailCards)) return err('BAD_TRADE', 'Malformed trade.');
+  if (new Set(side.tiles).size !== side.tiles.length || new Set(side.jailCards).size !== side.jailCards.length)
+    return err('BAD_TRADE', 'Duplicate items.');
+  const p = player(s, id);
+  if (side.cash > p.cash) return err('TRADE_CASH', `${id} does not have that much cash.`);
+  for (const t of side.tiles) {
+    const e = needOwner(s, id, t);
+    if (e) return err('TRADE_TILE', `${id} does not own tile ${t}.`);
+    if (!tileIsBare(s, t)) return err('TRADE_BUILDINGS', 'Sell the buildings of the whole colour group first.');
+  }
+  for (const c of side.jailCards) if (!p.jailCards.includes(c)) return err('TRADE_CARD', `${id} does not hold ${c}.`);
+  return null;
+}
+
+/** Fee the receiver pays for mortgaged tiles they receive. */
+const mortgageFees = (s: GameState, tiles: number[]) =>
+  tiles.reduce((sum, t) => sum + (s.props[t].mortgaged ? interestOn(t) : 0), 0);
+
+function validTrade(s: GameState, from: PlayerId, to: PlayerId, give: TradeSide, get: TradeSide): ActionError | null {
+  if (!isAlive(s, to) || to === from) return err('BAD_TRADE', 'Pick another player still in the game.');
+  const e = validSide(s, from, give) ?? validSide(s, to, get);
+  if (e) return e;
+  if (!give.cash && !give.tiles.length && !give.jailCards.length && !get.cash && !get.tiles.length && !get.jailCards.length)
+    return err('BAD_TRADE', 'An empty trade.');
+  const fromCash = player(s, from).cash - give.cash + get.cash;
+  const toCash = player(s, to).cash - get.cash + give.cash;
+  if (fromCash < mortgageFees(s, get.tiles) || toCash < mortgageFees(s, give.tiles))
+    return err('TRADE_FEES', 'Not enough cash left for the 10% fee on mortgaged tiles.');
+  return null;
+}
+
+function transferSide(ctx: Ctx, from: PlayerId, to: PlayerId, side: TradeSide): void {
+  const s = ctx.s;
+  const a = player(s, from);
+  const b = player(s, to);
+  a.cash -= side.cash;
+  b.cash += side.cash;
+  for (const t of side.tiles) {
+    s.props[t].owner = to;
+    if (s.props[t].mortgaged) s.props[t].liftAtPar = true;
+    else delete s.props[t].liftAtPar;
+  }
+  for (const c of side.jailCards) {
+    a.jailCards.splice(a.jailCards.indexOf(c), 1);
+    b.jailCards.push(c);
+  }
+  const fees = mortgageFees(s, side.tiles);
+  if (fees) charge(ctx, { debtor: to, amount: fees, creditor: null, reason: 'interest' });
+}
+
+function groupHouses(s: GameState, tile: number): number[] {
+  const g = groupOf(tile)!;
+  return GROUP_TILES[g].map((t) => s.props[t].houses);
+}
+
+export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
+  roll: {
+    validate(s, a) {
+      const p = player(s, a.player);
+      const e =
+        s.phase.k === 'postRoll' && s.turn.extraRoll
+          ? needCurrent(s, a.player, 'postRoll')
+          : needCurrent(s, a.player, 'preRoll');
+      if (e) return e;
+      if (p.inJail && s.phase.k !== 'preRoll') return err('WRONG_PHASE', 'Not allowed now.');
+      if (a.dice !== undefined) {
+        if (!s.init.allowChosenDice) return err('NO_CHOSEN_DICE', 'Chosen dice are disabled.');
+        if (!Array.isArray(a.dice) || a.dice.length !== 2 || !a.dice.every((d) => isInt(d) && d >= 1 && d <= 6))
+          return err('BAD_DICE', 'Dice must be two numbers 1-6.');
+      }
+      return null;
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      const p = player(s, a.player);
+      const dice: [number, number] = a.dice ? [a.dice[0], a.dice[1]] : [rollDie(s.rng), rollDie(s.rng)];
+      const doubles = dice[0] === dice[1];
+      const sum = dice[0] + dice[1];
+      s.turn.rolled = true;
+      s.turn.lastDice = dice;
+      ctx.emit({ e: 'rolled', player: p.id, dice, doubles });
+      s.phase = { k: 'resolving' };
+      if (p.inJail) {
+        s.turn.extraRoll = false;
+        if (doubles) {
+          p.inJail = false;
+          p.jailTurns = 0;
+          ctx.emit({ e: 'leftJail', player: p.id, how: 'doubles' });
+          s.todo = [{ k: 'move', by: sum }];
+        } else if (p.jailTurns + 1 >= 3) {
+          p.inJail = false;
+          p.jailTurns = 0;
+          ctx.emit({ e: 'leftJail', player: p.id, how: 'forcedFine' });
+          s.todo = [{ k: 'forcedFineThenMove', by: sum }];
+        } else {
+          p.jailTurns++;
+          ctx.emit({ e: 'stayedInJail', player: p.id });
+          s.todo = [];
+        }
+      } else if (doubles && s.turn.doublesCount + 1 >= 3) {
+        s.turn.doublesCount = 0;
+        s.turn.extraRoll = false;
+        s.todo = [{ k: 'goToJail', reason: 'doubles' }];
+      } else {
+        if (doubles) s.turn.doublesCount++;
+        s.turn.extraRoll = doubles;
+        s.todo = [{ k: 'move', by: sum }];
+      }
+      settle(ctx);
+    },
+  },
+
+  payJailFine: {
+    validate(s, a) {
+      const e = needCurrent(s, a.player, 'preRoll');
+      if (e) return e;
+      const p = player(s, a.player);
+      if (!p.inJail) return err('NOT_IN_JAIL', 'You are not in jail.');
+      if (p.cash < ECONOMY.jailFine) return err('NO_CASH', 'Not enough cash for the fine.');
+      return null;
+    },
+    apply(ctx, a) {
+      const p = player(ctx.s, a.player);
+      charge(ctx, { debtor: p.id, amount: ECONOMY.jailFine, creditor: null, toPot: true, reason: 'jailFine' });
+      p.inJail = false;
+      p.jailTurns = 0;
+      ctx.emit({ e: 'leftJail', player: p.id, how: 'fine' });
+    },
+  },
+
+  useJailCard: {
+    validate(s, a) {
+      const e = needCurrent(s, a.player, 'preRoll');
+      if (e) return e;
+      const p = player(s, a.player);
+      if (!p.inJail) return err('NOT_IN_JAIL', 'You are not in jail.');
+      if (!p.jailCards.length) return err('NO_CARD', 'You hold no jail card.');
+      return null;
+    },
+    apply(ctx, a) {
+      const p = player(ctx.s, a.player);
+      const card = p.jailCards.shift()!;
+      ctx.s.decks[CARD_BY_ID[card].deck].push(card);
+      p.inJail = false;
+      p.jailTurns = 0;
+      ctx.emit({ e: 'leftJail', player: p.id, how: 'card' });
+    },
+  },
+
+  buy: {
+    validate(s, a) {
+      const e = needCurrent(s, a.player, 'buy');
+      if (e) return e;
+      if (s.phase.k !== 'buy') return e;
+      const tile = BOARD[s.phase.tile];
+      if (isOwnable(tile) && player(s, a.player).cash < tile.price) return err('NO_CASH', 'Not enough cash.');
+      return null;
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      if (s.phase.k !== 'buy') return;
+      const tileNo = s.phase.tile;
+      const tile = BOARD[tileNo];
+      if (!isOwnable(tile)) return;
+      player(s, a.player).cash -= tile.price;
+      s.props[tileNo].owner = a.player;
+      ctx.emit({ e: 'bought', player: a.player, tile: tileNo, price: tile.price });
+      s.phase = { k: 'resolving' };
+      settle(ctx);
+    },
+  },
+
+  decline: {
+    validate(s, a) {
+      return needCurrent(s, a.player, 'buy');
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      if (s.phase.k !== 'buy') return;
+      const tile = s.phase.tile;
+      ctx.emit({ e: 'declined', player: a.player, tile });
+      if (!s.init.options.noAuction) s.auctionQueue.unshift(tile);
+      s.phase = { k: 'resolving' };
+      settle(ctx);
+    },
+  },
+
+  bid: {
+    validate(s, a) {
+      const ph = s.phase;
+      if (ph.k !== 'auction') return err('WRONG_PHASE', 'No auction is running.');
+      if (ph.active[ph.turn] !== a.player) return err('NOT_YOUR_BID', 'It is not your turn to bid.');
+      if (!isInt(a.amount) || a.amount < 1) return err('BAD_BID', 'A bid is a whole number >= 1.');
+      if (ph.high && a.amount <= ph.high.amount) return err('BID_TOO_LOW', 'Bid more than the current high bid.');
+      if (a.amount > player(s, a.player).cash) return err('NO_CASH', 'You cannot bid more than your cash.');
+      return null;
+    },
+    apply(ctx, a) {
+      const ph = ctx.s.phase;
+      if (ph.k !== 'auction') return;
+      ph.high = { player: a.player, amount: a.amount };
+      ctx.emit({ e: 'bid', player: a.player, tile: ph.tile, amount: a.amount });
+      ph.turn = (ph.turn + 1) % ph.active.length;
+      checkAuctionEnd(ctx);
+    },
+  },
+
+  pass: {
+    validate(s, a) {
+      const ph = s.phase;
+      if (ph.k !== 'auction') return err('WRONG_PHASE', 'No auction is running.');
+      if (ph.active[ph.turn] !== a.player) return err('NOT_YOUR_BID', 'It is not your turn to bid.');
+      return null;
+    },
+    apply(ctx, a) {
+      const ph = ctx.s.phase;
+      if (ph.k !== 'auction') return;
+      ctx.emit({ e: 'passed', player: a.player, tile: ph.tile });
+      ph.active.splice(ph.turn, 1);
+      if (ph.active.length) ph.turn %= ph.active.length;
+      else ph.turn = 0;
+      checkAuctionEnd(ctx);
+    },
+  },
+
+  pickTile: {
+    validate(s, a) {
+      const ph = s.phase;
+      if (ph.k !== 'pickTile' || ph.player !== a.player) return err('WRONG_PHASE', 'Nothing to pick.');
+      return needOwner(s, a.player, a.tile);
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      if (s.phase.k !== 'pickTile') return;
+      const reason = s.phase.reason;
+      if (reason === 'fever') s.fever = { tile: a.tile, player: a.player };
+      else s.festivalTile = a.tile;
+      ctx.emit({ e: 'picked', player: a.player, tile: a.tile, reason });
+      s.phase = { k: 'resolving' };
+      settle(ctx);
+    },
+  },
+
+  build: {
+    validate(s, a) {
+      const e = needCurrent(s, a.player, 'preRoll', 'postRoll') ?? needOwner(s, a.player, a.tile);
+      if (e) return e;
+      const tile = BOARD[a.tile];
+      if (tile.kind !== 'land') return err('NOT_LAND', 'Only streets take houses.');
+      if (!ownsGroup(s, a.player, tile.group)) return err('NO_MONOPOLY', 'You need the whole colour group.');
+      if (groupHasMortgage(s, tile.group)) return err('MORTGAGED', 'Lift every mortgage in the group first.');
+      const h = s.props[a.tile].houses;
+      if (h >= 5) return err('MAXED', 'This tile already has a hotel.');
+      if (h !== Math.min(...groupHouses(s, a.tile))) return err('UNEVEN', 'Build evenly across the group.');
+      if (h === 4 && s.bank.hotels < 1) return err('NO_HOTELS', 'The bank has no hotels left.');
+      if (h < 4 && s.bank.houses < 1) return err('NO_HOUSES', 'The bank has no houses left.');
+      if (player(s, a.player).cash < tile.houseCost) return err('NO_CASH', 'Not enough cash.');
+      return null;
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      const tile = BOARD[a.tile];
+      if (tile.kind !== 'land') return;
+      const ps = s.props[a.tile];
+      player(s, a.player).cash -= tile.houseCost;
+      if (ps.houses === 4) {
+        s.bank.hotels--;
+        s.bank.houses += 4;
+      } else s.bank.houses--;
+      ps.houses++;
+      ctx.emit({ e: 'built', player: a.player, tile: a.tile, houses: ps.houses });
+    },
+  },
+
+  sell: {
+    validate(s, a) {
+      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      const e = needOwner(s, a.player, a.tile);
+      if (e) return e;
+      const h = s.props[a.tile].houses;
+      if (h === 0) return err('NO_BUILDINGS', 'Nothing to sell here.');
+      if (h !== Math.max(...groupHouses(s, a.tile))) return err('UNEVEN', 'Sell evenly across the group.');
+      return null;
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      const tile = BOARD[a.tile];
+      if (tile.kind !== 'land') return;
+      const ps = s.props[a.tile];
+      const half = Math.floor(tile.houseCost / 2);
+      let refund: number;
+      if (ps.houses === 5) {
+        // Hotel back to 4 houses if the bank has them; otherwise down to what the bank can supply.
+        const level = Math.min(4, s.bank.houses);
+        s.bank.hotels++;
+        s.bank.houses -= level;
+        refund = half * (5 - level);
+        ps.houses = level;
+      } else {
+        s.bank.houses++;
+        ps.houses--;
+        refund = half;
+      }
+      player(s, a.player).cash += refund;
+      ctx.emit({ e: 'sold', player: a.player, tile: a.tile, houses: ps.houses, refund });
+      settle(ctx);
+    },
+  },
+
+  mortgage: {
+    validate(s, a) {
+      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      const e = needOwner(s, a.player, a.tile);
+      if (e) return e;
+      if (s.props[a.tile].mortgaged) return err('MORTGAGED', 'Already mortgaged.');
+      if (!tileIsBare(s, a.tile)) return err('HAS_BUILDINGS', 'Sell the buildings of the whole colour group first.');
+      return null;
+    },
+    apply(ctx, a) {
+      const ps = ctx.s.props[a.tile];
+      const amount = mortgageValue(a.tile);
+      ps.mortgaged = true;
+      delete ps.liftAtPar;
+      player(ctx.s, a.player).cash += amount;
+      ctx.emit({ e: 'mortgaged', player: a.player, tile: a.tile, amount });
+      settle(ctx);
+    },
+  },
+
+  unmortgage: {
+    validate(s, a) {
+      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      const e = needOwner(s, a.player, a.tile);
+      if (e) return e;
+      const ps = s.props[a.tile];
+      if (!ps.mortgaged) return err('NOT_MORTGAGED', 'Not mortgaged.');
+      const cost = ps.liftAtPar ? mortgageValue(a.tile) : unmortgageCost(a.tile);
+      if (player(s, a.player).cash < cost) return err('NO_CASH', 'Not enough cash.');
+      return null;
+    },
+    apply(ctx, a) {
+      const ps = ctx.s.props[a.tile];
+      const amount = ps.liftAtPar ? mortgageValue(a.tile) : unmortgageCost(a.tile);
+      player(ctx.s, a.player).cash -= amount;
+      ps.mortgaged = false;
+      delete ps.liftAtPar;
+      ctx.emit({ e: 'unmortgaged', player: a.player, tile: a.tile, amount });
+    },
+  },
+
+  offerTrade: {
+    validate(s, a) {
+      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      if (s.trade) return err('TRADE_PENDING', 'Another trade offer is open.');
+      return validTrade(s, a.player, a.to, a.give, a.get);
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      const side = (x: TradeSide): TradeSide => ({ cash: x.cash, tiles: [...x.tiles], jailCards: [...x.jailCards] });
+      s.trade = { id: s.nextTradeId++, from: a.player, to: a.to, give: side(a.give), get: side(a.get) };
+      ctx.emit({ e: 'tradeOffered', offer: structuredClone(s.trade) });
+    },
+  },
+
+  acceptTrade: {
+    validate(s, a) {
+      if (!s.trade || s.trade.to !== a.player) return err('NO_TRADE', 'No offer for you.');
+      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      const t = s.trade;
+      const e = validTrade(s, t.from, t.to, t.give, t.get);
+      return e ? err('TRADE_STALE', `The offer is no longer valid: ${e.message}`) : null;
+    },
+    apply(ctx) {
+      const t = ctx.s.trade!;
+      transferSide(ctx, t.from, t.to, t.give);
+      transferSide(ctx, t.to, t.from, t.get);
+      ctx.s.trade = null;
+      ctx.emit({ e: 'tradeAccepted', id: t.id });
+      settle(ctx);
+    },
+  },
+
+  rejectTrade: {
+    validate(s, a) {
+      return s.trade && s.trade.to === a.player ? null : err('NO_TRADE', 'No offer for you.');
+    },
+    apply(ctx) {
+      ctx.emit({ e: 'tradeRejected', id: ctx.s.trade!.id });
+      ctx.s.trade = null;
+    },
+  },
+
+  cancelTrade: {
+    validate(s, a) {
+      return s.trade && s.trade.from === a.player ? null : err('NO_TRADE', 'You have no open offer.');
+    },
+    apply(ctx) {
+      ctx.emit({ e: 'tradeCancelled', id: ctx.s.trade!.id, why: 'offerer' });
+      ctx.s.trade = null;
+    },
+  },
+
+  declareBankruptcy: {
+    validate(s, a) {
+      if (s.phase.k !== 'debt' || s.debts[0]?.debtor !== a.player) return err('WRONG_PHASE', 'You are not in debt.');
+      return null;
+    },
+    apply(ctx, a) {
+      const d = ctx.s.debts[0];
+      goBankrupt(ctx, a.player, d.payees ? null : d.creditor);
+      settle(ctx);
+    },
+  },
+
+  endTurn: {
+    validate(s, a) {
+      const e = needCurrent(s, a.player, 'postRoll');
+      if (e) return e;
+      if (s.turn.extraRoll) return err('MUST_ROLL', 'You rolled doubles: roll again.');
+      return null;
+    },
+    apply(ctx) {
+      startNextTurn(ctx);
+    },
+  },
+};
+
+export { sendToJail };

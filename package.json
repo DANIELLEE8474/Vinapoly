@@ -1,0 +1,20 @@
+{
+  "name": "vinapoly",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "test": "pnpm --filter @vinapoly/engine --filter @vinapoly/server test",
+    "typecheck": "pnpm -r typecheck",
+    "fuzz": "pnpm --filter @vinapoly/engine fuzz",
+    "dev": "pnpm --filter @vinapoly/client dev",
+    "build": "pnpm --filter @vinapoly/client build",
+    "start": "pnpm --filter @vinapoly/server start",
+    "e2e": "pnpm --filter @vinapoly/e2e e2e"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "tsx": "4.19.2",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  }
+}

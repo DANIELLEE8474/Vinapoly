@@ -1,0 +1,142 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import WebSocket from 'ws';
+import { Hub, type Conn } from '../src/hub';
+import { startServer } from '../src/main';
+import type { ServerMsg } from '../src/protocol';
+import { RoomStore } from '../src/store';
+
+class FakeConn implements Conn {
+  static next = 1;
+  readonly id = FakeConn.next++;
+  msgs: ServerMsg[] = [];
+  closed: number | null = null;
+  send(m: ServerMsg) {
+    this.msgs.push(m);
+  }
+  close(code: number) {
+    this.closed = code;
+  }
+  last<T extends ServerMsg['type']>(type: T): Extract<ServerMsg, { type: T }> | undefined {
+    return [...this.msgs].reverse().find((m) => m.type === type) as Extract<ServerMsg, { type: T }> | undefined;
+  }
+}
+
+const quiet = () => {};
+
+function join(hub: Hub, name: string, token?: string): FakeConn {
+  const c = new FakeConn();
+  hub.connect(c);
+  hub.handle(c, { type: 'hello', name, token });
+  return c;
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('hub', () => {
+  it('lobby -> start -> only views and own legal actions; impersonation refused', () => {
+    const hub = new Hub({ log: quiet, botDelayMs: 10 });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { maxPlayers: 3, turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'Bình');
+    hub.handle(b, { type: 'joinRoom', code: code.toLowerCase() });
+    expect(b.last('room')!.players.map((p) => p.name)).toEqual(['An', 'Bình']);
+    hub.handle(a, { type: 'startGame' });
+    expect(a.last('error')!.code).toBe('NOT_READY');
+    hub.handle(b, { type: 'setReady', ready: true });
+    hub.handle(a, { type: 'startGame' });
+    const sa = a.last('state')!;
+    expect(JSON.stringify(sa.view)).not.toContain('seed');
+    expect('rng' in sa.view).toBe(false);
+    const cur = sa.view.turn.current;
+    const [curConn, other] = cur === 'p1' ? [a, b] : [b, a];
+    expect(curConn.last('state')!.legal.some((x) => x.t === 'roll')).toBe(true);
+    expect(other.last('state')!.legal.some((x) => x.t === 'roll')).toBe(false);
+    hub.handle(other, { type: 'action', action: { t: 'roll', player: cur } });
+    expect(other.last('error')!.code).toBe('IMPERSONATION');
+    hub.handle(curConn, { type: 'action', action: { t: 'roll', player: cur, dice: [6, 6] } });
+    expect(curConn.last('error')!.code).toBe('BAD_ACTION');
+    hub.handle(curConn, { type: 'action', action: { t: 'roll', player: cur } });
+    expect(a.last('events')!.events[0].e).toBe('rolled');
+    hub.shutdown();
+  });
+
+  it('a reconnect with the same token gets the seat back; the old socket is closed', () => {
+    const hub = new Hub({ log: quiet });
+    const a = join(hub, 'An');
+    const token = a.last('welcome')!.token;
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0 } });
+    hub.handle(a, { type: 'addBot' });
+    hub.handle(a, { type: 'startGame' });
+    const again = join(hub, 'An 2', token);
+    expect(a.closed).toBe(4000);
+    expect(again.last('room')!.you).toBe(0);
+    expect(again.last('state')).toBeDefined();
+    hub.shutdown();
+  });
+
+  it('bots play a whole game against each other through the server path', async () => {
+    vi.useFakeTimers();
+    const hub = new Hub({ log: quiet, botDelayMs: 1 });
+    const a = join(hub, 'Host');
+    hub.handle(a, { type: 'createRoom', settings: { maxPlayers: 4, turnTimer: 1, options: { maxRounds: 15 } } });
+    hub.handle(a, { type: 'addBot', level: 'easy' });
+    hub.handle(a, { type: 'addBot' });
+    hub.handle(a, { type: 'startGame' });
+    // The human never acts: the turn timer plays for them.
+    for (let i = 0; i < 20000 && !a.last('state')?.view.winner; i++) await vi.advanceTimersByTimeAsync(1000);
+    expect(a.last('state')!.view.winner).toBeDefined();
+    hub.shutdown();
+  });
+
+  it('persists started rooms and restores them with replay', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vinapoly-'));
+    const store = new RoomStore(dir);
+    const hub = new Hub({ log: quiet, store });
+    const a = join(hub, 'An');
+    const token = a.last('welcome')!.token;
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0 } });
+    hub.handle(a, { type: 'addBot' });
+    hub.handle(a, { type: 'startGame' });
+    const code = a.last('room')!.code;
+    const st = a.last('state')!;
+    if (st.view.turn.current === 'p1') hub.handle(a, { type: 'action', action: { t: 'roll', player: 'p1' } });
+    const before = a.last('state')!.view;
+    hub.shutdown();
+    expect(fs.readFileSync(path.join(dir, `${code}.json`), 'utf8')).not.toContain(token);
+
+    const hub2 = new Hub({ log: quiet, store });
+    expect(hub2.restore()).toBe(1);
+    const back = join(hub2, 'An', token);
+    expect(back.last('state')!.view.log).toEqual(before.log);
+    hub2.shutdown();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('websocket server', () => {
+  it('speaks JSON over /ws', async () => {
+    const srv = await startServer({ port: 0, host: '127.0.0.1', dataDir: null, hub: { log: quiet } });
+    const ws = new WebSocket(`ws://127.0.0.1:${srv.port}/ws`);
+    const got: ServerMsg[] = [];
+    await new Promise<void>((resolve, reject) => {
+      ws.on('error', reject);
+      ws.on('message', (d) => {
+        got.push(JSON.parse(d.toString()));
+        if (got.some((m) => m.type === 'room')) resolve();
+      });
+      ws.on('open', () => {
+        ws.send(JSON.stringify({ type: 'hello', name: 'Tester' }));
+        ws.send(JSON.stringify({ type: 'createRoom' }));
+      });
+    });
+    expect(got[0].type).toBe('welcome');
+    ws.close();
+    await srv.close();
+  });
+});

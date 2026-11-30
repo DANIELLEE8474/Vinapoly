@@ -1,0 +1,556 @@
+// Rooms, seats, bots, timers. Transport-agnostic: main.ts plugs WebSockets in through `Conn`.
+// The server is authoritative: every action goes through the engine; clients only get views.
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  applyAction,
+  chooseAction,
+  createGame,
+  getEventsView,
+  getLegalActions,
+  getPlayerView,
+  replay,
+  type Action,
+  type GameEvent,
+  type GameState,
+  type PlayerId,
+} from '@vinapoly/engine';
+import {
+  CODE_ALPHABET,
+  CODE_RE,
+  DEFAULT_SETTINGS,
+  TOKEN_RE,
+  cleanName,
+  mergeSettings,
+  type BotLevel,
+  type ClientMsg,
+  type RoomSettings,
+  type SeatInfo,
+  type ServerMsg,
+} from './protocol';
+import type { PersistedRoom, RoomStore } from './store';
+
+export interface Conn {
+  readonly id: number;
+  send(msg: ServerMsg): void;
+  close(code: number, reason: string): void;
+}
+
+interface Session {
+  token: string;
+  hash: string;
+  name: string;
+  room: string | null;
+}
+
+interface Member {
+  name: string;
+  tokenHash: string | null;
+  bot?: BotLevel;
+  conn: Conn | null;
+  ready: boolean;
+  seat: PlayerId | null;
+  disconnectedAt: number | null;
+}
+
+interface Room {
+  code: string;
+  settings: RoomSettings;
+  members: Member[];
+  host: number;
+  state: GameState | null;
+  /** Start time of the decision the game is waiting for (keyed by log length). */
+  decision: { seq: number; since: number } | null;
+  deadline: number | null;
+  timer: ReturnType<typeof setTimeout> | null;
+  emptySince: number | null;
+}
+
+export interface HubOptions {
+  store?: RoomStore | null;
+  botDelayMs?: number;
+  /** Seat held for a disconnected player before the server plays their decisions (rule book: 60-90 s). */
+  disconnectGraceMs?: number;
+  /** Delete rooms with no connected human after this long. */
+  idleMs?: number;
+  maxRooms?: number;
+  now?: () => number;
+  log?: (line: string) => void;
+}
+
+export const CLOSE_TAKEN_OVER = 4000;
+export const CLOSE_KICKED = 4001;
+
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const newToken = () => randomBytes(16).toString('base64url');
+
+/** The player the game is waiting for, if any. */
+export function waitingFor(s: GameState): PlayerId | null {
+  if (s.winner) return null;
+  const ph = s.phase;
+  if (ph.k === 'auction') return ph.active[ph.turn];
+  if (ph.k === 'debt') return s.debts[0]?.debtor ?? null;
+  if (ph.k === 'pickTile') return ph.player;
+  return s.turn.current;
+}
+
+/** What the server does for a player who ran out of time or is away (rule book "Ngắt kết nối"). */
+export function timeoutAction(s: GameState, id: PlayerId): Action | null {
+  const legal = getLegalActions(s, id);
+  const find = (t: Action['t']) => legal.find((a) => a.t === t);
+  switch (s.phase.k) {
+    case 'auction':
+      return find('pass') ?? null;
+    case 'buy':
+      return find('decline') ?? null;
+    case 'pickTile':
+      return find('pickTile') ?? null;
+    case 'postRoll':
+      return find('roll') ?? find('endTurn') ?? null;
+    case 'preRoll':
+      return find('roll') ?? null;
+    case 'debt':
+      return chooseAction(s, id, legal, 'normal');
+    default:
+      return null;
+  }
+}
+
+export class Hub {
+  readonly rooms = new Map<string, Room>();
+  private sessions = new Map<Conn, Session>();
+  private readonly o: Required<Omit<HubOptions, 'store'>> & { store: RoomStore | null };
+
+  constructor(opts: HubOptions = {}) {
+    this.o = {
+      store: opts.store ?? null,
+      botDelayMs: opts.botDelayMs ?? 800,
+      disconnectGraceMs: opts.disconnectGraceMs ?? 90_000,
+      idleMs: opts.idleMs ?? 30 * 60_000,
+      maxRooms: opts.maxRooms ?? 100,
+      now: opts.now ?? Date.now,
+      log: opts.log ?? ((l) => console.log(l)),
+    };
+  }
+
+  // ------------------------------------------------------------ lifecycle
+
+  restore(): number {
+    if (!this.o.store) return 0;
+    let n = 0;
+    for (const p of this.o.store.loadAll()) {
+      try {
+        this.rooms.set(p.code, this.fromPersisted(p));
+        n++;
+      } catch (e) {
+        this.o.log(`[restore] ${p.code} failed: ${String(e)}`);
+      }
+    }
+    for (const r of this.rooms.values()) this.schedule(r);
+    return n;
+  }
+
+  private fromPersisted(p: PersistedRoom): Room {
+    const state = replay(p.init, p.actions);
+    return {
+      code: p.code,
+      settings: p.settings,
+      members: p.members.map((m) => ({
+        name: m.name,
+        tokenHash: m.tokenHash,
+        bot: m.bot,
+        conn: null,
+        ready: true,
+        seat: m.seat,
+        disconnectedAt: m.bot ? null : this.o.now(),
+      })),
+      host: p.host,
+      state,
+      decision: null,
+      deadline: null,
+      timer: null,
+      emptySince: this.o.now(),
+    };
+  }
+
+  private persist(r: Room): void {
+    if (!this.o.store || !r.state) return;
+    this.o.store.save({
+      code: r.code,
+      settings: r.settings,
+      members: r.members.map((m) => ({ name: m.name, tokenHash: m.tokenHash, bot: m.bot, seat: m.seat! })),
+      host: r.host,
+      init: r.state.init,
+      actions: r.state.log.map((l) => l.action),
+    });
+  }
+
+  /** Delete rooms nobody human has been connected to for `idleMs`. Call periodically. */
+  sweep(): void {
+    const now = this.o.now();
+    for (const r of [...this.rooms.values()]) {
+      const live = r.members.some((m) => !m.bot && m.conn);
+      if (live) r.emptySince = null;
+      else if (r.emptySince === null) r.emptySince = now;
+      else if (now - r.emptySince >= this.o.idleMs) this.deleteRoom(r);
+    }
+  }
+
+  private deleteRoom(r: Room): void {
+    if (r.timer) clearTimeout(r.timer);
+    this.rooms.delete(r.code);
+    this.o.store?.delete(r.code);
+    this.o.log(`[room ${r.code}] deleted`);
+  }
+
+  shutdown(): void {
+    for (const r of this.rooms.values()) if (r.timer) clearTimeout(r.timer);
+  }
+
+  // ------------------------------------------------------------ connections
+
+  connect(conn: Conn): void {
+    this.sessions.set(conn, { token: '', hash: '', name: '', room: null });
+  }
+
+  disconnect(conn: Conn): void {
+    const ses = this.sessions.get(conn);
+    this.sessions.delete(conn);
+    if (!ses?.room) return;
+    const r = this.rooms.get(ses.room);
+    const m = r?.members.find((x) => x.conn === conn);
+    if (!r || !m) return;
+    m.conn = null;
+    if (!r.state) {
+      // Lobby: a dropped connection frees the place.
+      this.removeMember(r, m);
+      return;
+    }
+    m.disconnectedAt = this.o.now();
+    this.broadcastRoom(r);
+    this.schedule(r);
+  }
+
+  handle(conn: Conn, raw: unknown): void {
+    const ses = this.sessions.get(conn);
+    if (!ses) return;
+    const msg = raw as ClientMsg;
+    if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return this.err(conn, 'BAD_MESSAGE', 'Malformed message.');
+    if (msg.type !== 'hello' && !ses.token) return this.err(conn, 'NO_HELLO', 'Send hello first.');
+    switch (msg.type) {
+      case 'hello':
+        return this.hello(conn, ses, msg);
+      case 'createRoom':
+        return this.createRoom(conn, ses, msg.settings);
+      case 'joinRoom':
+        return this.joinRoom(conn, ses, msg.code);
+      case 'leaveRoom':
+        return this.leaveRoom(conn, ses);
+      case 'setReady':
+        return this.lobbyOp(conn, ses, (r, m) => {
+          m.ready = !!msg.ready;
+          this.broadcastRoom(r);
+        });
+      case 'updateSettings':
+        return this.lobbyOp(conn, ses, (r, m) => {
+          if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can change settings.');
+          const merged = mergeSettings(r.settings, msg.settings);
+          if (typeof merged === 'string') return this.err(conn, 'BAD_SETTINGS', merged);
+          if (merged.maxPlayers < r.members.length) return this.err(conn, 'BAD_SETTINGS', 'More players than seats.');
+          r.settings = merged;
+          for (const x of r.members) if (!x.bot) x.ready = false;
+          this.broadcastRoom(r);
+        });
+      case 'addBot':
+        return this.lobbyOp(conn, ses, (r, m) => {
+          if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can add bots.');
+          if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
+          const level: BotLevel = msg.level === 'easy' ? 'easy' : 'normal';
+          const n = r.members.filter((x) => x.bot).length + 1;
+          r.members.push({ name: `Bot ${n}`, tokenHash: null, bot: level, conn: null, ready: true, seat: null, disconnectedAt: null });
+          this.broadcastRoom(r);
+        });
+      case 'kick':
+        return this.lobbyOp(conn, ses, (r, m) => {
+          if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can kick.');
+          const target = r.members[msg.index];
+          if (!target || target === m) return this.err(conn, 'BAD_KICK', 'No such player.');
+          if (target.conn) {
+            const s2 = this.sessions.get(target.conn);
+            if (s2) s2.room = null;
+            target.conn.send({ type: 'left' });
+            target.conn.close(CLOSE_KICKED, 'kicked');
+          }
+          this.removeMember(r, target);
+        });
+      case 'startGame':
+        return this.lobbyOp(conn, ses, (r, m) => this.start(conn, r, m));
+      case 'action':
+        return this.action(conn, ses, msg.action);
+      case 'chat': {
+        const r = ses.room ? this.rooms.get(ses.room) : undefined;
+        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 300) : '';
+        if (!r || !text) return this.err(conn, 'BAD_CHAT', 'Nothing to send.');
+        for (const x of r.members) x.conn?.send({ type: 'chat', from: ses.name, text, at: this.o.now() });
+        return;
+      }
+      case 'requestState': {
+        const r = ses.room ? this.rooms.get(ses.room) : undefined;
+        if (!r) return this.err(conn, 'NO_ROOM', 'You are not in a room.');
+        const m = r.members.find((x) => x.conn === conn);
+        this.sendRoom(r, m!);
+        this.sendState(r, m!);
+        return;
+      }
+      default:
+        return this.err(conn, 'UNKNOWN_TYPE', 'Unknown message type.');
+    }
+  }
+
+  // ------------------------------------------------------------ handlers
+
+  private err(conn: Conn, code: string, message: string): void {
+    conn.send({ type: 'error', code, message });
+  }
+
+  private hello(conn: Conn, ses: Session, msg: Extract<ClientMsg, { type: 'hello' }>): void {
+    const name = cleanName(msg.name);
+    if (!name) return this.err(conn, 'BAD_NAME', 'A name is 1-24 characters.');
+    if (!ses.token) {
+      ses.token = typeof msg.token === 'string' && TOKEN_RE.test(msg.token) ? msg.token : newToken();
+      ses.hash = sha(ses.token);
+    }
+    ses.name = name;
+    conn.send({ type: 'welcome', token: ses.token, name });
+    // Rename inside the current room, or reconnect to a room this token holds a seat in.
+    for (const r of this.rooms.values()) {
+      const m = r.members.find((x) => x.tokenHash === ses.hash);
+      if (!m) continue;
+      m.name = name;
+      if (m.conn !== conn) this.attach(conn, ses, r, m);
+      else this.broadcastRoom(r);
+      return;
+    }
+  }
+
+  private attach(conn: Conn, ses: Session, r: Room, m: Member): void {
+    if (m.conn && m.conn !== conn) {
+      const old = m.conn;
+      const s2 = this.sessions.get(old);
+      if (s2) s2.room = null;
+      old.close(CLOSE_TAKEN_OVER, 'seat taken over');
+    }
+    if (ses.room && ses.room !== r.code) this.leaveRoom(conn, ses);
+    m.conn = conn;
+    m.disconnectedAt = null;
+    ses.room = r.code;
+    r.emptySince = null;
+    if (r.state) this.schedule(r);
+    this.broadcastRoom(r);
+    if (r.state) this.sendState(r, m);
+  }
+
+  private createRoom(conn: Conn, ses: Session, patch: unknown): void {
+    if (this.rooms.size >= this.o.maxRooms) return this.err(conn, 'TOO_MANY_ROOMS', 'The server is full.');
+    const settings = mergeSettings(DEFAULT_SETTINGS, patch);
+    if (typeof settings === 'string') return this.err(conn, 'BAD_SETTINGS', settings);
+    if (ses.room) this.leaveRoom(conn, ses);
+    let code: string;
+    do code = Array.from(randomBytes(5), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+    while (this.rooms.has(code));
+    const r: Room = { code, settings, members: [], host: 0, state: null, decision: null, deadline: null, timer: null, emptySince: null };
+    this.rooms.set(code, r);
+    const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
+    r.members.push(m);
+    this.o.log(`[room ${code}] created`);
+    this.attach(conn, ses, r, m);
+  }
+
+  private joinRoom(conn: Conn, ses: Session, code: unknown): void {
+    const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const r = CODE_RE.test(c) ? this.rooms.get(c) : undefined;
+    if (!r) return this.err(conn, 'NO_ROOM', 'No room with that code.');
+    const mine = r.members.find((x) => x.tokenHash === ses.hash);
+    if (mine) return this.attach(conn, ses, r, mine);
+    if (r.state) return this.err(conn, 'ROOM_STARTED', 'This game has already started.');
+    if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
+    const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
+    r.members.push(m);
+    this.attach(conn, ses, r, m);
+  }
+
+  private leaveRoom(conn: Conn, ses: Session): void {
+    const r = ses.room ? this.rooms.get(ses.room) : undefined;
+    ses.room = null;
+    conn.send({ type: 'left' });
+    const m = r?.members.find((x) => x.conn === conn);
+    if (!r || !m) return;
+    m.conn = null;
+    if (!r.state) this.removeMember(r, m);
+    else {
+      // A started game keeps the seat: the player can come back with the same token.
+      m.disconnectedAt = this.o.now();
+      this.broadcastRoom(r);
+      this.schedule(r);
+    }
+  }
+
+  private removeMember(r: Room, m: Member): void {
+    const i = r.members.indexOf(m);
+    if (i < 0) return;
+    r.members.splice(i, 1);
+    if (!r.members.some((x) => !x.bot)) return this.deleteRoom(r);
+    if (i === r.host) r.host = r.members.findIndex((x) => !x.bot);
+    else if (i < r.host) r.host--;
+    this.broadcastRoom(r);
+  }
+
+  private lobbyOp(conn: Conn, ses: Session, f: (r: Room, m: Member) => void): void {
+    const r = ses.room ? this.rooms.get(ses.room) : undefined;
+    const m = r?.members.find((x) => x.conn === conn);
+    if (!r || !m) return this.err(conn, 'NO_ROOM', 'You are not in a room.');
+    if (r.state) return this.err(conn, 'ROOM_STARTED', 'The game has started.');
+    f(r, m);
+  }
+
+  private start(conn: Conn, r: Room, m: Member): void {
+    if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can start.');
+    if (r.members.length < 2) return this.err(conn, 'NOT_ENOUGH', 'At least 2 players are needed.');
+    if (r.members.some((x, i) => !x.bot && !x.ready && i !== r.host)) return this.err(conn, 'NOT_READY', 'Everyone must be ready.');
+    try {
+      r.state = createGame({
+        seed: randomBytes(12).toString('base64url'),
+        playerCount: r.members.length,
+        options: r.settings.options,
+      });
+    } catch (e) {
+      return this.err(conn, 'BAD_SETTINGS', String((e as Error).message));
+    }
+    r.members.forEach((x, i) => {
+      x.seat = `p${i + 1}`;
+      x.ready = true;
+    });
+    this.o.log(`[room ${r.code}] started with ${r.members.length} players`);
+    this.persist(r);
+    this.schedule(r);
+    this.broadcastRoom(r);
+    this.broadcastState(r);
+  }
+
+  private action(conn: Conn, ses: Session, action: unknown): void {
+    const r = ses.room ? this.rooms.get(ses.room) : undefined;
+    const m = r?.members.find((x) => x.conn === conn);
+    if (!r || !m || !r.state || !m.seat) return this.err(conn, 'NO_GAME', 'You are not in a game.');
+    const a = action as Action;
+    if (!a || typeof a !== 'object') return this.err(conn, 'BAD_ACTION', 'Malformed action.');
+    if (a.player !== m.seat) return this.err(conn, 'IMPERSONATION', 'You can only act for your own seat.');
+    if (a.t === 'roll' && 'dice' in a) return this.err(conn, 'BAD_ACTION', 'Dice are rolled by the server.');
+    this.apply(r, a, conn);
+  }
+
+  /** Apply an action through the engine and tell everyone. Returns false if the engine refused it. */
+  private apply(r: Room, a: Action, conn?: Conn): boolean {
+    let events: GameEvent[];
+    try {
+      const res = applyAction(r.state!, a);
+      r.state = res.state;
+      events = res.events;
+    } catch (e) {
+      const ex = e as { code?: string; message: string };
+      if (conn) this.err(conn, ex.code ?? 'ILLEGAL', ex.message);
+      else this.o.log(`[room ${r.code}] server action refused: ${ex.message}`);
+      return false;
+    }
+    this.persist(r);
+    const seq = r.state.log.length;
+    this.schedule(r);
+    for (const x of r.members) x.conn?.send({ type: 'events', events: getEventsView(events, x.seat), seq });
+    this.broadcastState(r);
+    if (r.state.winner) this.o.log(`[room ${r.code}] won by ${r.state.winner}`);
+    return true;
+  }
+
+  // ------------------------------------------------------------ timers and bots
+
+  /** (Re)arm the single room timer for whatever the game waits on next. */
+  private schedule(r: Room): void {
+    if (r.timer) clearTimeout(r.timer);
+    r.timer = null;
+    r.deadline = null;
+    const s = r.state;
+    if (!s || s.winner) return;
+    const now = this.o.now();
+    const seq = s.log.length;
+    if (r.decision?.seq !== seq) r.decision = { seq, since: now };
+    const since = r.decision.since;
+
+    // Bots answer trade offers made to them right away.
+    const tradeTo = s.trade ? r.members.find((x) => x.seat === s.trade!.to) : undefined;
+    if (tradeTo?.bot) {
+      r.timer = setTimeout(() => this.apply(r, { t: 'rejectTrade', player: tradeTo.seat! }), this.o.botDelayMs);
+      return;
+    }
+
+    const actor = waitingFor(s);
+    const m = r.members.find((x) => x.seat === actor);
+    if (!actor || !m) return;
+    if (m.bot) {
+      r.timer = setTimeout(() => {
+        const legal = getLegalActions(r.state!, actor);
+        const a = chooseAction(r.state!, actor, legal, m.bot) ?? timeoutAction(r.state!, actor);
+        if (!a || !this.apply(r, a)) this.o.log(`[room ${r.code}] bot ${actor} is stuck`);
+      }, this.o.botDelayMs);
+      return;
+    }
+    let deadline: number | null = r.settings.turnTimer > 0 ? since + r.settings.turnTimer * 1000 : null;
+    if (!m.conn && m.disconnectedAt !== null) {
+      const away = m.disconnectedAt + this.o.disconnectGraceMs;
+      deadline = deadline === null ? away : Math.min(deadline, away);
+    }
+    if (deadline === null) return;
+    // Only advertise the turn timer; the disconnect grace is an internal fallback.
+    r.deadline = r.settings.turnTimer > 0 ? since + r.settings.turnTimer * 1000 : null;
+    r.timer = setTimeout(() => {
+      const a = r.state ? timeoutAction(r.state, actor) : null;
+      if (!a || !this.apply(r, a)) this.o.log(`[room ${r.code}] timeout for ${actor} found nothing to do`);
+    }, Math.max(0, deadline - now));
+  }
+
+  // ------------------------------------------------------------ broadcasts
+
+  private seatInfo(r: Room): SeatInfo[] {
+    return r.members.map((m, i) => ({
+      seat: m.seat,
+      name: m.name,
+      connected: !!m.bot || !!m.conn,
+      ready: m.ready,
+      ...(m.bot ? { bot: m.bot } : {}),
+      ...(i === r.host ? { host: true as const } : {}),
+    }));
+  }
+
+  private sendRoom(r: Room, m: Member): void {
+    m.conn?.send({
+      type: 'room',
+      code: r.code,
+      settings: r.settings,
+      players: this.seatInfo(r),
+      you: r.members.indexOf(m),
+      started: !!r.state,
+    });
+  }
+
+  private broadcastRoom(r: Room): void {
+    for (const m of r.members) this.sendRoom(r, m);
+  }
+
+  private sendState(r: Room, m: Member): void {
+    if (!r.state || !m.conn) return;
+    const s = r.state;
+    const legal = m.seat && !s.players.find((p) => p.id === m.seat)?.bankrupt ? getLegalActions(s, m.seat) : [];
+    m.conn.send({ type: 'state', view: getPlayerView(s, m.seat), legal, seq: s.log.length, deadline: r.deadline, waitingFor: waitingFor(s) });
+  }
+
+  private broadcastState(r: Room): void {
+    for (const m of r.members) this.sendState(r, m);
+  }
+}

@@ -1,0 +1,302 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Action, GameOptions, PlayerId, PlayerView } from '@vinapoly/engine';
+import { GameView, type LogLine } from '../game/GameView';
+import { eventsToLines } from '../game/lines';
+import { Connection, type RoomSettings, type SeatInfo, type ServerMsg } from '../net/connection';
+import { OptionsEditor } from './OptionsEditor';
+
+const ERRORS: Record<string, string> = {
+  NO_ROOM: 'Không có phòng với mã này.',
+  ROOM_FULL: 'Phòng đã đủ người.',
+  ROOM_STARTED: 'Ván đã bắt đầu.',
+  NOT_READY: 'Mọi người phải bấm Sẵn sàng.',
+  NOT_ENOUGH: 'Cần ít nhất 2 người.',
+  NOT_HOST: 'Chỉ chủ phòng làm được.',
+  NO_CASH: 'Không đủ tiền.',
+  RATE_LIMIT: 'Bấm chậm lại chút.',
+  NOT_YOUR_TURN: 'Chưa tới lượt bạn.',
+  WRONG_PHASE: 'Không làm được lúc này.',
+  NOT_YOUR_BID: 'Chưa tới lượt bạn trả giá.',
+  BID_TOO_LOW: 'Phải trả cao hơn giá hiện tại.',
+  UNEVEN: 'Phải xây/bán đều trong nhóm màu.',
+  NO_MONOPOLY: 'Cần sở hữu trọn nhóm màu.',
+  MORTGAGED: 'Có ô trong nhóm đang thế chấp.',
+  HAS_BUILDINGS: 'Phải bán hết nhà trong nhóm trước.',
+  NO_HOUSES: 'Ngân hàng hết nhà.',
+  NO_HOTELS: 'Ngân hàng hết khách sạn.',
+  MUST_ROLL: 'Bạn tung đôi: phải tung tiếp.',
+  TRADE_PENDING: 'Đang có một giao dịch khác chờ trả lời.',
+  TRADE_STALE: 'Giao dịch không còn hợp lệ.',
+  TRADE_FEES: 'Không đủ tiền trả 10% lãi cho đất thế chấp nhận về.',
+  TRADE_BUILDINGS: 'Đất có nhà trong nhóm: phải bán nhà trước.',
+  TRADE_CASH: 'Không đủ tiền cho giao dịch này.',
+  BAD_TRADE: 'Giao dịch không hợp lệ.',
+  BAD_NAME: 'Tên từ 1 đến 24 ký tự.',
+};
+
+export function Online({
+  name,
+  join,
+  onExit,
+}: {
+  name: string;
+  /** Room code to join, or null to create a room. */
+  join: string | null;
+  onExit: () => void;
+}) {
+  const connRef = useRef<Connection | null>(null);
+  // Stable facade: messages sent before the socket exists are dropped (none are, in practice).
+  const conn = useMemo(() => ({ send: (m: object) => connRef.current?.send(m) }), []);
+  const [status, setStatus] = useState<'connecting' | 'open' | 'closed'>('connecting');
+  const [room, setRoom] = useState<Extract<ServerMsg, { type: 'room' }> | null>(null);
+  const [game, setGame] = useState<{ view: PlayerView; legal: Action[]; deadline: number | null; waitingFor: string | null } | null>(null);
+  const [log, setLog] = useState<LogLine[]>([]);
+  const [chat, setChat] = useState<Array<{ from: string; text: string; at: number }>>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const sentJoin = useRef(false);
+  const roomRef = useRef(room);
+  roomRef.current = room;
+
+  const names = useMemo(() => {
+    const out: Record<PlayerId, string> = {};
+    for (const p of room?.players ?? []) if (p.seat) out[p.seat] = p.name;
+    return out;
+  }, [room]);
+  const namesRef = useRef(names);
+  namesRef.current = names;
+
+  useEffect(() => {
+    const c = new Connection(name);
+    connRef.current = c;
+    sentJoin.current = false;
+    const offStatus = c.onStatus(setStatus);
+    const off = c.on((m) => {
+      switch (m.type) {
+        case 'welcome':
+          if (!sentJoin.current) {
+            sentJoin.current = true;
+            // The server re-attaches us if this token already holds a seat; otherwise create/join.
+            setTimeout(() => {
+              if (roomRef.current) return;
+              conn.send(join ? { type: 'joinRoom', code: join } : { type: 'createRoom' });
+            }, 150);
+          }
+          break;
+        case 'room':
+          setRoom(m);
+          history.replaceState(null, '', `?room=${m.code}`);
+          break;
+        case 'state':
+          setBusy(false);
+          setGame({ view: m.view, legal: m.legal, deadline: m.deadline, waitingFor: m.waitingFor });
+          break;
+        case 'events':
+          setLog((l) => [...l, ...eventsToLines(m.events, (id) => (id ? namesRef.current[id] ?? id : 'Ngân hàng'))].slice(-300));
+          break;
+        case 'chat':
+          setChat((c) => [...c, m].slice(-50));
+          break;
+        case 'left':
+          setRoom(null);
+          setGame(null);
+          break;
+        case 'error':
+          setBusy(false);
+          setError(ERRORS[m.code] ?? `Không thực hiện được (${m.code}).`);
+          break;
+      }
+    });
+    return () => {
+      off();
+      offStatus();
+      c.close();
+      connRef.current = null;
+    };
+  }, []);
+
+  const leave = () => {
+    conn.send({ type: 'leaveRoom' });
+    history.replaceState(null, '', location.pathname);
+    onExit();
+  };
+
+  const me = room?.you != null ? room.players[room.you] : null;
+  const isHost = !!me?.host;
+
+  const chatBox = (
+    <div className="chat">
+      <div className="chat-lines">
+        {chat.map((c, i) => (
+          <div key={i}>
+            <b>{c.from}:</b> {c.text}
+          </div>
+        ))}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (draft.trim()) conn.send({ type: 'chat', text: draft });
+          setDraft('');
+        }}
+      >
+        <input value={draft} maxLength={300} placeholder="Nhắn gì đó…" onChange={(e) => setDraft(e.target.value)} />
+      </form>
+    </div>
+  );
+
+  const toast = error && (
+    <div className="toast" onClick={() => setError(null)}>
+      {error}
+    </div>
+  );
+  const statusBar = status !== 'open' && <div className="net-status">{status === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại…'}</div>;
+
+  if (room?.started && game) {
+    return (
+      <>
+        {toast}
+        {statusBar}
+        <GameView
+          view={game.view}
+          legal={game.legal}
+          me={me?.seat ?? null}
+          names={names}
+          act={(a) => {
+            setBusy(true);
+            conn.send({ type: 'action', action: a });
+          }}
+          busy={busy}
+          log={log}
+          deadline={game.deadline}
+          waitingFor={game.waitingFor}
+          bots={room.players.filter((p) => p.bot && p.seat).map((p) => p.seat!)}
+          topRight={
+            <>
+              <div className="topbar">
+                <span>
+                  Phòng <b>{room.code}</b>
+                </span>
+                <button className="btn ghost small" onClick={leave}>
+                  Rời phòng
+                </button>
+              </div>
+              {room.players.some((p) => !p.connected) && (
+                <div className="muted small">Mất kết nối: {room.players.filter((p) => !p.connected).map((p) => p.name).join(', ')}</div>
+              )}
+              {chatBox}
+            </>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="page">
+      {toast}
+      {statusBar}
+      <div className="panel lobby">
+        {!room ? (
+          <p>{status === 'open' ? 'Đang vào phòng…' : 'Đang kết nối tới server…'}</p>
+        ) : (
+          <Lobby room={room} isHost={isHost} send={(m) => conn.send(m)} />
+        )}
+        <div className="btn-row">
+          <button className="btn ghost" onClick={leave}>
+            Quay lại
+          </button>
+        </div>
+        {room && chatBox}
+      </div>
+    </div>
+  );
+}
+
+function Lobby({
+  room,
+  isHost,
+  send,
+}: {
+  room: Extract<ServerMsg, { type: 'room' }>;
+  isHost: boolean;
+  send: (m: object) => void;
+}) {
+  const me = room.you != null ? room.players[room.you] : null;
+  const s: RoomSettings = room.settings;
+  const link = `${location.origin}${location.pathname}?room=${room.code}`;
+  const update = (patch: Partial<RoomSettings>) => send({ type: 'updateSettings', settings: patch });
+  return (
+    <>
+      <h2>
+        Phòng <span className="code">{room.code}</span>
+      </h2>
+      <p className="muted">
+        Gửi mã phòng hoặc link cho bạn bè: <code>{link}</code>
+      </p>
+      <ul className="seats">
+        {room.players.map((p: SeatInfo, i) => (
+          <li key={i}>
+            <b>{p.name}</b>
+            {p.host && <span className="tag">chủ phòng</span>}
+            {p.bot && <span className="tag">bot</span>}
+            {!p.connected && <span className="tag warn">mất kết nối</span>}
+            <span className={`tag ${p.ready || p.host ? 'ok' : ''}`}>{p.host ? '' : p.ready ? 'sẵn sàng' : 'chưa sẵn sàng'}</span>
+            {isHost && i !== room.you && (
+              <button className="btn ghost small" onClick={() => send({ type: 'kick', index: i })}>
+                Mời ra
+              </button>
+            )}
+          </li>
+        ))}
+        {Array.from({ length: s.maxPlayers - room.players.length }, (_, i) => (
+          <li key={`e${i}`} className="muted">
+            (trống)
+          </li>
+        ))}
+      </ul>
+      <div className="btn-row">
+        {!isHost && me && (
+          <button className="btn primary" onClick={() => send({ type: 'setReady', ready: !me.ready })}>
+            {me.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
+          </button>
+        )}
+        {isHost && (
+          <>
+            <button className="btn" disabled={room.players.length >= s.maxPlayers} onClick={() => send({ type: 'addBot', level: 'normal' })}>
+              + Bot
+            </button>
+            <button className="btn primary" disabled={room.players.length < 2} onClick={() => send({ type: 'startGame' })}>
+              Bắt đầu
+            </button>
+          </>
+        )}
+      </div>
+      <h3>Cài đặt phòng</h3>
+      <div className="options">
+        <label className="opt">
+          <span>Số người tối đa</span>
+          <select disabled={!isHost} value={s.maxPlayers} onChange={(e) => update({ maxPlayers: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="opt">
+          <span>Giây mỗi lượt (0 = không giới hạn)</span>
+          <select disabled={!isHost} value={s.turnTimer} onChange={(e) => update({ turnTimer: Number(e.target.value) })}>
+            {[0, 30, 60, 90, 120].map((n) => (
+              <option key={n} value={n}>
+                {n || 'không giới hạn'}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <OptionsEditor options={s.options as Partial<GameOptions>} disabled={!isHost} onChange={(o) => update({ options: o })} />
+    </>
+  );
+}

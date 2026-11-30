@@ -1,0 +1,110 @@
+import {
+  BOARD,
+  STATION_RENT,
+  mortgageValue,
+  unmortgageCost,
+  type Action,
+  type PlayerId,
+  type PlayerView,
+} from '@vinapoly/engine';
+import { GROUP_COLORS, GROUP_NAMES, money, playerColor } from './format';
+
+/** Details of one tile, with the build / sell / mortgage buttons that are legal right now. */
+export function TileCard({
+  tile,
+  view,
+  legal,
+  act,
+  name,
+  onClose,
+}: {
+  tile: number;
+  view: PlayerView;
+  legal: Action[];
+  act: (a: Action) => void;
+  name: (id: PlayerId | null) => string;
+  onClose: () => void;
+}) {
+  const t = BOARD[tile];
+  const ps = view.props[tile];
+  const can = (k: Action['t']) => legal.find((a) => a.t === k && 'tile' in a && a.tile === tile);
+  const buttons: Array<[Action | undefined, string]> = [
+    [can('build'), ps?.houses === 4 ? 'Nâng lên khách sạn' : 'Xây nhà'],
+    [can('sell'), ps?.houses === 5 ? 'Bán khách sạn' : 'Bán 1 nhà'],
+    [can('mortgage'), `Thế chấp (+${'price' in t ? money(mortgageValue(tile)) : ''})`],
+    [can('unmortgage'), `Chuộc (−${'price' in t ? money(ps?.liftAtPar ? mortgageValue(tile) : unmortgageCost(tile)) : ''})`],
+    [can('pickTile'), 'Chọn ô này'],
+  ];
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal tile-card" onClick={(e) => e.stopPropagation()}>
+        <div className="tc-head" style={{ background: t.kind === 'land' ? GROUP_COLORS[t.group] : '#3b2a22' }}>
+          <div className="tc-title">{t.name}</div>
+          {t.kind === 'land' && <div className="tc-sub">Nhóm {GROUP_NAMES[t.group]}</div>}
+        </div>
+        <div className="tc-body">
+          {t.kind === 'land' && (
+            <table className="rent-table">
+              <tbody>
+                {['Đất trống', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn'].map((label, k) => (
+                  <tr key={k} className={ps?.houses === k ? 'on' : ''}>
+                    <td>{label}</td>
+                    <td>{money(t.rent[k])}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {t.kind === 'land' && <p className="muted">Trọn nhóm, đất trống: thuê x2. Giá nhà {money(t.houseCost)}.</p>}
+          {t.kind === 'station' && (
+            <p>Thuê theo số bến cùng chủ: {STATION_RENT.slice(1).map(money).join(' · ')}</p>
+          )}
+          {t.kind === 'utility' && <p>Thuê = 4 × tổng xúc xắc (có 1 công ty), 10 × tổng (có cả 2).</p>}
+          {t.kind === 'tax' && <p>Nộp {money(t.amount)} cho ngân hàng.</p>}
+          {(t.kind === 'chance' || t.kind === 'chest') && <p>Rút một thẻ {t.name} và làm theo.</p>}
+          {t.kind === 'corner' && (
+            <p>
+              {
+                {
+                  go: 'Đi qua hoặc dừng ở đây nhận 200K.',
+                  jail: 'Dừng ở đây bằng xúc xắc thì chỉ là thăm tù.',
+                  freeParking: view.init.options.festival
+                    ? 'Lễ hội: chọn 1 ô của bạn, tiền thuê x2 cho tới lễ hội kế.'
+                    : view.init.options.freeParkingPot
+                      ? `Hũ tiền hiện có ${money(view.pot)}.`
+                      : 'Nghỉ chân, không có gì xảy ra.',
+                  goToJail: 'Đi thẳng vào tù, không qua Bắt đầu.',
+                }[t.corner]
+              }
+            </p>
+          )}
+          {'price' in t && (
+            <p>
+              Giá {money(t.price)} · Thế chấp {money(mortgageValue(tile))}
+              <br />
+              Chủ:{' '}
+              {ps?.owner ? (
+                <b style={{ color: playerColor(ps.owner) }}>{name(ps.owner)}</b>
+              ) : (
+                'Ngân hàng'
+              )}
+              {ps?.mortgaged && <b className="warn"> · đang thế chấp</b>}
+            </p>
+          )}
+          <div className="btn-row">
+            {buttons
+              .filter(([a]) => a)
+              .map(([a, label]) => (
+                <button key={label} className="btn" onClick={() => act(a!)}>
+                  {label}
+                </button>
+              ))}
+            <button className="btn ghost" onClick={onClose}>
+              Đóng
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
