@@ -2,7 +2,7 @@
 import { BOARD, ECONOMY, GROUP_TILES, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
 import { CARD_BY_ID } from './data/cards';
 import { groupHasMortgage, groupOf, isAlive, ownsGroup, player, tileIsBare, type Ctx } from './helpers';
-import { charge, checkAuctionEnd, goBankrupt, sendToJail, settle, startNextTurn } from './resolve';
+import { charge, checkAuctionEnd, goBankrupt, sendToJail, settle, startNextTurn, startSale } from './resolve';
 import { rollDie } from './rng';
 import type { Action, ActionType, GameState, PlayerId, TradeSide } from './types';
 
@@ -29,8 +29,21 @@ function needCurrent(s: GameState, id: PlayerId, ...phases: GameState['phase']['
   return null;
 }
 
-/** Phases in which a player may raise money from the bank (sell / mortgage) or trade. */
-const MANAGE_PHASES: GameState['phase']['k'][] = ['preRoll', 'buy', 'debt', 'pickTile', 'postRoll'];
+/**
+ * Who may sell, mortgage or offer a trade right now (DECISIONS D9): the current player, only after rolling
+ * ('postRoll', or 'buy' to raise money for the tile); during a debt, only the debtor (to pay it).
+ */
+function manageError(s: GameState, id: PlayerId): ActionError | null {
+  if (s.phase.k === 'debt')
+    return s.debts[0]?.debtor === id ? null : err('NOT_YOUR_TURN', 'Only the player in debt can act now.');
+  if (s.turn.current !== id) return err('NOT_YOUR_TURN', 'It is not your turn.');
+  if (s.phase.k === 'preRoll') return err('ROLL_FIRST', 'Roll the dice first.');
+  if (s.phase.k !== 'postRoll' && s.phase.k !== 'buy') return err('WRONG_PHASE', 'Not now.');
+  return null;
+}
+
+/** Phases in which an open trade offer can be answered. */
+const TRADE_PHASES: GameState['phase']['k'][] = ['buy', 'debt', 'postRoll'];
 
 function needOwner(s: GameState, id: PlayerId, tile: unknown): ActionError | null {
   if (!isTile(tile) || !isOwnable(BOARD[tile])) return err('BAD_TILE', 'Not an ownable tile.');
@@ -222,7 +235,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (s.phase.k !== 'buy') return;
       const tile = s.phase.tile;
       ctx.emit({ e: 'declined', player: a.player, tile });
-      if (!s.init.options.noAuction) s.auctionQueue.unshift(tile);
+      if (s.init.options.auction) s.auctionQueue.unshift(tile);
       s.phase = { k: 'resolving' };
       settle(ctx);
     },
@@ -286,7 +299,8 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
 
   build: {
     validate(s, a) {
-      const e = needCurrent(s, a.player, 'preRoll', 'postRoll') ?? needOwner(s, a.player, a.tile);
+      if (s.turn.current === a.player && s.phase.k === 'preRoll') return err('ROLL_FIRST', 'Roll the dice first.');
+      const e = needCurrent(s, a.player, 'postRoll') ?? needOwner(s, a.player, a.tile);
       if (e) return e;
       const tile = BOARD[a.tile];
       if (tile.kind !== 'land') return err('NOT_LAND', 'Only streets take houses.');
@@ -317,8 +331,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
 
   sell: {
     validate(s, a) {
-      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
-      const e = needOwner(s, a.player, a.tile);
+      const e = manageError(s, a.player) ?? needOwner(s, a.player, a.tile);
       if (e) return e;
       const h = s.props[a.tile].houses;
       if (h === 0) return err('NO_BUILDINGS', 'Nothing to sell here.');
@@ -352,8 +365,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
 
   mortgage: {
     validate(s, a) {
-      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
-      const e = needOwner(s, a.player, a.tile);
+      const e = manageError(s, a.player) ?? needOwner(s, a.player, a.tile);
       if (e) return e;
       if (s.props[a.tile].mortgaged) return err('MORTGAGED', 'Already mortgaged.');
       if (!tileIsBare(s, a.tile)) return err('HAS_BUILDINGS', 'Sell the buildings of the whole colour group first.');
@@ -372,8 +384,8 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
 
   unmortgage: {
     validate(s, a) {
-      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
-      const e = needOwner(s, a.player, a.tile);
+      if (s.turn.current === a.player && s.phase.k === 'preRoll') return err('ROLL_FIRST', 'Roll the dice first.');
+      const e = needCurrent(s, a.player, 'postRoll', 'buy') ?? needOwner(s, a.player, a.tile);
       if (e) return e;
       const ps = s.props[a.tile];
       if (!ps.mortgaged) return err('NOT_MORTGAGED', 'Not mortgaged.');
@@ -393,7 +405,8 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
 
   offerTrade: {
     validate(s, a) {
-      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      const e = manageError(s, a.player);
+      if (e) return e;
       if (s.trade) return err('TRADE_PENDING', 'Another trade offer is open.');
       return validTrade(s, a.player, a.to, a.give, a.get);
     },
@@ -408,7 +421,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
   acceptTrade: {
     validate(s, a) {
       if (!s.trade || s.trade.to !== a.player) return err('NO_TRADE', 'No offer for you.');
-      if (!MANAGE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
+      if (!TRADE_PHASES.includes(s.phase.k)) return err('WRONG_PHASE', 'Not now.');
       const t = s.trade;
       const e = validTrade(s, t.from, t.to, t.give, t.get);
       return e ? err('TRADE_STALE', `The offer is no longer valid: ${e.message}`) : null;
@@ -440,6 +453,51 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
     apply(ctx) {
       ctx.emit({ e: 'tradeCancelled', id: ctx.s.trade!.id, why: 'offerer' });
       ctx.s.trade = null;
+    },
+  },
+
+  sellLand: {
+    validate(s, a) {
+      if (s.phase.k !== 'debt' || s.debts[0]?.debtor !== a.player) return err('WRONG_PHASE', 'You can sell land only while in debt.');
+      const e = needOwner(s, a.player, a.tile);
+      if (e) return e;
+      if (!tileIsBare(s, a.tile)) return err('HAS_BUILDINGS', 'Sell the buildings of the whole colour group first.');
+      return null;
+    },
+    apply(ctx, a) {
+      ctx.s.phase = { k: 'resolving' };
+      startSale(ctx, a.player, a.tile);
+      settle(ctx);
+    },
+  },
+
+  acceptBankOffer: {
+    validate(s, a) {
+      return s.phase.k === 'bankOffer' && s.phase.player === a.player ? null : err('WRONG_PHASE', 'No bank offer for you.');
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      if (s.phase.k !== 'bankOffer') return;
+      const { tile, amount } = s.phase;
+      player(s, a.player).cash += amount;
+      s.props[tile] = { owner: null, houses: 0, mortgaged: false };
+      if (s.fever?.tile === tile) s.fever = null;
+      ctx.emit({ e: 'soldToBank', player: a.player, tile, amount });
+      s.phase = { k: 'resolving' };
+      settle(ctx);
+    },
+  },
+
+  declineBankOffer: {
+    validate(s, a) {
+      return s.phase.k === 'bankOffer' && s.phase.player === a.player ? null : err('WRONG_PHASE', 'No bank offer for you.');
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      if (s.phase.k !== 'bankOffer') return;
+      ctx.emit({ e: 'keptLand', player: a.player, tile: s.phase.tile });
+      s.phase = { k: 'resolving' };
+      settle(ctx);
     },
   },
 

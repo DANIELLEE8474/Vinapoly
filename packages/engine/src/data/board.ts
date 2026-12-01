@@ -94,6 +94,8 @@ export const ECONOMY = {
   bankHotels: 12,
   /** Interest added to the mortgage value when lifting a mortgage, and the fee paid by a new owner. */
   mortgageInterest: 0.1,
+  /** Share of the printed price the bank offers for land nobody bought at a debtor's auction. */
+  bankBuyRate: 0.5,
 } as const;
 
 export const isOwnable = (t: Tile): t is OwnableTile => t.kind === 'land' || t.kind === 'station' || t.kind === 'utility';
@@ -124,3 +126,10 @@ export const unmortgageCost = (tile: number): number => {
 };
 
 export const interestOn = (tile: number): number => Math.ceil(mortgageValue(tile) * ECONOMY.mortgageInterest);
+
+/** What the bank offers for unmortgaged land a player in debt could not sell at auction. */
+export const bankBuyPrice = (tile: number): number => {
+  const t = BOARD[tile];
+  if (!isOwnable(t)) throw new Error(`tile ${tile} is not ownable`);
+  return Math.floor(t.price * ECONOMY.bankBuyRate);
+};

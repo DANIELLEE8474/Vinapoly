@@ -12,6 +12,7 @@ import {
   replay,
   seedRng,
   randInt,
+  waitingFor,
   type Action,
   type GameState,
   type GameOptions,
@@ -50,7 +51,7 @@ export function checkInvariants(s: GameState): void {
     if (p.bankrupt && (p.cash || p.jailCards.length)) fail(`${p.id} bankrupt with assets`);
   }
   const held = s.players.flatMap((p) => p.jailCards);
-  const total = CARDS.filter((c) => s.init.options.vnExpansion || !c.expansion).length;
+  const total = CARDS.filter((c) => !c.disabled && (s.init.options.vnExpansion || !c.expansion)).length;
   if (s.decks.chance.length + s.decks.chest.length + held.length !== total) fail('cards lost or duplicated');
   if (new Set([...s.decks.chance, ...s.decks.chest, ...held]).size !== total) fail('duplicate card');
   if (s.phase.k === 'debt') {
@@ -66,11 +67,7 @@ export function checkInvariants(s: GameState): void {
 
 /** Whoever the game is waiting for. */
 function actorOf(s: GameState): PlayerId {
-  const ph = s.phase;
-  if (ph.k === 'auction') return ph.active[ph.turn];
-  if (ph.k === 'debt') return s.debts[0].debtor;
-  if (ph.k === 'pickTile') return ph.player;
-  return s.turn.current;
+  return waitingFor(s)!;
 }
 
 function randomTrade(s: GameState, rand: (n: number) => number): Action | null {
@@ -97,9 +94,11 @@ export function playGame(seed: number, maxSteps = 6000): { state: GameState; ste
   const options: Partial<GameOptions> = {
     vnExpansion: rand(2) === 0,
     doubleOnGo: rand(4) === 0,
-    noAuction: rand(5) === 0,
+    auction: rand(2) === 0,
     noRentInJail: rand(5) === 0,
     maxRounds: rand(3) === 0 ? null : 20 + rand(40),
+    rentMult: [1, 1.5, 2, 3][rand(4)],
+    endMode: rand(4) === 0 ? 'firstBankrupt' : 'lastStanding',
     startCash: [1500, 2000, 2500][rand(3)],
   };
   if (rand(3) === 0) options.festival = true;
@@ -164,6 +163,13 @@ function main() {
     }
     totalSteps += res.steps;
     if (res.state.winner) finished++;
+    else {
+      const s = res.state;
+      const alive = s.players.filter((p) => !p.bankrupt).length;
+      console.log(
+        `game ${g} unfinished after ${res.steps} steps: round ${s.turn.round}, ${alive}/${s.players.length} alive, phase ${s.phase.k}, maxRounds ${s.init.options.maxRounds}`,
+      );
+    }
     const again = replay(res.state.init, res.state.log.map((l) => l.action));
     if (JSON.stringify(again) !== JSON.stringify(res.state)) {
       console.error(`game ${g}: replay mismatch`);

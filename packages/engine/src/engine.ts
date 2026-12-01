@@ -5,7 +5,10 @@ import { deckCards } from './data/cards';
 import type { Ctx } from './helpers';
 import { player } from './helpers';
 import { randInt, seedRng, shuffle } from './rng';
-import { DEFAULT_OPTIONS, type Action, type GameEvent, type GameInit, type GameOptions, type GameState, type PlayerId, type Validation } from './types';
+import { DEFAULT_OPTIONS, RENT_MULTS, type Action, type GameEvent, type GameInit, type GameOptions, type GameState, type PlayerId, type Validation } from './types';
+
+/** Features the PO switched off for now (DECISIONS D11). */
+export const FEATURES = { festival: false } as const;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
@@ -36,8 +39,12 @@ export function createGame(opts: CreateGameOptions): GameState {
   if (!Number.isInteger(playerCount) || playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS)
     throw new Error(`playerCount must be ${MIN_PLAYERS}..${MAX_PLAYERS}`);
   const options: GameOptions = { ...DEFAULT_OPTIONS, ...opts.options };
+  // D11: the festival house rule is switched off for now (the code stays for later).
+  if (!FEATURES.festival) options.festival = false;
+  if (!['lastStanding', 'firstBankrupt'].includes(options.endMode)) throw new Error('endMode must be lastStanding or firstBankrupt');
   if (options.festival && options.freeParkingPot)
     throw new Error('festival and freeParkingPot both use the Free Parking tile: pick one');
+  if (!RENT_MULTS.includes(options.rentMult)) throw new Error(`rentMult must be one of ${RENT_MULTS.join(', ')}`);
   if (!Number.isInteger(options.startCash) || options.startCash < 1) throw new Error('startCash must be a positive integer');
   if (options.maxRounds !== null && (!Number.isInteger(options.maxRounds) || options.maxRounds < 1))
     throw new Error('maxRounds must be a positive integer or null');
@@ -131,7 +138,7 @@ export function getLegalActions(state: GameState, id: PlayerId): Action[] {
   const tryA = (a: Action) => {
     if (validateAction(state, a).ok) out.push(a);
   };
-  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'pass', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
+  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'pass', 'acceptBankOffer', 'declineBankOffer', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
     tryA({ t, player: id } as Action);
   const ph = state.phase;
   if (ph.k === 'auction' && ph.active[ph.turn] === id) {
@@ -144,7 +151,17 @@ export function getLegalActions(state: GameState, id: PlayerId): Action[] {
   }
   for (const tile of OWNABLE_TILES) {
     if (state.props[tile].owner !== id) continue;
-    for (const t of ['pickTile', 'build', 'sell', 'mortgage', 'unmortgage'] as const) tryA({ t, player: id, tile });
+    for (const t of ['pickTile', 'build', 'sell', 'mortgage', 'unmortgage', 'sellLand'] as const) tryA({ t, player: id, tile });
   }
   return out;
+}
+
+/** The player the game is waiting on for its next step, or null when it is over. */
+export function waitingFor(s: Pick<GameState, 'winner' | 'phase' | 'debts' | 'turn'>): PlayerId | null {
+  if (s.winner) return null;
+  const ph = s.phase;
+  if (ph.k === 'auction') return ph.active[ph.turn] ?? null;
+  if (ph.k === 'debt') return s.debts[0]?.debtor ?? null;
+  if (ph.k === 'pickTile' || ph.k === 'bankOffer') return ph.player;
+  return s.turn.current;
 }

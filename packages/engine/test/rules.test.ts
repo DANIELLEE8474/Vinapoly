@@ -8,9 +8,10 @@ import {
   getPlayerView,
   replay,
   validateAction,
+  type Action,
   type GameState,
 } from '../src';
-import { act, cash, game, landOn, mod, own, pl, roll } from './helpers';
+import { act, afterRoll, cash, game, landOn, mod, own, pl, roll } from './helpers';
 
 const reject = (s: GameState, a: Parameters<typeof applyAction>[1], code: string) => {
   const v = validateAction(s, a);
@@ -31,10 +32,11 @@ describe('setup', () => {
 
   it('vnExpansion makes 22-card decks; options are validated', () => {
     const s = createGame({ seed: 'a', playerCount: 2, options: { vnExpansion: true, startCash: 2000 } });
-    expect(s.decks.chance).toHaveLength(22);
+    expect(s.decks.chance).toHaveLength(21); // D11: land fever is switched off
+    expect(s.decks.chance).not.toContain('chance-vn3');
     expect(s.decks.chest).toHaveLength(22);
     expect(cash(s, 'p1')).toBe(2000);
-    expect(() => createGame({ seed: 'a', playerCount: 2, options: { festival: true, freeParkingPot: true } })).toThrow();
+    expect(() => createGame({ seed: 'a', playerCount: 2, options: { endMode: 'nope' as never } })).toThrow();
     expect(() => createGame({ seed: 'a', playerCount: 7 })).toThrow();
     expect(CARDS.filter((c) => !c.expansion)).toHaveLength(32);
   });
@@ -109,6 +111,21 @@ describe('moving, buying, rent', () => {
     expect(gain(mortgaged, 1)).toBe(2); // a mortgage in the group cancels the doubling
   });
 
+  it('rentMult scales every rent, rounded up (D24)', () => {
+    const gain = (m: number, tiles: number[], tile: number, houses = 0) => {
+      const s = own(game({ options: { rentMult: m } }), 'p2', tiles, houses);
+      return cash(landOn(s, 'p1', tile).s, 'p2') - cash(s, 'p2');
+    };
+    expect(gain(2, [1], 1)).toBe(4);
+    expect(gain(1.5, [3], 3)).toBe(6); // 4 x 1.5
+    expect(gain(1.5, [6], 6)).toBe(9); // 6 x 1.5
+    expect(gain(1.5, [1], 1)).toBe(3); // 2 x 1.5
+    expect(gain(3, [1, 3], 3, 3)).toBe(540);
+    expect(gain(2, [5], 5)).toBe(50); // station
+    expect(gain(2, [12], 12)).toBe(24); // utility: 4 x 3 x 2
+    expect(() => game({ options: { rentMult: 1.2 } })).toThrow(/rentMult/);
+  });
+
   it('owners in jail still collect, unless noRentInJail', () => {
     const jailed = (s: GameState) => mod(own(s, 'p2', [6]), (d) => Object.assign(d.players[1], { inJail: true, pos: 10 }));
     expect(cash(landOn(jailed(game()), 'p1', 6).s, 'p2')).toBe(1506);
@@ -136,8 +153,15 @@ describe('moving, buying, rent', () => {
 });
 
 describe('auctions', () => {
-  it('declining starts a round-robin auction everyone can join', () => {
-    let s = game({ playerCount: 3 });
+  it('by default declining just leaves the tile with the bank', () => {
+    const s = act(roll(game(), 'p1', 1, 2).s, { t: 'decline', player: 'p1' }).s;
+    expect(s.props[3].owner).toBeNull();
+    expect(s.phase.k).toBe('postRoll');
+    expect(s.auctionQueue).toEqual([]);
+  });
+
+  it('auction house rule: declining starts a round-robin auction everyone can join', () => {
+    let s = game({ playerCount: 3, options: { auction: true } });
     s = roll(s, 'p1', 1, 2).s;
     s = act(s, { t: 'decline', player: 'p1' }).s;
     expect(s.phase).toMatchObject({ k: 'auction', tile: 3, active: ['p1', 'p2', 'p3'], turn: 0 });
@@ -153,14 +177,12 @@ describe('auctions', () => {
     expect(s.turn.current).toBe('p1');
   });
 
-  it('nobody bids: the bank keeps it; noAuction skips the auction', () => {
-    let s = act(roll(game(), 'p1', 1, 2).s, { t: 'decline', player: 'p1' }).s;
+  it('auction house rule: nobody bids, the bank keeps it', () => {
+    let s = act(roll(game({ options: { auction: true } }), 'p1', 1, 2).s, { t: 'decline', player: 'p1' }).s;
     s = act(s, { t: 'pass', player: 'p1' }).s;
     s = act(s, { t: 'pass', player: 'p2' }).s;
     expect(s.props[3].owner).toBeNull();
     expect(s.phase.k).toBe('postRoll');
-    const n = act(roll(game({ options: { noAuction: true } }), 'p1', 1, 2).s, { t: 'decline', player: 'p1' }).s;
-    expect(n.phase.k).toBe('postRoll');
   });
 });
 
@@ -237,10 +259,10 @@ describe('doubles and jail', () => {
 });
 
 describe('building', () => {
-  const browns = () => own(game(), 'p1', [1, 3]);
+  const browns = () => own(afterRoll(game()), 'p1', [1, 3]);
 
   it('needs the whole group, builds evenly, hotel after 4 houses', () => {
-    reject(own(game(), 'p1', [1]), { t: 'build', player: 'p1', tile: 1 }, 'NO_MONOPOLY');
+    reject(own(afterRoll(game()), 'p1', [1]), { t: 'build', player: 'p1', tile: 1 }, 'NO_MONOPOLY');
     let s = act(browns(), { t: 'build', player: 'p1', tile: 1 }).s;
     reject(s, { t: 'build', player: 'p1', tile: 1 }, 'UNEVEN');
     s = act(s, { t: 'build', player: 'p1', tile: 3 }).s;
@@ -254,17 +276,17 @@ describe('building', () => {
   });
 
   it('only on your own turn, never with a mortgage in the group, not when the bank is out', () => {
-    reject(own(game(), 'p2', [1, 3]), { t: 'build', player: 'p2', tile: 1 }, 'NOT_YOUR_TURN');
+    reject(own(afterRoll(game()), 'p2', [1, 3]), { t: 'build', player: 'p2', tile: 1 }, 'NOT_YOUR_TURN');
     reject(mod(browns(), (d) => (d.props[3].mortgaged = true)), { t: 'build', player: 'p1', tile: 1 }, 'MORTGAGED');
     reject(mod(browns(), (d) => (d.bank.houses = 0)), { t: 'build', player: 'p1', tile: 1 }, 'NO_HOUSES');
   });
 
   it('sells evenly at half price; a hotel breaks back into 4 houses', () => {
-    let s = own(game(), 'p1', [1, 3], 2);
+    let s = own(afterRoll(game()), 'p1', [1, 3], 2);
     reject(mod(s, (d) => (d.props[3].houses = 1)), { t: 'sell', player: 'p1', tile: 3 }, 'UNEVEN');
     s = act(s, { t: 'sell', player: 'p1', tile: 1 }).s;
     expect(cash(s, 'p1')).toBe(1525);
-    const h = mod(own(game(), 'p1', [1, 3], 5), (d) => (d.bank = { houses: 32, hotels: 10 }));
+    const h = mod(own(afterRoll(game()), 'p1', [1, 3], 5), (d) => (d.bank = { houses: 32, hotels: 10 }));
     const r = act(h, { t: 'sell', player: 'p1', tile: 1 }).s;
     expect(r.props[1].houses).toBe(4);
     expect(r.bank).toEqual({ houses: 28, hotels: 11 });
@@ -277,12 +299,12 @@ describe('building', () => {
 
 describe('mortgages', () => {
   it('pays half, costs half + 10% to lift, blocked by buildings in the group', () => {
-    let s = own(game(), 'p1', [39, 37]);
+    let s = own(afterRoll(game()), 'p1', [39, 37]);
     s = act(s, { t: 'mortgage', player: 'p1', tile: 39 }).s;
     expect(cash(s, 'p1')).toBe(1700);
     s = act(s, { t: 'unmortgage', player: 'p1', tile: 39 }).s;
     expect(cash(s, 'p1')).toBe(1480);
-    reject(own(game(), 'p1', [1, 3], 1), { t: 'mortgage', player: 'p1', tile: 1 }, 'HAS_BUILDINGS');
+    reject(own(afterRoll(game()), 'p1', [1, 3], 1), { t: 'mortgage', player: 'p1', tile: 1 }, 'HAS_BUILDINGS');
   });
 });
 
@@ -357,13 +379,6 @@ describe('cards', () => {
     expect(cash(r, 'p1') - cash(s, 'p1')).toBe(100);
   });
 
-  it('trading away your last tile while picking skips the pick', () => {
-    let s = draw('chance', 'chance-vn3', 7, (d) => (d.props[39] = { owner: 'p1', houses: 0, mortgaged: false })).s;
-    s = act(s, { t: 'offerTrade', player: 'p1', to: 'p2', give: { cash: 0, tiles: [39], jailCards: [] }, get: { cash: 1, tiles: [], jailCards: [] } }).s;
-    s = act(s, { t: 'acceptTrade', player: 'p2' }).s;
-    expect(s.phase.k).toBe('postRoll');
-  });
-
   it('nearest station behind: no salary', () => {
     const r = draw('chance', 'chance-vn2', 7).s;
     expect(pl(r, 'p1').pos).toBe(5);
@@ -409,7 +424,7 @@ describe('debt and bankruptcy', () => {
     expect(s.phase.k).toBe('preRoll');
   });
 
-  it('bankrupt to the bank: tiles are auctioned; the last player standing wins', () => {
+  it('bankrupt to the bank: land returns to the bank (auctioned with the house rule); last standing wins', () => {
     let s = mod(game(), (d) => {
       d.players[0].cash = 50;
       d.props[1] = { owner: 'p1', houses: 0, mortgaged: true };
@@ -422,19 +437,93 @@ describe('debt and bankruptcy', () => {
     expect(s.phase.k).toBe('over');
     reject(s, { t: 'roll', player: 'p2' }, 'GAME_OVER');
 
-    let t = mod(game({ playerCount: 3 }), (d) => {
-      d.players[0].cash = 50;
-      d.props[1] = { owner: 'p1', houses: 0, mortgaged: true };
-    });
-    t = act(landOn(t, 'p1', 4).s, { t: 'declareBankruptcy', player: 'p1' }).s;
+    const broke = (options = {}) =>
+      act(
+        landOn(
+          mod(game({ playerCount: 3, options }), (d) => {
+            d.players[0].cash = 50;
+            d.props[1] = { owner: 'p1', houses: 0, mortgaged: true };
+          }),
+          'p1',
+          4,
+        ).s,
+        { t: 'declareBankruptcy', player: 'p1' },
+      ).s;
+    const plain = broke();
+    expect(plain.props[1]).toEqual({ owner: null, houses: 0, mortgaged: false });
+    expect(plain.phase.k).toBe('preRoll');
+    const t = broke({ auction: true });
     expect(t.phase).toMatchObject({ k: 'auction', tile: 1, active: ['p2', 'p3'] });
     expect(t.props[1]).toEqual({ owner: null, houses: 0, mortgaged: false });
   });
 });
 
+describe('selling land while in debt', () => {
+  // p1 has 10 cash, owns Đồng Khởi (400) and Đê La Thành (60), and owes p2 35 rent on Nguyễn Huệ.
+  const inDebt = (setup?: (d: GameState) => void) => {
+    const s0 = mod(game({ playerCount: 3 }), (d) => {
+      d.players[0].cash = 10;
+      d.props[39] = { owner: 'p1', houses: 0, mortgaged: false };
+      d.props[1] = { owner: 'p1', houses: 0, mortgaged: false };
+      d.props[37] = { owner: 'p2', houses: 0, mortgaged: false };
+      setup?.(d);
+    });
+    const s = landOn(s0, 'p1', 37).s;
+    expect(s.phase.k).toBe('debt');
+    return s;
+  };
+
+  it('other players bid; the winner pays the seller and the debt is settled', () => {
+    let s = act(inDebt(), { t: 'sellLand', player: 'p1', tile: 39 }).s;
+    expect(s.phase).toMatchObject({ k: 'auction', tile: 39, active: ['p2', 'p3'], seller: 'p1' });
+    reject(s, { t: 'bid', player: 'p1', amount: 5 }, 'NOT_YOUR_BID');
+    s = act(s, { t: 'bid', player: 'p2', amount: 300 }).s;
+    s = act(s, { t: 'pass', player: 'p3' }).s;
+    expect(s.props[39].owner).toBe('p2');
+    expect(cash(s, 'p1')).toBe(10 + 300 - 35);
+    expect(cash(s, 'p2')).toBe(1500 - 300 + 35);
+    expect(s.debts).toEqual([]);
+    expect(s.phase.k).toBe('postRoll');
+  });
+
+  it('nobody bids: the bank offers half the printed price; sell or keep', () => {
+    let s = act(inDebt(), { t: 'sellLand', player: 'p1', tile: 39 }).s;
+    s = act(act(s, { t: 'pass', player: 'p2' }).s, { t: 'pass', player: 'p3' }).s;
+    expect(s.phase).toEqual({ k: 'bankOffer', player: 'p1', tile: 39, amount: 200 });
+    const kept = act(s, { t: 'declineBankOffer', player: 'p1' }).s;
+    expect(kept.props[39].owner).toBe('p1');
+    expect(kept.phase.k).toBe('debt');
+    const sold = act(s, { t: 'acceptBankOffer', player: 'p1' }).s;
+    expect(sold.props[39]).toEqual({ owner: null, houses: 0, mortgaged: false });
+    expect(cash(sold, 'p1')).toBe(10 + 200 - 35);
+    expect(sold.phase.k).toBe('postRoll');
+  });
+
+  it('mortgaged land: the buyer pays 10%; unsold, the bank makes no offer', () => {
+    const mortgaged = (d: GameState) => (d.props[39].mortgaged = true);
+    let s = act(inDebt(mortgaged), { t: 'sellLand', player: 'p1', tile: 39 }).s;
+    const bought = act(act(s, { t: 'bid', player: 'p2', amount: 100 }).s, { t: 'pass', player: 'p3' }).s;
+    expect(bought.props[39]).toMatchObject({ owner: 'p2', mortgaged: true, liftAtPar: true });
+    expect(cash(bought, 'p2')).toBe(1500 - 100 - 20 + 35);
+    s = act(act(s, { t: 'pass', player: 'p2' }).s, { t: 'pass', player: 'p3' }).s;
+    expect(s.phase.k).toBe('debt');
+    expect(s.props[39].owner).toBe('p1');
+  });
+
+  it('only while in debt, and only bare land', () => {
+    reject(own(game(), 'p1', [39]), { t: 'sellLand', player: 'p1', tile: 39 }, 'WRONG_PHASE');
+    const built = inDebt((d) => {
+      d.props[37] = { owner: 'p2', houses: 0, mortgaged: false };
+      d.props[1] = { owner: 'p1', houses: 1, mortgaged: false };
+      d.props[3] = { owner: 'p1', houses: 1, mortgaged: false };
+    });
+    reject(built, { t: 'sellLand', player: 'p1', tile: 1 }, 'HAS_BUILDINGS');
+  });
+});
+
 describe('trades', () => {
   it('offer, accept; mortgaged tiles cost the receiver 10%', () => {
-    let s = mod(own(game(), 'p1', [1]), (d) => (d.props[3] = { owner: 'p2', houses: 0, mortgaged: true }));
+    let s = mod(own(afterRoll(game()), 'p1', [1]), (d) => (d.props[3] = { owner: 'p2', houses: 0, mortgaged: true }));
     s = act(s, {
       t: 'offerTrade',
       player: 'p1',
@@ -454,11 +543,11 @@ describe('trades', () => {
 
   it('refuses buildings in the group and stale offers', () => {
     reject(
-      own(game(), 'p1', [1, 3], 1),
+      own(afterRoll(game()), 'p1', [1, 3], 1),
       { t: 'offerTrade', player: 'p1', to: 'p2', give: { cash: 0, tiles: [1], jailCards: [] }, get: { cash: 1, tiles: [], jailCards: [] } },
       'TRADE_BUILDINGS',
     );
-    let s = act(own(game(), 'p1', [1]), {
+    let s = act(own(afterRoll(game()), 'p1', [1]), {
       t: 'offerTrade',
       player: 'p1',
       to: 'p2',
@@ -471,22 +560,77 @@ describe('trades', () => {
 });
 
 describe('house rules', () => {
-  it('festival: pick a tile on Free Parking, its rent doubles', () => {
+  it('festival is switched off for now (D11): Free Parking does nothing', () => {
     let s = own(game({ options: { festival: true } }), 'p1', [39]);
+    expect(s.init.options.festival).toBe(false);
     s = landOn(s, 'p1', 20).s;
-    expect(s.phase).toEqual({ k: 'pickTile', player: 'p1', reason: 'festival' });
-    s = act(s, { t: 'pickTile', player: 'p1', tile: 39 }).s;
-    s = act(s, { t: 'endTurn', player: 'p1' }).s;
-    expect(cash(landOn(s, 'p2', 39).s, 'p1')).toBe(1600);
+    expect(s.phase.k).toBe('postRoll');
   });
 
+  it('endMode firstBankrupt: the first bankruptcy ends the game, the richest player still in wins', () => {
+    let s = mod(game({ playerCount: 3, options: { endMode: 'firstBankrupt' } }), (d) => {
+      d.players[0].cash = 50;
+      d.players[2].cash = 2000;
+    });
+    s = act(landOn(s, 'p1', 4).s, { t: 'declareBankruptcy', player: 'p1' }).s;
+    expect(s.winner).toBe('p3');
+    expect(s.endReason).toBe('firstBankrupt');
+    expect(s.phase.k).toBe('over');
+    const normal = act(landOn(mod(game({ playerCount: 3 }), (d) => (d.players[0].cash = 50)), 'p1', 4).s, {
+      t: 'declareBankruptcy',
+      player: 'p1',
+    }).s;
+    expect(normal.winner).toBeUndefined();
+  });
+});
+
+describe('turn rules (D9): manage only in your own turn, after rolling', () => {
+  const trade = (player: string, to: string): Action => ({
+    t: 'offerTrade',
+    player,
+    to,
+    give: { cash: 10, tiles: [], jailCards: [] },
+    get: { cash: 0, tiles: [], jailCards: [] },
+  });
+
+  it('nothing before rolling, nothing outside your turn', () => {
+    const s = own(own(game(), 'p1', [1, 3]), 'p2', [39]);
+    const early: Action[] = [{ t: 'build', player: 'p1', tile: 1 }, { t: 'mortgage', player: 'p1', tile: 1 }, trade('p1', 'p2')];
+    for (const a of early)
+      reject(s, a, 'ROLL_FIRST');
+    const after = afterRoll(s);
+    expect(validateAction(after, { t: 'mortgage', player: 'p1', tile: 1 }).ok).toBe(true);
+    expect(validateAction(after, trade('p1', 'p2')).ok).toBe(true);
+    reject(after, { t: 'mortgage', player: 'p2', tile: 39 }, 'NOT_YOUR_TURN');
+    reject(after, trade('p2', 'p1'), 'NOT_YOUR_TURN');
+  });
+
+  it('a debtor may raise money outside their turn; an unanswered offer lapses at the end of the turn', () => {
+    // p1 draws "everyone gives you 10"; p2 has 5 and owns a tile.
+    let s = landOn(
+      mod(own(game({ playerCount: 2 }), 'p2', [39]), (d) => {
+        d.players[1].cash = 5;
+        d.decks.chest = ['chest-9', ...d.decks.chest.filter((c) => c !== 'chest-9')];
+      }),
+      'p1',
+      2,
+    ).s;
+    expect(s.phase.k).toBe('debt');
+    s = act(s, { t: 'mortgage', player: 'p2', tile: 39 }).s;
+    expect(s.phase.k).toBe('postRoll');
+    s = act(s, trade('p1', 'p2')).s;
+    const r = act(s, { t: 'endTurn', player: 'p1' });
+    expect(r.s.trade).toBeNull();
+    expect(r.ev).toContainEqual({ e: 'tradeCancelled', id: s.trade!.id, why: 'turnEnded' });
+  });
+});
+
+describe('short game', () => {
   it('maxRounds: the richest wins after the last round', () => {
     let s = own(game({ options: { maxRounds: 1 } }), 'p2', [39]);
     s = act(roll(s, 'p1', 1, 2).s, { t: 'decline', player: 'p1' }).s;
-    s = act(act(s, { t: 'pass', player: 'p1' }).s, { t: 'pass', player: 'p2' }).s;
     s = act(s, { t: 'endTurn', player: 'p1' }).s;
     s = act(roll(s, 'p2', 1, 2).s, { t: 'decline', player: 'p2' }).s; // p2 -> 3
-    s = act(act(s, { t: 'pass', player: 'p2' }).s, { t: 'pass', player: 'p1' }).s;
     s = act(s, { t: 'endTurn', player: 'p2' }).s;
     expect(s.winner).toBe('p2');
     expect(s.endReason).toBe('maxRounds');

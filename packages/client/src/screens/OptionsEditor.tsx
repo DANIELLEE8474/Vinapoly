@@ -1,12 +1,11 @@
-import type { GameOptions } from '@vinapoly/engine';
+import { DEFAULT_OPTIONS, RENT_MULTS, type GameOptions } from '@vinapoly/engine';
 
 const FLAGS: Array<[keyof GameOptions, string, string]> = [
   ['freeParkingPot', 'Hũ tiền Bãi đậu xe', 'Thuế/phạt dồn vào hũ, ai dừng ở Bãi đậu xe ăn hết'],
   ['doubleOnGo', 'Dừng đúng Bắt đầu nhận 400', 'Thay vì 200'],
-  ['noAuction', 'Không đấu giá', 'Từ chối mua thì ô ở lại ngân hàng'],
+  ['auction', 'Đấu giá', 'Ô bị từ chối mua được đem ra đấu giá cho mọi người'],
   ['noRentInJail', 'Ở tù không thu thuê', 'Chủ đất đang ở tù không thu tiền thuê'],
-  ['festival', 'Lễ hội', 'Bãi đậu xe thành ô Lễ hội: chọn 1 ô của mình, thuê x2'],
-  ['vnExpansion', 'Bộ thẻ mở rộng Việt Nam', '+6 thẻ mỗi bộ: mất lượt, sốt đất, lì xì…'],
+  ['vnExpansion', 'Bộ thẻ mở rộng Việt Nam', 'Thêm thẻ: mất lượt, lì xì, mừng đỗ đại học…'],
 ];
 
 export function OptionsEditor({
@@ -20,8 +19,6 @@ export function OptionsEditor({
 }) {
   const set = (k: keyof GameOptions, v: unknown) => {
     const next = { ...options, [k]: v };
-    if (k === 'festival' && v) next.freeParkingPot = false;
-    if (k === 'freeParkingPot' && v) next.festival = false;
     onChange(next);
   };
   return (
@@ -34,6 +31,23 @@ export function OptionsEditor({
               {n.toLocaleString('vi-VN')}K
             </option>
           ))}
+        </select>
+      </label>
+      <label className="opt">
+        <span>Tiền thuê</span>
+        <select disabled={disabled} value={options.rentMult ?? DEFAULT_OPTIONS.rentMult} onChange={(e) => set('rentMult', Number(e.target.value))}>
+          {RENT_MULTS.map((m) => (
+            <option key={m} value={m}>
+              {m === 1 ? 'Theo bảng (x1)' : `x${String(m).replace('.', ',')}`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="opt">
+        <span>Kết thúc ván khi</span>
+        <select disabled={disabled} value={options.endMode ?? 'lastStanding'} onChange={(e) => set('endMode', e.target.value)}>
+          <option value="lastStanding">Chỉ còn 1 người</option>
+          <option value="firstBankrupt">Có người phá sản đầu tiên (giàu nhất thắng)</option>
         </select>
       </label>
       <label className="opt">

@@ -58,15 +58,23 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'declined':
       return `${name(e.player)} không mua ${tileName(e.tile)}.`;
     case 'auctionStart':
-      return `Đấu giá ${tileName(e.tile)}!`;
+      return e.seller ? `${name(e.seller)} đem ${tileName(e.tile)} ra đấu giá để trả nợ!` : `Đấu giá ${tileName(e.tile)}!`;
     case 'bid':
       return `${name(e.player)} trả ${money(e.amount)}.`;
     case 'passed':
       return `${name(e.player)} bỏ đấu giá.`;
     case 'auctionWon':
-      return `${name(e.player)} thắng đấu giá ${tileName(e.tile)} với ${money(e.amount)}.`;
+      return e.seller
+        ? `${name(e.player)} mua ${tileName(e.tile)} của ${name(e.seller)} với ${money(e.amount)}.`
+        : `${name(e.player)} thắng đấu giá ${tileName(e.tile)} với ${money(e.amount)}.`;
+    case 'bankOffer':
+      return `Không ai mua. Ngân hàng chào mua ${tileName(e.tile)} giá ${money(e.amount)}.`;
+    case 'soldToBank':
+      return `${name(e.player)} bán ${tileName(e.tile)} cho ngân hàng, nhận ${money(e.amount)}.`;
+    case 'keptLand':
+      return `${name(e.player)} giữ lại ${tileName(e.tile)}.`;
     case 'auctionNoSale':
-      return `Không ai mua ${tileName(e.tile)}, ô vẫn thuộc ngân hàng.`;
+      return `Không ai trả giá ${tileName(e.tile)}.`;
     case 'paid':
       if (e.from === 'bank') return `${name(e.to)} nhận ${money(e.amount)} (${REASONS[e.reason] ?? e.reason}).`;
       return `${name(e.from)} trả ${money(e.amount)} cho ${e.to ? name(e.to) : 'ngân hàng'} (${REASONS[e.reason] ?? e.reason}).`;
@@ -95,7 +103,11 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'tradeRejected':
       return 'Giao dịch bị từ chối.';
     case 'tradeCancelled':
-      return e.why === 'stale' ? 'Giao dịch bị huỷ (không còn hợp lệ).' : 'Giao dịch đã được rút lại.';
+      return e.why === 'stale'
+        ? 'Giao dịch bị huỷ (không còn hợp lệ).'
+        : e.why === 'turnEnded'
+          ? 'Hết lượt, lời đề nghị giao dịch bị huỷ.'
+          : 'Giao dịch đã được rút lại.';
     case 'debt':
       return `${name(e.debtor)} nợ ${money(e.amount)} mà không đủ tiền mặt: phải bán nhà, thế chấp hoặc phá sản.`;
     case 'bankrupt':
@@ -107,6 +119,8 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'skipTurns':
       return `${name(e.player)} sẽ mất ${e.turns} lượt.`;
     case 'won':
-      return `🏆 ${name(e.player)} THẮNG${e.reason === 'maxRounds' ? ' (giàu nhất khi hết số vòng)' : ''}!`;
+      return `🏆 ${name(e.player)} THẮNG${
+        e.reason === 'maxRounds' ? ' (giàu nhất khi hết số vòng)' : e.reason === 'firstBankrupt' ? ' (giàu nhất khi có người phá sản)' : ''
+      }!`;
   }
 }

@@ -9,6 +9,7 @@ import {
   getLegalActions,
   getPlayerView,
   replay,
+  waitingFor,
   type Action,
   type GameEvent,
   type GameState,
@@ -83,15 +84,7 @@ export const CLOSE_KICKED = 4001;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const newToken = () => randomBytes(16).toString('base64url');
 
-/** The player the game is waiting for, if any. */
-export function waitingFor(s: GameState): PlayerId | null {
-  if (s.winner) return null;
-  const ph = s.phase;
-  if (ph.k === 'auction') return ph.active[ph.turn];
-  if (ph.k === 'debt') return s.debts[0]?.debtor ?? null;
-  if (ph.k === 'pickTile') return ph.player;
-  return s.turn.current;
-}
+export { waitingFor };
 
 /** What the server does for a player who ran out of time or is away (rule book "Ngắt kết nối"). */
 export function timeoutAction(s: GameState, id: PlayerId): Action | null {
@@ -104,6 +97,8 @@ export function timeoutAction(s: GameState, id: PlayerId): Action | null {
       return find('decline') ?? null;
     case 'pickTile':
       return find('pickTile') ?? null;
+    case 'bankOffer':
+      return find('acceptBankOffer') ?? null;
     case 'postRoll':
       return find('roll') ?? find('endTurn') ?? null;
     case 'preRoll':

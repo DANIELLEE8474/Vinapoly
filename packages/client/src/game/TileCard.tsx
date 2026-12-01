@@ -26,6 +26,8 @@ export function TileCard({
   onClose: () => void;
 }) {
   const t = BOARD[tile];
+  const mult = view.init.options.rentMult ?? 1;
+  const rent = (n: number) => money(Math.ceil(n * mult));
   const ps = view.props[tile];
   const can = (k: Action['t']) => legal.find((a) => a.t === k && 'tile' in a && a.tile === tile);
   const buttons: Array<[Action | undefined, string]> = [
@@ -34,6 +36,7 @@ export function TileCard({
     [can('mortgage'), `Thế chấp (+${'price' in t ? money(mortgageValue(tile)) : ''})`],
     [can('unmortgage'), `Chuộc (−${'price' in t ? money(ps?.liftAtPar ? mortgageValue(tile) : unmortgageCost(tile)) : ''})`],
     [can('pickTile'), 'Chọn ô này'],
+    [can('sellLand'), ps?.mortgaged ? 'Đem ra đấu giá (đang thế chấp)' : 'Đem ra đấu giá để trả nợ'],
   ];
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -49,7 +52,7 @@ export function TileCard({
                 {['Đất trống', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn'].map((label, k) => (
                   <tr key={k} className={ps?.houses === k ? 'on' : ''}>
                     <td>{label}</td>
-                    <td>{money(t.rent[k])}</td>
+                    <td>{rent(t.rent[k])}</td>
                   </tr>
                 ))}
               </tbody>
@@ -57,9 +60,9 @@ export function TileCard({
           )}
           {t.kind === 'land' && <p className="muted">Trọn nhóm, đất trống: thuê x2. Giá nhà {money(t.houseCost)}.</p>}
           {t.kind === 'station' && (
-            <p>Thuê theo số bến cùng chủ: {STATION_RENT.slice(1).map(money).join(' · ')}</p>
+            <p>Thuê theo số bến cùng chủ: {STATION_RENT.slice(1).map(rent).join(' · ')}</p>
           )}
-          {t.kind === 'utility' && <p>Thuê = 4 × tổng xúc xắc (có 1 công ty), 10 × tổng (có cả 2).</p>}
+          {t.kind === 'utility' && <p>Thuê = {4 * mult} × tổng xúc xắc (có 1 công ty), {10 * mult} × tổng (có cả 2).</p>}
           {t.kind === 'tax' && <p>Nộp {money(t.amount)} cho ngân hàng.</p>}
           {(t.kind === 'chance' || t.kind === 'chest') && <p>Rút một thẻ {t.name} và làm theo.</p>}
           {t.kind === 'corner' && (

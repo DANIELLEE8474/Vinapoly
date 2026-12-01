@@ -1,7 +1,8 @@
 import { applyAction, createGame, type Action, type CreateGameOptions, type GameEvent, type GameState } from '../src';
 
 export function game(opts: Partial<CreateGameOptions> = {}): GameState {
-  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts });
+  // Tests use the printed rent table (rentMult 1) unless they ask otherwise.
+  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts, options: { rentMult: 1, ...opts.options } });
 }
 
 /** Copy of `s` changed by `f` (tests set up positions, owners, cash, decks directly). */
@@ -47,3 +48,10 @@ export function landOn(s: GameState, id: string, tile: number): Step {
   });
   return roll(prepared, id, 1, 2);
 }
+
+/** The current player has rolled and moved: management actions are allowed (D9). */
+export const afterRoll = (s: GameState): GameState =>
+  mod(s, (d) => {
+    d.phase = { k: 'postRoll' };
+    d.turn.rolled = true;
+  });

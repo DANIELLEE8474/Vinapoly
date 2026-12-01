@@ -38,9 +38,17 @@ export function chooseAction(
 
   if (has('rejectTrade').length) return has('rejectTrade')[0];
 
+  if (ph.k === 'bankOffer') return has('acceptBankOffer')[0] ?? legal[0];
+
   if (ph.k === 'debt') {
     const sells = has('sell');
     if (sells.length) return sells[0];
+    // Auction bare, unmortgaged land first (other players may pay more than the bank); cheapest first.
+    // Mortgaged land is never put up: the bank would not buy it, and an unsold sale would just repeat.
+    const sale = has('sellLand')
+      .filter((x) => !v.props[x.tile].mortgaged)
+      .sort((a, b) => price(a.tile) - price(b.tile));
+    if (sale.length) return sale[0];
     const morts = has('mortgage').sort((a, b) => mortgageValue(a.tile) - mortgageValue(b.tile));
     if (morts.length) return morts[0];
     return has('declareBankruptcy')[0] ?? legal[0];

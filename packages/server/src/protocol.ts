@@ -1,4 +1,5 @@
 // WebSocket protocol (docs/PROTOCOL.md). JSON text frames; every message has a `type`.
+import { RENT_MULTS } from '@vinapoly/engine';
 import type { Action, GameEvent, GameOptions, PlayerView } from '@vinapoly/engine';
 
 export type BotLevel = 'easy' | 'normal';
@@ -59,15 +60,17 @@ export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 export const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
 
-const OPTION_KEYS: Record<keyof GameOptions, 'boolean' | 'number' | 'rounds'> = {
+// D11: 'festival' is switched off for now, so a room cannot ask for it.
+const OPTION_KEYS: Partial<Record<keyof GameOptions, 'boolean' | 'number' | 'rounds' | 'endMode' | 'rentMult'>> = {
   startCash: 'number',
   freeParkingPot: 'boolean',
   doubleOnGo: 'boolean',
-  noAuction: 'boolean',
+  auction: 'boolean',
   noRentInJail: 'boolean',
-  festival: 'boolean',
   vnExpansion: 'boolean',
   maxRounds: 'rounds',
+  endMode: 'endMode',
+  rentMult: 'rentMult',
 };
 
 /** Merge and validate settings; returns an error message or the merged settings. */
@@ -91,11 +94,12 @@ export function mergeSettings(base: RoomSettings, patch: unknown): RoomSettings 
       if (!kind) return `unknown option ${k}`;
       if (kind === 'boolean' && typeof v !== 'boolean') return `${k} must be true/false`;
       if (kind === 'number' && (![1500, 2000, 2500].includes(v as number))) return `${k} must be 1500, 2000 or 2500`;
+      if (kind === 'rentMult' && !RENT_MULTS.includes(v as number)) return `${k} must be one of ${RENT_MULTS.join(', ')}`;
+      if (kind === 'endMode' && v !== 'lastStanding' && v !== 'firstBankrupt') return `${k} must be lastStanding or firstBankrupt`;
       if (kind === 'rounds' && v !== null && (!Number.isInteger(v) || (v as number) < 1 || (v as number) > 200))
         return `${k} must be null or 1..200`;
       (out.options as Record<string, unknown>)[k] = v;
     }
-    if (out.options.festival && out.options.freeParkingPot) return 'festival and freeParkingPot cannot both be on';
   }
   return out;
 }

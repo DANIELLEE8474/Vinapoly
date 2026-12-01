@@ -7,9 +7,11 @@ export {
   applyAction,
   getLegalActions,
   replay,
+  waitingFor,
   IllegalActionError,
   MIN_PLAYERS,
   MAX_PLAYERS,
+  FEATURES,
   type CreateGameOptions,
 } from './engine';
 export { getPlayerView, getEventsView, type PlayerView } from './view';

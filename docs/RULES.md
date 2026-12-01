@@ -91,7 +91,7 @@ Mỗi lượt: tung 2 xúc xắc, đi đúng tổng số ô theo chiều kim đ�
 1. **Tung xúc xắc** (nếu đang ở tù thì theo mục Tù).
 2. **Di chuyển.** Đi qua hoặc dừng đúng ô Bắt đầu → nhận 200 từ ngân hàng. Bị đưa vào tù thì không nhận.
 3. **Xử lý ô dừng:**
-   - Đất/bến xe/công ty chưa ai mua → mua theo giá in, hoặc từ chối → đấu giá.
+   - Đất/bến xe/công ty chưa ai mua → mua theo giá in, hoặc không mua (ô ở lại ngân hàng).
    - Ô của người khác → trả tiền thuê (trừ khi ô đang thế chấp).
    - Cơ hội / Khí vận → rút thẻ và làm theo ngay.
    - Thuế → nộp cho ngân hàng.
@@ -105,9 +105,9 @@ Người chơi được giao dịch, xây nhà, thế chấp cả ngoài lượt
 
 ## Mua đất, đấu giá & tiền thuê
 
-Dừng ở ô chưa có chủ: mua theo giá in hoặc bỏ qua; bỏ qua thì ngân hàng đưa ô đó ra đấu giá ngay.
+Dừng ở ô chưa có chủ: mua theo giá in hoặc bỏ qua; bỏ qua thì ô vẫn thuộc ngân hàng, người sau dừng ở đó lại được mua. Không đấu giá (chốt 01/12/2026).
 
-**Đấu giá**
+**Đấu giá** (luật nhà `auction`, mặc định tắt)
 
 - Tất cả người chơi (kể cả người vừa từ chối) đều được trả giá, bắt đầu từ 1, không cần theo giá in.
 - Giá cao nhất thắng; không ai trả thì ô vẫn thuộc ngân hàng.
@@ -166,43 +166,43 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 
 | # | Lời trên thẻ | Hiệu ứng (code) |
 | --- | --- | --- |
-| 1 | Có bồ mới, phải dẫn đi cà phê sang chảnh cho có mặt mũi. Tiến tới Đồng Khởi. | `moveTo(39)` |
-| 2 | Sếp réo "lên công ty gấp, có biến". Về ô Bắt đầu, nhận 200. | `moveTo(0)` |
-| 3 | Lỡ hẹn bia hơi với tụi bạn, không tới là bị chửi cả năm. Tiến tới Hàng Bài; qua Bắt đầu nhận 200. | `moveTo(24)` |
-| 4 | Bị chủ trọ đuổi vì nợ tiền nhà hai tháng. Tiến tới Cầu Giấy tìm phòng mới; qua Bắt đầu nhận 200. | `moveTo(11)` |
-| 5 | Tết rồi, về quê nghe họ hàng hỏi "bao giờ cưới". Ra bến xe gần nhất. Bến có chủ: trả gấp đôi tiền thuê. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
+| 1 | Có bồ mới, đi cà phê sang chảnh. Tiến tới Đồng Khởi. | `moveTo(39)` |
+| 2 | Sếp réo lên công ty gấp. Về ô Bắt đầu, nhận 200. | `moveTo(0)` |
+| 3 | Có hẹn bia hơi với tụi bạn. Tiến tới Hàng Bài; qua Bắt đầu nhận 200. | `moveTo(24)` |
+| 4 | Nợ tiền nhà, bị chủ trọ đuổi. Tiến tới Cầu Giấy; qua Bắt đầu nhận 200. | `moveTo(11)` |
+| 5 | Tết về quê, bị hỏi "bao giờ cưới". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
 | 6 | Bị người yêu đá, đi Đà Lạt "chữa lành". Như thẻ 5. | `nearest('station', rent ×2)` |
-| 7 | Hóa đơn tiền điện tháng 6 gấp ba, lên điện lực cãi tay đôi. Tới công ty gần nhất; có chủ: tung lại, trả 10 × tổng. | `nearest('utility', ×10)` |
-| 8 | Mã cổ phiếu "lùa gà" lần này lại lời. Nhận 50. | `gain(50)` |
-| 9 | Có ông anh "làm to" bảo kê. Thẻ Ra tù miễn phí. | `jailFreeCard` |
-| 10 | Đi nửa đường mới nhớ ra quên khóa xe. Lùi 3 ô. | `moveBy(-3)` |
-| 11 | Nhậu xong vẫn cố lái xe về, dính chốt nồng độ cồn. Vào tù. | `goToJail` |
-| 12 | Mưa một trận, nhà dột như cái rổ. Trả 25 mỗi nhà, 100 mỗi khách sạn. | `repairs(25, 100)` |
-| 13 | Đậu xe trên vỉa hè, bị phường cẩu. Nộp 15. | `pay(15)` |
-| 14 | Rủ cả hội lên Sa Pa "săn mây", thật ra là đi nhậu. Tiến tới Bến xe Mỹ Đình; qua Bắt đầu nhận 200. | `moveTo(5)` |
-| 15 | Lên chức trưởng phòng, bị cả bọn bắt khao. Trả mỗi người 50. | `payEach(50)` |
-| 16 | Hụi cuối năm tới lượt hốt. Nhận 150. | `gain(150)` |
+| 7 | Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 10 × tổng. | `nearest('utility', ×10)` |
+| 8 | Cổ phiếu "lùa gà" lại lời. Nhận 50. | `gain(50)` |
+| 9 | Có anh "làm to" bảo kê. Thẻ Ra tù miễn phí. | `jailFreeCard` |
+| 10 | Quên khóa xe. Lùi 3 ô. | `moveBy(-3)` |
+| 11 | Nhậu xong lái xe, dính nồng độ cồn. Vào tù. | `goToJail` |
+| 12 | Mưa to, nhà dột như rổ. Trả 25 mỗi nhà, 100 mỗi khách sạn. | `repairs(25, 100)` |
+| 13 | Đậu xe vỉa hè, bị cẩu. Nộp 15. | `pay(15)` |
+| 14 | Cả hội lên Sa Pa "săn mây". Tiến tới Bến xe Mỹ Đình; qua Bắt đầu nhận 200. | `moveTo(5)` |
+| 15 | Lên chức, bị bắt khao. Trả mỗi người 50. | `payEach(50)` |
+| 16 | Tới lượt hốt hụi. Nhận 150. | `gain(150)` |
 
 **Khí vận (16)**
 
 | # | Lời trên thẻ | Hiệu ứng (code) |
 | --- | --- | --- |
-| 1 | Chốt được deal lớn, sếp gọi về nhận thưởng nóng. Về ô Bắt đầu, nhận 200. | `moveTo(0)` |
-| 2 | Trúng vé số, đủ đãi cả xóm một chầu. Nhận 200. | `gain(200)` |
-| 3 | Ăn ốc vỉa hè xong "xả lũ" cả đêm, đi khám. Trả 50. | `pay(50)` |
-| 4 | Bán coin đúng đỉnh, lần đầu tiên trong đời. Nhận 50. | `gain(50)` |
-| 5 | Ông chú bên ngoại làm công an phường. Thẻ Ra tù miễn phí. | `jailFreeCard` |
-| 6 | Sát phạt bài bạc ngày Tết, bị hàng xóm báo công an. Vào tù. | `goToJail` |
-| 7 | Thưởng Tết tháng 13, năm nay công ty không xù. Nhận 100. | `gain(100)` |
-| 8 | Quyết toán thuế được hoàn, đủ mua hai ly trà sữa. Nhận 20. | `gain(20)` |
-| 9 | Cưới vợ! Cả đám bạn phải đi phong bì. Mỗi người đưa bạn 10. | `collectEach(10)` |
-| 10 | Bảo hiểm nhân thọ đáo hạn, may mà chưa huỷ ngang. Nhận 100. | `gain(100)` |
-| 11 | Nhậu quá đà, nhập viện truyền nước. Trả 100. | `pay(100)` |
-| 12 | Con học dốt, phải đóng tiền học thêm. Trả 50. | `pay(50)` |
-| 13 | Nhận job làm logo cho quán nhậu, bị trả giá bèo. Nhận 25. | `gain(25)` |
-| 14 | Phường thu tiền nâng cấp hẻm, ai cũng phải đóng. Trả 40 mỗi nhà, 115 mỗi khách sạn. | `repairs(40, 115)` |
-| 15 | Ăn giải khuyến khích karaoke khu phố nhờ hát to nhất. Nhận 10. | `gain(10)` |
-| 16 | Bán mảnh vườn ông bà để lại, lẹ tay hơn mấy ông chú. Nhận 100. | `gain(100)` |
+| 1 | Chốt được deal, sếp thưởng nóng. Về ô Bắt đầu, nhận 200. | `moveTo(0)` |
+| 2 | Trúng vé số, đãi cả xóm. Nhận 200. | `gain(200)` |
+| 3 | Ăn ốc vỉa hè, đau bụng cả đêm. Trả 50. | `pay(50)` |
+| 4 | Bán coin đúng đỉnh. Nhận 50. | `gain(50)` |
+| 5 | Có chú làm công an phường. Thẻ Ra tù miễn phí. | `jailFreeCard` |
+| 6 | Đánh bài ngày Tết, bị báo công an. Vào tù. | `goToJail` |
+| 7 | Có thưởng tháng 13. Nhận 100. | `gain(100)` |
+| 8 | Được hoàn thuế, đủ hai ly trà sữa. Nhận 20. | `gain(20)` |
+| 9 | Cưới vợ, bạn bè đi phong bì. Mỗi người đưa bạn 10. | `collectEach(10)` |
+| 10 | Bảo hiểm đáo hạn. Nhận 100. | `gain(100)` |
+| 11 | Nhậu quá đà, đi truyền nước. Trả 100. | `pay(100)` |
+| 12 | Đóng tiền học thêm cho con. Trả 50. | `pay(50)` |
+| 13 | Làm logo cho quán nhậu, giá bèo. Nhận 25. | `gain(25)` |
+| 14 | Phường thu tiền làm hẻm. Trả 40 mỗi nhà, 115 mỗi khách sạn. | `repairs(40, 115)` |
+| 15 | Giải khuyến khích karaoke khu phố. Nhận 10. | `gain(10)` |
+| 16 | Bán mảnh vườn ông bà để lại. Nhận 100. | `gain(100)` |
 
 "Gần nhất" = ô loại đó gần nhất phía trước theo chiều đi. Tiền trong ngoặc là đơn vị game (hiển thị `×1.000đ` nếu muốn).
 
@@ -210,18 +210,18 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 
 | Bộ | Lời trên thẻ | Hiệu ứng (code) |
 | --- | --- | --- |
-| Cơ hội | Kẹt xe ngã tư Hàng Xanh, chửi thề cả tiếng vẫn không nhúc nhích. Mất 1 lượt. | `skipTurn(1)` |
-| Cơ hội | Mưa chiều, đường ngập tới yên, xe chết máy. Lùi về bến xe gần nhất phía sau, có chủ thì trả thuê bình thường. | `nearestBack('station')` |
-| Cơ hội | Sốt đất, cò kéo về rần rần! Chọn 1 ô của bạn: tiền thuê x2 tới lượt kế của bạn. Chưa có ô nào thì bỏ thẻ. | `landFever(1 round)` |
-| Cơ hội | Livestream "xả kho" cháy đơn. Nhận 100. | `gain(100)` |
-| Cơ hội | Xuống tiền mua đất dự án ma, cò ôm tiền chạy mất. Mất 100. | `pay(100)` |
+| Cơ hội | Kẹt xe ngã tư Hàng Xanh. Mất 1 lượt. | `skipTurn(1)` |
+| Cơ hội | Đường ngập, xe chết máy. Lùi về bến xe gần nhất phía sau; có chủ thì trả thuê. | `nearestBack('station')` |
+| Cơ hội | Sốt đất! Chọn 1 ô của bạn: thuê x2 tới lượt kế của bạn. | `landFever(1 round)` |
+| Cơ hội | Livestream xả kho cháy đơn. Nhận 100. | `gain(100)` |
+| Cơ hội | Mua đất dự án ma, cò ôm tiền chạy. Mất 100. | `pay(100)` |
 | Cơ hội | Bỏ việc đi phượt xuyên Việt. Tiến tới Ga Sài Gòn; qua Bắt đầu nhận 200. | `moveTo(25)` |
-| Khí vận | Mùng 1 đi chúc Tết, thu lì xì như đúng rồi. Mỗi người lì xì bạn 20. | `collectEach(20)` |
-| Khí vận | Rằm tháng Bảy, cúng cô hồn cho yên. Trả 30. | `pay(30)` |
-| Khí vận | Họ hàng gọi đóng tiền xây nhà thờ họ, không đóng là bị nói cả năm. Trả 25. | `pay(25)` |
-| Khí vận | Đêm qua nhậu say bí tỉ, sáng nay không dậy nổi. Mất 1 lượt. | `skipTurn(1)` |
-| Khí vận | Trúng giải ba xổ số, không dám khoe vợ. Nhận 50. | `gain(50)` |
-| Khí vận | Con đậu đại học, cả họ kéo tới mừng. Mỗi người mừng bạn 10. | `collectEach(10)` |
+| Khí vận | Mùng 1 đi chúc Tết. Mỗi người lì xì bạn 20. | `collectEach(20)` |
+| Khí vận | Rằm tháng Bảy cúng cô hồn. Trả 30. | `pay(30)` |
+| Khí vận | Góp tiền xây nhà thờ họ. Trả 25. | `pay(25)` |
+| Khí vận | Nhậu say, sáng không dậy nổi. Mất 1 lượt. | `skipTurn(1)` |
+| Khí vận | Trúng số, giấu vợ. Nhận 50. | `gain(50)` |
+| Khí vận | Con đậu đại học. Mỗi người mừng bạn 10. | `collectEach(10)` |
 
 Cân bằng bộ mở rộng: tiền ra/vào ngân hàng của 6 thẻ Cơ hội là +100 −100 = 0, của 6 thẻ Khí vận là −30 −25 +50 = −5; lì xì và mừng đỗ chỉ chuyển tiền giữa người chơi. Nên bật bộ này không làm lạm phát tiền. Luật mất lượt: nếu đang ở tù thì lượt bị mất vẫn tính là một lượt trong tù.
 
@@ -250,7 +250,7 @@ Người còn lại cuối cùng sau khi mọi người khác phá sản là ng�
 1. Nợ nhiều hơn tiền mặt → bắt buộc gom tiền: bán nhà (50%), thế chấp đất, giao dịch với người khác.
 2. Gom hết vẫn không đủ → **phá sản**, bị loại.
 3. **Nợ người chơi khác:** toàn bộ tiền, đất, thẻ Ra tù chuyển cho chủ nợ (nhà đã được bán về ngân hàng trước đó). Đất đang thế chấp: chủ nợ trả ngay 10% lãi, chuộc sau hoặc ngay tuỳ ý.
-4. **Nợ ngân hàng** (thuế, thẻ): toàn bộ tài sản về ngân hàng; đất được giải thế chấp và đấu giá lại từng ô cho những người còn lại. Thẻ Ra tù trả về đáy bộ bài.
+4. **Nợ ngân hàng** (thuế, thẻ): toàn bộ tài sản về ngân hàng; đất được giải thế chấp và về lại ngân hàng (bật luật nhà `auction` thì đấu giá lại từng ô cho những người còn lại). Thẻ Ra tù trả về đáy bộ bài.
 
 **Ván ngắn (tuỳ chọn, nên có cho online):** đặt giới hạn thời gian hoặc số vòng. Hết giờ thì tính tài sản: tiền mặt + giá in của đất (ô thế chấp tính 50%) + giá xây nhà/khách sạn. Người giàu nhất thắng.
 
@@ -262,9 +262,10 @@ Mặc định tất cả tắt để ra đúng luật chuẩn; cho chủ phòng 
 | --- | --- | --- |
 | `freeParkingPot` | Tiền thuế/phạt dồn vào hũ ở Bãi đậu xe; ai dừng ở đó ăn hết | Tắt |
 | `doubleOnGo` | Dừng đúng ô Bắt đầu nhận 400 thay vì 200 | Tắt |
-| `noAuction` | Từ chối mua thì ô ở lại ngân hàng, không đấu giá | Tắt |
+| `auction` | Từ chối mua thì ô được đem ra đấu giá cho mọi người | Tắt |
 | `noRentInJail` | Chủ đất đang ở tù không thu thuê | Tắt |
 | `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bãi đậu xe) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |
+| `rentMult` | Hệ số tiền thuê: x1 (đúng bảng) · x1,5 · x2 · x3, áp cho đất, bến xe, công ty | x2 |
 | `startCash` | Tiền khởi đầu (1.500 / 2.000 / 2.500) | 1.500 |
 | `turnTimer` | Giây tối đa mỗi lượt trước khi tự kết thúc | 60 |
 | `timeLimit` | Ván ngắn: phút tối đa, hết giờ tính tài sản | Tắt |

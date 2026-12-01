@@ -3,7 +3,7 @@
 // Flow: an action sets phase 'resolving' and queues tasks in state.todo, then calls settle().
 // settle() runs until a player must decide (buy, auction, pickTile, debt) or nothing is left; then
 // the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
-import { BOARD, BOARD_SIZE, ECONOMY, FREE_PARKING, JAIL, STATION_TILES, UTILITY_TILES, interestOn, isOwnable } from './data/board';
+import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_TILES, bankBuyPrice, interestOn, isOwnable } from './data/board';
 import { CARD_BY_ID, type DeckId } from './data/cards';
 import {
   alivePlayers,
@@ -19,7 +19,7 @@ import {
   type Ctx,
 } from './helpers';
 import { rollDie } from './rng';
-import type { Debt, GameState, PlayerId, Task } from './types';
+import type { Debt, EndReason, GameState, PlayerId, Task } from './types';
 
 // ---------------------------------------------------------------- money
 
@@ -117,18 +117,57 @@ function startAuction(ctx: Ctx, tile: number): void {
   s.phase = { k: 'auction', tile, high: null, active, turn: 0 };
 }
 
+/** A player in debt puts bare land up for auction; everyone else may bid, starting after the seller. */
+export function startSale(ctx: Ctx, seller: PlayerId, tile: number): void {
+  const s = ctx.s;
+  const active = seatOrderFrom(s, nextAlive(s, seller)).filter((id) => id !== seller && player(s, id).cash >= 1);
+  ctx.emit({ e: 'auctionStart', tile, seller });
+  if (!active.length) {
+    noSale(ctx, seller, tile);
+    return;
+  }
+  s.phase = { k: 'auction', tile, high: null, active, turn: 0, seller };
+}
+
+/** Nobody bought the seller's land: the bank offers a fixed price, unless the land is mortgaged. */
+function noSale(ctx: Ctx, seller: PlayerId, tile: number): void {
+  const s = ctx.s;
+  ctx.emit({ e: 'auctionNoSale', tile });
+  if (s.props[tile].mortgaged) {
+    s.phase = { k: 'resolving' };
+    return;
+  }
+  const amount = bankBuyPrice(tile);
+  ctx.emit({ e: 'bankOffer', player: seller, tile, amount });
+  s.phase = { k: 'bankOffer', player: seller, tile, amount };
+}
+
 /** Called after every bid/pass: closes the auction when it is decided. */
 export function checkAuctionEnd(ctx: Ctx): void {
   const s = ctx.s;
   const ph = s.phase;
   if (ph.k !== 'auction') return;
   if (ph.active.length === 0) {
+    if (ph.seller) {
+      noSale(ctx, ph.seller, ph.tile);
+      settle(ctx);
+      return;
+    }
     ctx.emit({ e: 'auctionNoSale', tile: ph.tile });
   } else if (ph.high && ph.active.length === 1 && ph.active[0] === ph.high.player) {
     const { player: winner, amount } = ph.high;
+    const ps = s.props[ph.tile];
     player(s, winner).cash -= amount;
-    s.props[ph.tile].owner = winner;
-    ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount });
+    ps.owner = winner;
+    if (ph.seller) {
+      player(s, ph.seller).cash += amount;
+      ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount, seller: ph.seller });
+      if (ps.mortgaged) {
+        ps.liftAtPar = true;
+        s.phase = { k: 'resolving' };
+        charge(ctx, { debtor: winner, amount: interestOn(ph.tile), creditor: null, reason: 'interest' });
+      }
+    } else ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount });
   } else return;
   s.phase = { k: 'resolving' };
   settle(ctx);
@@ -227,7 +266,7 @@ function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
         dice = d[0] + d[1];
         utilMult = 10;
       }
-      const rent = baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos);
+      const rent = Math.ceil(baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos));
       charge(ctx, { debtor: me.id, amount: rent, creditor: owner.id, reason: 'rent' });
     }
   }
@@ -365,7 +404,7 @@ export function goBankrupt(ctx: Ctx, debtor: PlayerId, creditor: PlayerId | null
     for (const card of p.jailCards) s.decks[CARD_BY_ID[card].deck].push(card);
     for (const t of tiles) {
       s.props[t] = { owner: null, houses: 0, mortgaged: false };
-      if (!s.init.options.noAuction) s.auctionQueue.push(t);
+      if (s.init.options.auction) s.auctionQueue.push(t);
     }
   }
   p.cash = 0;
@@ -389,11 +428,20 @@ export function goBankrupt(ctx: Ctx, debtor: PlayerId, creditor: PlayerId | null
 }
 
 export function checkLastStanding(ctx: Ctx): void {
-  const alive = alivePlayers(ctx.s);
-  if (alive.length === 1 && !ctx.s.winner) declareWinner(ctx, alive[0].id, 'lastStanding');
+  const s = ctx.s;
+  if (s.winner) return;
+  const alive = alivePlayers(s);
+  if (alive.length === 1) declareWinner(ctx, alive[0].id, 'lastStanding');
+  else if (s.init.options.endMode === 'firstBankrupt' && alive.length < s.players.length)
+    declareWinner(ctx, richest(s), 'firstBankrupt');
 }
 
-function declareWinner(ctx: Ctx, id: PlayerId, reason: 'lastStanding' | 'maxRounds'): void {
+/** Highest net worth among players still in; ties go to the earlier seat. */
+function richest(s: GameState): PlayerId {
+  return alivePlayers(s).sort((a, b) => netWorth(s, b.id) - netWorth(s, a.id))[0].id;
+}
+
+function declareWinner(ctx: Ctx, id: PlayerId, reason: EndReason): void {
   ctx.s.winner = id;
   ctx.s.endReason = reason;
   ctx.s.phase = { k: 'over' };
@@ -411,6 +459,11 @@ export function startNextTurn(ctx: Ctx): void {
   const firstIdx = s.players.findIndex((p) => p.id === s.init.firstPlayer);
   const rel = (id: PlayerId) => (s.players.findIndex((p) => p.id === id) - firstIdx + n) % n;
   let cur = s.turn.current;
+  // Trades happen inside a turn (D9): an unanswered offer lapses when the turn ends.
+  if (s.trade) {
+    ctx.emit({ e: 'tradeCancelled', id: s.trade.id, why: 'turnEnded' });
+    s.trade = null;
+  }
   // "Lift at par" lasts until the end of the new owner's own turn.
   for (const ps of Object.values(s.props)) if (ps.owner === cur) delete ps.liftAtPar;
   for (let guard = 0; guard < 1000; guard++) {
@@ -419,8 +472,7 @@ export function startNextTurn(ctx: Ctx): void {
     if (rel(next) <= rel(cur)) round++;
     const max = s.init.options.maxRounds;
     if (max !== null && round > max) {
-      const ranked = alivePlayers(s).sort((a, b) => netWorth(s, b.id) - netWorth(s, a.id));
-      declareWinner(ctx, ranked[0].id, 'maxRounds');
+      declareWinner(ctx, richest(s), 'maxRounds');
       return;
     }
     s.turn = { n: s.turn.n + 1, round, current: next, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null };

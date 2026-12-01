@@ -6,6 +6,7 @@ import {
   createGame,
   getLegalActions,
   getPlayerView,
+  waitingFor,
   type Action,
   type GameOptions,
   type GameState,
@@ -20,15 +21,6 @@ export interface LocalSetup {
 }
 
 const SAVE_KEY = 'vinapoly.local';
-
-function waitingFor(s: GameState): PlayerId | null {
-  if (s.winner) return null;
-  const ph = s.phase;
-  if (ph.k === 'auction') return ph.active[ph.turn];
-  if (ph.k === 'debt') return s.debts[0]?.debtor ?? null;
-  if (ph.k === 'pickTile') return ph.player;
-  return s.turn.current;
-}
 
 export function loadLocal(): { setup: LocalSetup; state: GameState } | null {
   try {
@@ -123,7 +115,7 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
         onPickPlayer={(id) => !bots.includes(id) && setControl(id)}
         topRight={
           <div className="topbar">
-            <span className="muted">Chơi chung máy · bấm vào người chơi để điều khiển họ (giao dịch, thế chấp)</span>
+            <span className="muted">Chơi chung máy · bấm vào người chơi để điều khiển họ (trả lời giao dịch, gom tiền khi nợ)</span>
             <button
               className="btn ghost small"
               onClick={() => {

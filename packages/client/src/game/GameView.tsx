@@ -89,7 +89,13 @@ export function GameView(props: GameViewProps) {
   const high = ph.k === 'auction' ? ph.high?.amount ?? 0 : 0;
   useEffect(() => setBid(high + 10), [high, ph.k]);
 
-  const canOffer = !!me && !mePlayer?.bankrupt && !view.trade && ['preRoll', 'buy', 'debt', 'pickTile', 'postRoll'].includes(ph.k) && !view.winner;
+  // D9: trade only in your own turn after rolling, or while you are the one in debt.
+  const canOffer =
+    !!me &&
+    !mePlayer?.bankrupt &&
+    !view.trade &&
+    !view.winner &&
+    ((ph.k === 'debt' && view.debts[0]?.debtor === me) || (view.turn.current === me && (ph.k === 'postRoll' || ph.k === 'buy')));
   const worth = (id: PlayerId) => netWorth(view as unknown as GameState, id);
 
   const center = (
@@ -116,14 +122,22 @@ export function GameView(props: GameViewProps) {
       )}
       {ph.k === 'auction' && (
         <div className="prompt">
-          Đấu giá <b>{tileName(ph.tile)}</b>: {ph.high ? `${name(ph.high.player)} đang trả ${money(ph.high.amount)}` : 'chưa ai trả'}
+          {ph.seller ? <>{name(ph.seller)} bán </> : 'Đấu giá '}
+          <b>{tileName(ph.tile)}</b>: {ph.high ? `${name(ph.high.player)} đang trả ${money(ph.high.amount)}` : 'chưa ai trả'}
           <br />
           Tới lượt trả giá: <b>{name(ph.active[ph.turn])}</b> · còn lại {ph.active.map(name).join(', ')}
         </div>
       )}
       {ph.k === 'debt' && view.debts[0] && (
         <div className="prompt warn">
-          {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bán nhà / thế chấp (bấm vào ô đất) để trả, hoặc tuyên bố phá sản.
+          {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bấm vào ô đất của mình để bán nhà, thế chấp hoặc
+          đem đất ra đấu giá (không ai mua thì ngân hàng chào mua). Hết cách thì tuyên bố phá sản.
+        </div>
+      )}
+      {ph.k === 'bankOffer' && (
+        <div className="prompt">
+          Không ai mua <b>{tileName(ph.tile)}</b>. Ngân hàng chào mua giá <b>{money(ph.amount)}</b>
+          {ph.player !== me && <> — chờ {name(ph.player)} quyết định</>}.
         </div>
       )}
       {ph.k === 'pickTile' && (
@@ -155,7 +169,7 @@ export function GameView(props: GameViewProps) {
         )}
         {has('decline') && (
           <button className="btn" onClick={() => act(has('decline')!)}>
-            {view.init.options.noAuction ? 'Không mua' : 'Không mua (đấu giá)'}
+            {view.init.options.auction ? 'Không mua (đấu giá)' : 'Không mua'}
           </button>
         )}
         {ph.k === 'auction' && has('pass') && (
@@ -172,6 +186,16 @@ export function GameView(props: GameViewProps) {
               Bỏ
             </button>
           </div>
+        )}
+        {has('acceptBankOffer') && (
+          <button className="btn primary" onClick={() => act(has('acceptBankOffer')!)}>
+            Bán cho ngân hàng
+          </button>
+        )}
+        {has('declineBankOffer') && (
+          <button className="btn" onClick={() => act(has('declineBankOffer')!)}>
+            Giữ lại
+          </button>
         )}
         {has('declareBankruptcy') && (
           <button className="btn danger" onClick={() => act(has('declareBankruptcy')!)}>

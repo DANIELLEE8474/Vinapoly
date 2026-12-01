@@ -11,8 +11,9 @@ export interface GameOptions {
   freeParkingPot: boolean;
   /** Landing exactly on Go pays 400 instead of 200. */
   doubleOnGo: boolean;
-  /** Declining to buy leaves the tile with the bank (no auction). */
-  noAuction: boolean;
+  /** House rule: a declined tile (and a bankrupt player's land returned to the bank) is auctioned.
+   *  Off = declining simply leaves the tile with the bank (PO decision, DECISIONS D2). */
+  auction: boolean;
   /** Owners in jail collect no rent. */
   noRentInJail: boolean;
   /** Free Parking becomes "Lễ hội": pick one owned tile, its rent ×2 until the next festival. */
@@ -21,18 +22,31 @@ export interface GameOptions {
   vnExpansion: boolean;
   /** Short game: after this many full rounds the richest player wins (net worth). null = off. */
   maxRounds: number | null;
+  /** 'lastStanding': play until one player is left. 'firstBankrupt': the game stops at the first
+   *  bankruptcy and the richest remaining player wins (DECISIONS D13). */
+  endMode: EndMode;
+  /** Every rent (land, stations, utilities) is multiplied by this (DECISIONS D24). One of RENT_MULTS. */
+  rentMult: number;
 }
+
+export type EndMode = 'lastStanding' | 'firstBankrupt';
+export type EndReason = EndMode | 'maxRounds';
 
 export const DEFAULT_OPTIONS: GameOptions = {
   startCash: 1500,
   freeParkingPot: false,
   doubleOnGo: false,
-  noAuction: false,
+  auction: false,
   noRentInJail: false,
   festival: false,
   vnExpansion: false,
   maxRounds: null,
+  endMode: 'lastStanding',
+  rentMult: 2,
 };
+
+/** Allowed values for `rentMult`. */
+export const RENT_MULTS: readonly number[] = [1, 1.5, 2, 3];
 
 export interface GameInit {
   seed: string;
@@ -100,8 +114,18 @@ export type Phase =
   /** Engine is resolving tasks; never visible between actions except as a bug. */
   | { k: 'resolving' }
   | { k: 'buy'; tile: number }
-  /** Round-robin English auction: `active[turn]` bids or passes. */
-  | { k: 'auction'; tile: number; high: { player: PlayerId; amount: number } | null; active: PlayerId[]; turn: number }
+  /** Round-robin English auction: `active[turn]` bids or passes. With `seller`, a player in debt is selling
+   *  their land: the winner pays the seller, and if nobody bids the bank makes an offer. */
+  | {
+      k: 'auction';
+      tile: number;
+      high: { player: PlayerId; amount: number } | null;
+      active: PlayerId[];
+      turn: number;
+      seller?: PlayerId;
+    }
+  /** Nobody bid on land a player in debt put up for sale: the bank offers a fixed price; sell or keep. */
+  | { k: 'bankOffer'; player: PlayerId; tile: number; amount: number }
   /** debts[0] cannot be paid in cash: the debtor sells, mortgages, trades or goes bankrupt. */
   | { k: 'debt' }
   | { k: 'pickTile'; player: PlayerId; reason: 'fever' | 'festival' }
@@ -158,7 +182,7 @@ export interface GameState {
   log: LogEntry[];
   winner?: PlayerId;
   /** Why the game ended. */
-  endReason?: 'lastStanding' | 'maxRounds';
+  endReason?: EndReason;
 }
 
 // ---------------------------------------------------------------- actions
@@ -173,6 +197,9 @@ export type Action =
   | A<'decline'>
   | A<'bid', { amount: number }>
   | A<'pass'>
+  | A<'sellLand', { tile: number }>
+  | A<'acceptBankOffer'>
+  | A<'declineBankOffer'>
   | A<'pickTile', { tile: number }>
   | A<'build', { tile: number }>
   | A<'sell', { tile: number }>
@@ -197,11 +224,14 @@ export type GameEvent =
   | { e: 'salary'; player: PlayerId; amount: number }
   | { e: 'bought'; player: PlayerId; tile: number; price: number }
   | { e: 'declined'; player: PlayerId; tile: number }
-  | { e: 'auctionStart'; tile: number }
+  | { e: 'auctionStart'; tile: number; seller?: PlayerId }
   | { e: 'bid'; player: PlayerId; tile: number; amount: number }
   | { e: 'passed'; player: PlayerId; tile: number }
-  | { e: 'auctionWon'; player: PlayerId; tile: number; amount: number }
+  | { e: 'auctionWon'; player: PlayerId; tile: number; amount: number; seller?: PlayerId }
   | { e: 'auctionNoSale'; tile: number }
+  | { e: 'bankOffer'; player: PlayerId; tile: number; amount: number }
+  | { e: 'soldToBank'; player: PlayerId; tile: number; amount: number }
+  | { e: 'keptLand'; player: PlayerId; tile: number }
   | { e: 'paid'; from: PlayerId; to: PlayerId | null; amount: number; reason: string }
   | { e: 'potTaken'; player: PlayerId; amount: number }
   | { e: 'card'; player: PlayerId; deck: DeckId; card: string }
@@ -215,11 +245,11 @@ export type GameEvent =
   | { e: 'tradeOffered'; offer: TradeOffer }
   | { e: 'tradeAccepted'; id: number }
   | { e: 'tradeRejected'; id: number }
-  | { e: 'tradeCancelled'; id: number; why: 'offerer' | 'stale' }
+  | { e: 'tradeCancelled'; id: number; why: 'offerer' | 'stale' | 'turnEnded' }
   | { e: 'debt'; debtor: PlayerId; amount: number; creditor: PlayerId | null }
   | { e: 'bankrupt'; player: PlayerId; creditor: PlayerId | null }
   | { e: 'picked'; player: PlayerId; tile: number; reason: 'fever' | 'festival' }
   | { e: 'skipTurns'; player: PlayerId; turns: number }
-  | { e: 'won'; player: PlayerId; reason: 'lastStanding' | 'maxRounds' };
+  | { e: 'won'; player: PlayerId; reason: EndReason };
 
 export type Validation = { ok: true } | { ok: false; code: string; message: string };

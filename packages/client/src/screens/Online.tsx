@@ -15,6 +15,7 @@ const ERRORS: Record<string, string> = {
   NO_CASH: 'Không đủ tiền.',
   RATE_LIMIT: 'Bấm chậm lại chút.',
   NOT_YOUR_TURN: 'Chưa tới lượt bạn.',
+  ROLL_FIRST: 'Tung xúc xắc trước đã.',
   WRONG_PHASE: 'Không làm được lúc này.',
   NOT_YOUR_BID: 'Chưa tới lượt bạn trả giá.',
   BID_TOO_LOW: 'Phải trả cao hơn giá hiện tại.',

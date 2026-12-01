@@ -1,68 +1,114 @@
-# Quyết định đã chốt (chờ PO duyệt)
+# Quyết định đã chốt
 
 Những chỗ rule book (`docs/RULES.md`) để mở hoặc khó code, mình đã tự chọn một cách để làm tiếp. Mỗi mục ghi
 **chọn gì** và **lý do**. Đổi ý thì sửa mục đó và báo, phần code tương ứng ghi ở cuối mỗi mục.
 
+Trạng thái: ✅ PO đã duyệt · ✏️ đã sửa theo góp ý của PO · ⏳ chờ PO duyệt (mục không đánh dấu cũng là ⏳).
+
 ## Luật chơi
 
-**D1. Ai đi trước.** Engine bốc ngẫu nhiên 1 người bằng RNG của ván, thay cho việc mọi người tung xúc xắc so
+**D1. Ai đi trước.** ✅ *PO duyệt 01/12/2026.* Engine bốc ngẫu nhiên 1 người bằng RNG của ván, thay cho việc mọi người tung xúc xắc so
 điểm. Kết quả xác suất như nhau và replay vẫn khớp. (`engine.ts createGame`)
 
-**D2. Đấu giá theo vòng tròn, không theo đồng hồ.** Bắt đầu từ người đang tới lượt, mỗi người lần lượt
+**D2. Không đấu giá.** ✅ *PO duyệt 01/12/2026.* Từ chối mua thì ô ở lại ngân hàng, không ai được mua lúc đó; người sau
+dừng ở ô đó lại được mua theo giá in. Đấu giá thành luật nhà `auction` (mặc định tắt). Khi bật, đấu giá theo
+vòng tròn, không theo đồng hồ: bắt đầu từ người đang tới lượt, mỗi người lần lượt
 *trả giá cao hơn* hoặc *bỏ* (bỏ là ra khỏi phiên). Còn đúng một người giữ giá cao nhất thì người đó thắng; ai
 cũng bỏ thì ô vẫn của ngân hàng. Lý do: rule book gợi ý "mỗi lần trả giá đặt lại đồng hồ 10 giây". Kiểu vòng
 tròn cho kết quả gần như vậy, nhưng chơi chung máy được, bot dễ làm và test xác định được. Online thì đồng hồ
 lượt (mặc định 60 s) tự bấm "Bỏ" cho người hết giờ. Không ai được trả quá tiền mặt đang có. Người 0 đồng không
 được mời vào đấu giá. (`resolve.ts startAuction`, `actions.ts bid/pass`)
 
-**D3. Nợ nhiều người cùng lúc.** Thẻ "Trả mỗi người 50" là *một* khoản nợ, chủ nợ là ngân hàng, tiền chia cho
+**D3. Nợ nhiều người cùng lúc.** ✅ *PO duyệt 01/12/2026.* Thẻ "Trả mỗi người 50" là *một* khoản nợ, chủ nợ là ngân hàng, tiền chia cho
 từng người. Phá sản vì thẻ này thì tài sản về **ngân hàng** (rule book: nợ thẻ = nợ ngân hàng), những người kia
 không nhận gì. Thẻ "Mỗi người đưa bạn 10" tạo nợ riêng của từng người với người rút thẻ: ai không đủ tiền thì
 vào trạng thái nợ, phá sản thì tài sản về người rút thẻ. (`resolve.ts drawCard`)
 
-**D4. Trả nợ tự động.** Khi đang nợ, chỉ cần bán nhà / thế chấp / giao dịch cho tới khi đủ tiền là engine tự
+**D4. Trả nợ tự động.** ✅ *PO duyệt 01/12/2026.* Khi đang nợ, chỉ cần bán nhà / thế chấp / giao dịch cho tới khi đủ tiền là engine tự
 trừ nợ và đi tiếp, không cần bấm "Trả nợ". Được tuyên bố phá sản bất cứ lúc nào đang nợ, kể cả khi vẫn còn gom
 được tiền (bỏ cuộc là quyền của người chơi; tài sản vẫn về chủ nợ). (`resolve.ts settle`)
 
-**D5. Phá sản khi đang có nhà.** Mọi nhà/khách sạn được bán về ngân hàng 50% trước, rồi tiền và đất mới chuyển
+**D5. Phá sản khi đang có nhà.** ✅ *PO duyệt 01/12/2026.* Mọi nhà/khách sạn được bán về ngân hàng 50% trước, rồi tiền và đất mới chuyển
 cho chủ nợ (đúng câu "nhà đã được bán về ngân hàng trước đó"). Phá sản với ngân hàng: đất được giải thế chấp
-rồi đấu giá lại từng ô. Bật `noAuction` thì đất chỉ quay về ngân hàng, không đấu giá. (`resolve.ts goBankrupt`)
+rồi về lại ngân hàng (chỉ đấu giá lại từng ô khi bật luật nhà `auction`). (`resolve.ts goBankrupt`)
 
-**D6. Nhận đất đang thế chấp.** Người nhận trả ngay 10% lãi (tự động). Sau đó, tới hết lượt kế tiếp của chính
+**D6. Nhận đất đang thế chấp.** ✅ *PO duyệt 01/12/2026.* Người nhận trả ngay 10% lãi (tự động). Sau đó, tới hết lượt kế tiếp của chính
 họ, chuộc chỉ tốn tiền gốc; quá hạn đó thì chuộc phải trả gốc + 10% như thường. Giao dịch chỉ được chấp nhận
 nếu sau giao dịch mỗi bên còn đủ tiền trả khoản 10% này, nên giao dịch không bao giờ tạo nợ. Riêng nhận đất do
 người khác phá sản: nếu không đủ tiền trả 10% thì người nhận rơi vào trạng thái nợ ngân hàng.
 (`PropState.liftAtPar`)
 
-**D7. Bán khách sạn khi ngân hàng thiếu nhà.** Đủ 4 nhà thì khách sạn đổi lại thành 4 nhà. Thiếu thì ô đó
+**D7. Bán khách sạn khi ngân hàng thiếu nhà.** ✅ *PO duyệt 01/12/2026.* Đủ 4 nhà thì khách sạn đổi lại thành 4 nhà. Thiếu thì ô đó
 xuống bằng số nhà ngân hàng còn (0–3), nhận 50% cho phần bỏ đi. Riêng bước này được phép làm lệch luật "bán
 đều" trong nhóm. (`actions.ts sell`)
 
-**D8. Không đấu giá nhà khi khan hiếm.** Online chỉ được xây trong lượt của mình, nên không bao giờ có hai
+**D8. Không đấu giá nhà khi khan hiếm.** ✅ *PO duyệt 01/12/2026.* Online chỉ được xây trong lượt của mình, nên không bao giờ có hai
 người cùng muốn mua căn nhà cuối cùng. Phần "đấu giá từng căn" vì vậy không làm.
 
-**D9. Ai được làm gì, lúc nào.**
-- Xây nhà: chỉ người đang tới lượt, trước khi tung hoặc sau khi đi xong.
-- Bán nhà, thế chấp, chuộc, giao dịch: ai cũng được, bất cứ lúc nào, trừ lúc đang đấu giá.
-- Mỗi thời điểm chỉ có một lời đề nghị giao dịch đang mở trong cả ván. Muốn trả giá lại thì từ chối rồi gửi
-  đề nghị mới.
+**D9. Ai được làm gì, lúc nào.** ✏️ *Sửa theo PO 01/12/2026: "phải trong lượt và sau khi tung xúc xắc".*
+- Xây nhà, bán nhà, thế chấp, chuộc, đề nghị giao dịch: chỉ người đang tới lượt, và chỉ sau khi đã tung
+  (lúc quyết định mua ô hoặc sau khi đi xong). Trước khi tung thì chỉ được tung (hoặc nộp phạt / dùng thẻ ra tù).
+- Ngoại lệ, tự chốt: người **đang nợ** được bán nhà, thế chấp, đem đất ra đấu giá, đề nghị giao dịch để gom
+  tiền, kể cả khi không phải lượt mình (vd thẻ "mỗi người đưa bạn 10"). Không vậy thì họ chỉ còn cách phá sản.
+- Người được mời giao dịch vẫn đồng ý / từ chối được dù không phải lượt mình.
+- Mỗi thời điểm chỉ có một lời đề nghị đang mở. Hết lượt mà chưa ai trả lời thì lời đề nghị tự huỷ.
+(`actions.ts manageError`, `resolve.ts startNextTurn`)
 
-**D10. Ra tù.** Trượt đôi lần thứ 3 thì bắt buộc nộp 50 (không đủ thì vào trạng thái nợ), sau đó đi theo số vừa
+**D10. Ra tù.** ✅ *PO duyệt 01/12/2026.* Trượt đôi lần thứ 3 thì bắt buộc nộp 50 (không đủ thì vào trạng thái nợ), sau đó đi theo số vừa
 tung. Thẻ "Mất lượt" khi đang ở tù tính là một lần trượt, nhưng không đẩy tới lần thứ 3 (tối đa 2), để lần trả
 phạt bắt buộc vẫn xảy ra trong một lượt mình thật sự chơi.
 
-**D11. Lễ hội và Sốt đất cộng dồn.** Một ô vừa có Lễ hội vừa có Sốt đất thì thuê ×4. Lễ hội dùng ô Bãi đậu xe,
+**D11. Lễ hội và Sốt đất: TẠM TẮT.** ✏️ *PO 01/12/2026.* Ô chọn luật nhà "Lễ hội" đã bị bỏ khỏi cài đặt (server
+cũng từ chối), thẻ "Sốt đất" bị rút khỏi bộ mở rộng (bộ Cơ hội mở rộng còn 21 thẻ). Code vẫn giữ để bật lại:
+`FEATURES.festival` trong `engine.ts`, dòng `landFever` trong `data/cards.ts`. Ghi chú cũ, dùng khi bật lại: một
+ô vừa có Lễ hội vừa có Sốt đất thì thuê ×4. Lễ hội dùng ô Bãi đậu xe,
 nên không bật chung được với "hũ tiền". Lễ hội giữ tới khi có lễ hội mới (kể cả khi ô đổi chủ). Sốt đất hết
 khi người chọn bắt đầu lượt kế tiếp, hoặc khi người đó phá sản.
 
-**D12. Hũ tiền Bãi đậu xe** nhận: thuế, phạt ra tù, thẻ "Nộp/Trả", sửa nhà. Không nhận lãi 10%.
+**D12. Hũ tiền Bãi đậu xe.** ✅ *PO duyệt 01/12/2026.* Hũ nhận: thuế, phạt ra tù, thẻ "Nộp/Trả", sửa nhà. Không nhận lãi 10%.
 
-**D13. Ván ngắn** chỉ tính theo số vòng (`maxRounds`). Một vòng = mỗi người còn trong ván đi một lượt, bắt đầu
-từ người đi trước. Hết vòng cuối thì người có tổng tài sản cao nhất thắng. Hoà thì người ngồi trước thắng.
-"Giới hạn phút" (`timeLimit`) để server làm sau, vì thời gian thật không được nằm trong engine.
+**D13. Khi nào ván kết thúc.** ✏️ *PO 01/12/2026: "2 chế độ, last standing hoặc first bankrupt".* Tuỳ chọn
+`endMode` khi tạo phòng:
+- **Chỉ còn 1 người** (`lastStanding`, mặc định): chơi tới khi mọi người khác phá sản.
+- **Có người phá sản đầu tiên** (`firstBankrupt`): ván dừng ngay khi có người phá sản; người có tổng tài sản cao
+  nhất trong số còn lại thắng (tiền mặt + giá in đất, đất thế chấp tính 50%, + giá xây nhà).
+Tự chốt thêm: vẫn giữ **ván ngắn theo số vòng** (`maxRounds`) như một giới hạn phụ bật được với cả hai chế độ.
+Một vòng = mỗi người còn trong ván đi một lượt. Hoà tài sản thì người ngồi trước thắng. "Giới hạn phút" để
+server làm sau, vì thời gian thật không được nằm trong engine. (`resolve.ts checkLastStanding`)
 
-**D14. Tung đôi rồi vào tù** (ô 30 hoặc thẻ) thì mất luôn lượt tung thêm. Sau khi vào tù vẫn còn bước "quản lý
+**D14. Tung đôi rồi vào tù.** ✅ *PO duyệt 01/12/2026.* Tung đôi rồi vào tù (ô 30 hoặc thẻ) thì mất luôn lượt tung thêm. Sau khi vào tù vẫn còn bước "quản lý
 tài sản" rồi mới kết thúc lượt, nghĩa là được thế chấp, giao dịch, xây nhà trước khi bấm Kết thúc.
+
+**D23. Bán đất khi đang nợ.** ✅ *PO tạm duyệt 01/12/2026.* Đang nợ mà thiếu tiền mặt, người nợ được chọn một ô
+đất của mình để đem ra đấu giá. Những người còn lại trả giá theo vòng tròn (như D2), bắt đầu từ người ngồi sau
+người bán; người bán không trả giá. Người thắng trả tiền cho người bán. Không ai mua thì ngân hàng chào mua với
+giá **50% giá in** (`ECONOMY.bankBuyRate`); người bán chọn bán hoặc giữ lại. Chi tiết tự chốt:
+- Chỉ làm được khi đang nợ. Nhà/khách sạn vẫn chỉ bán cho ngân hàng 50% giá xây; muốn bán đất thì cả nhóm màu
+  phải hết nhà trước (giống điều kiện giao dịch).
+- Đất đang thế chấp vẫn đem đấu giá được: người mua trả thêm 10% lãi, rồi được chuộc theo giá gốc tới hết lượt kế
+  của họ (như D6). Không ai mua thì ngân hàng không chào mua, vì đã cho vay tiền thế chấp trên ô đó rồi.
+- 50% giá in bằng đúng tiền thế chấp, nên với ô chưa thế chấp, bán cho ngân hàng chỉ đáng khi muốn bỏ hẳn ô đó.
+  Muốn lời chào của ngân hàng hấp dẫn hơn thì tăng `bankBuyRate` (vd 0.6); không bao giờ để từ 1.0 trở lên.
+- Online hết giờ ở bước ngân hàng chào mua thì server tự chọn **bán**. Bot cũng luôn bán, và chỉ đem bán ô chưa
+  thế chấp (ô thế chấp đem bán mà không ai mua thì bot sẽ lặp lại mãi).
+(`actions.ts sellLand / acceptBankOffer / declineBankOffer`, `resolve.ts startSale`)
+
+**D24. Tiền thuê x2 (mặc định).** ✅ *PO tạm duyệt 01/12/2026 (yêu cầu tăng tiền thuê để ván ngắn lại, ~30 phút).*
+Tuỳ chọn `rentMult` khi tạo phòng: x1 (đúng bảng), x1,5, x2, x3; **mặc định x2**. Nhân cho mọi tiền thuê: đất
+(cả có nhà), bến xe, công ty; làm tròn lên. Giá đất, giá nhà, thế chấp giữ nguyên. Đo bằng bot (4 người, 20 ván,
+dừng ở vòng 100, `fuzz/rentLength.ts`):
+
+| Thuê | Vòng có người phá sản đầu tiên (trung vị) | Ván chưa xong sau 100 vòng |
+| --- | --- | --- |
+| x1 | 71 | 14/20 |
+| x1,5 | 51 | 9/20 |
+| x2 | 46 | 7/20 |
+| x3 | 34 | 7/20 |
+
+Chọn x2 vì giảm mạnh nhất so với x1 mà vẫn còn đất thở; x3 làm người đầu tiên phá sản sớm hơn nhưng không làm ván
+xong nhanh hơn. Lưu ý: bot chưa biết giao dịch (D18) nên ít gom được nhóm màu, ván người thật sẽ ngắn hơn số trên.
+Riêng tiền thuê chưa đủ để ván 4 người về 30 phút (~20–25 vòng): cần thêm ván ngắn theo vòng hoặc giới hạn phút.
+(`helpers.ts rentBoost`, `types.ts RENT_MULTS`)
 
 ## Online
 
@@ -92,4 +138,4 @@ SHA-256). Phòng đang ở sảnh chờ mất khi server khởi động lại.
 bộ cờ thương mại nào (xem lưu ý bản quyền trong rule book). Tiền hiển thị kiểu `1.500K`.
 
 **D22. Chơi chung máy** chạy toàn bộ engine trong trình duyệt và lưu ván vào `localStorage`, để "Tiếp tục ván
-đang chơi dở" được. Bấm vào một người chơi để điều khiển họ ngoài lượt (giao dịch, thế chấp).
+đang chơi dở" được. Bấm vào một người chơi để điều khiển họ ngoài lượt (trả lời giao dịch, gom tiền khi nợ).

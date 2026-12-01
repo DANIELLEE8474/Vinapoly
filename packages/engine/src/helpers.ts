@@ -81,7 +81,7 @@ export function baseRent(s: GameState, tile: number, diceTotal: number, utilityM
 
 /** Festival / land-fever doublings that apply to rent on this tile right now. */
 export function rentBoost(s: GameState, tile: number): number {
-  let m = 1;
+  let m = s.init.options.rentMult ?? 1;
   if (s.festivalTile === tile) m *= 2;
   if (s.fever?.tile === tile) m *= 2;
   return m;
