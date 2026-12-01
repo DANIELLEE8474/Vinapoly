@@ -9,7 +9,8 @@
     "dev": "pnpm --filter @vinapoly/client dev",
     "build": "pnpm --filter @vinapoly/client build",
     "start": "pnpm --filter @vinapoly/server start",
-    "e2e": "pnpm --filter @vinapoly/e2e e2e"
+    "e2e": "pnpm --filter @vinapoly/e2e e2e",
+    "e2e:install": "pnpm --filter @vinapoly/e2e e2e:install"
   },
   "devDependencies": {
     "@types/node": "22.10.1",

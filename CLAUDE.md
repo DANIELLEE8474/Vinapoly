@@ -13,13 +13,19 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   decision is needed. Debts queue in `state.debts`; bankruptcy auctions in `state.auctionQueue`.
 - Do not use the MONOPOLY name, logo, board art or card wording anywhere (see the note in RULES.md).
 
-## Tooling (Windows, nothing installed system-wide)
+## Tooling (nothing installed system-wide)
 
-Node 22 is portable in `D:\Me\nodejs`. In Git Bash run `source /d/Me/nodejs/env.sh` first (PATH, pnpm via
-corepack, pnpm store / npm cache / Playwright browsers all inside D:\Me, CI=true). Install anything new under
-D:\Me only. With CI=true use `pnpm install --no-frozen-lockfile` after changing dependencies.
+Use whatever Node 20+ is on PATH; never hardcode a Node location in the repo. Machine-specific setup (where
+Node lives, an env script to source, whether corepack works) belongs in the gitignored `CLAUDE.local.md`;
+read it first if present. If `pnpm` is not on PATH, use `npx pnpm@9.15.4`. Run pnpm from the repo root only:
+`.npmrc` keeps the pnpm store/cache and npm cache in `.local/` relative to the cwd.
+
+Everything generated stays inside the repo and gitignored: `.local/` (package store, caches, Playwright
+browsers via `packages/e2e/run.mjs`, e2e rooms), `data/rooms/`, `node_modules/`, `dist/`. Keep it that way:
+new tools must write into `.local/`, not the user profile or temp. With CI=true use
+`pnpm install --no-frozen-lockfile` after changing dependencies.
 
 - tests: `pnpm test`; fuzz: `pnpm fuzz [games] [startSeed]`; typecheck: `pnpm typecheck`
 - server: `pnpm start` (port 8080, serves `packages/client/dist`, rooms saved in `data/rooms/`)
-- e2e: `pnpm build && pnpm e2e` (server on 127.0.0.1:8090; use 127.0.0.1, not localhost, on Windows)
+- e2e: `pnpm e2e:install` once, then `pnpm build && pnpm e2e` (server on 127.0.0.1:8090; use 127.0.0.1, not localhost, on Windows)
 - Stop servers by the PID listening on their port, never by process name.

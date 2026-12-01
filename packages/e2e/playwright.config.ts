@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import * as os from 'node:os';
-import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Serves the BUILT client (run `pnpm build` first) from the real server on port 8090.
 export default defineConfig({
@@ -16,6 +15,6 @@ export default defineConfig({
     command: 'node ../../node_modules/tsx/dist/cli.mjs ../server/src/main.ts',
     url: 'http://127.0.0.1:8090',
     reuseExistingServer: false,
-    env: { PORT: '8090', HOST: '127.0.0.1', DATA_DIR: path.join(os.tmpdir(), 'vinapoly-e2e-rooms') },
+    env: { PORT: '8090', HOST: '127.0.0.1', DATA_DIR: fileURLToPath(new URL('../../.local/e2e-rooms', import.meta.url)) },
   },
 });
