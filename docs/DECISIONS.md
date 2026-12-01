@@ -112,30 +112,32 @@ Riêng tiền thuê chưa đủ để ván 4 người về 30 phút (~20–25 v�
 
 ## Online
 
-**D15. 2–6 người ngay từ đầu**, không chia Phase 1/2. Engine và UI đã sẵn cho 6 người, nên giới hạn 4 chỉ làm
+**D15. 2–6 người ngay từ đầu.** ✅ *PO duyệt 02/12/2026 (hỗ trợ cả 4, 5, 6 người).* Không chia Phase 1/2. Engine và UI đã sẵn cho 6 người, nên giới hạn 4 chỉ làm
 thêm việc.
 
-**D16. Mất kết nối.** Ghế được giữ mãi (vào lại bằng token lưu trong trình duyệt). Nếu tới lượt người vắng
-mặt: server chờ tối đa đồng hồ lượt, hoặc 90 giây kể từ lúc mất kết nối (lấy mốc sớm hơn), rồi tự làm thay:
-tung, kết thúc lượt, *không mua*, *bỏ đấu giá*. Đang nợ thì làm như bot (bán nhà, thế chấp, hết cách thì phá
-sản). Phòng không còn người thật nào kết nối trong 30 phút thì bị xoá.
+**D16. Mất kết nối.** ✏️ *Sửa theo PO 02/12/2026: "cho 120s vào lại, không vào lại được thì cho bot thay".*
+Ghế được giữ, vào lại bằng token lưu trong trình duyệt. Người mất kết nối có **120 giây** để vào lại; trong lúc
+đó tới lượt họ thì đồng hồ lượt vẫn chạy như thường (hết giờ thì server tự tung / kết thúc lượt / không mua).
+Quá 120 giây thì **bot (mức "normal") chơi thay** ghế đó: tự đi, mua, xây, trả nợ, từ chối giao dịch, và các
+người khác thấy nhãn "bot chơi thay". Tự chốt thêm: người đó vào lại bất cứ lúc nào thì lấy lại ghế ngay, bot
+dừng. Phòng không còn người thật nào kết nối trong 30 phút thì bị xoá. (`hub.ts standIn / armGrace`)
 
-**D17. Rời phòng giữa ván không xoá ghế.** Người đó coi như mất kết nối (xem D16), quay lại bằng mã phòng là
-ngồi đúng ghế cũ.
+**D17. Rời phòng giữa ván** ✏️ *PO 02/12/2026: y như D16.* Không xoá ghế; tính như mất kết nối: 120 giây rồi bot
+chơi thay, quay lại bằng mã phòng là ngồi đúng ghế cũ.
 
-**D18. Bot** ("easy" / "normal") chỉ đọc thông tin công khai. Bot luôn từ chối giao dịch người khác đề nghị và
+**D18. Bot** ("easy" / "normal") ✅ *PO duyệt 02/12/2026.* Chỉ đọc thông tin công khai. Bot luôn từ chối giao dịch người khác đề nghị và
 không tự đề nghị giao dịch (để làm sau).
 
-**D19. Tiền công khai, thẻ rút ra công khai.** Đúng rule book. Thứ duy nhất bị giấu là seed, RNG và thứ tự bộ
+**D19. Tiền công khai, thẻ rút ra công khai.** ✅ *PO duyệt 02/12/2026.* Đúng rule book. Thứ duy nhất bị giấu là seed, RNG và thứ tự bộ
 bài, vì chúng làm lộ xúc xắc và thẻ sắp tới.
 
-**D20. Chỉ lưu những ván đã bắt đầu** (`data/rooms/<MÃ>.json`, có seed + danh sách action, token chỉ lưu
+**D20. Chỉ lưu những ván đã bắt đầu.** ✅ *PO duyệt 02/12/2026.* (`data/rooms/<MÃ>.json`, có seed + danh sách action, token chỉ lưu
 SHA-256). Phòng đang ở sảnh chờ mất khi server khởi động lại.
 
 ## Giao diện
 
-**D21. Bàn cờ tự thiết kế**, phong cách sơn mài đỏ son và vàng, không dùng tên, logo hay hình ảnh của bất kỳ
+**D21. Bàn cờ tự thiết kế.** ✅ *PO duyệt 02/12/2026.* Phong cách sơn mài đỏ son và vàng, không dùng tên, logo hay hình ảnh của bất kỳ
 bộ cờ thương mại nào (xem lưu ý bản quyền trong rule book). Tiền hiển thị kiểu `1.500K`.
 
-**D22. Chơi chung máy** chạy toàn bộ engine trong trình duyệt và lưu ván vào `localStorage`, để "Tiếp tục ván
+**D22. Chơi chung máy.** ✅ *PO duyệt 02/12/2026.* Chạy toàn bộ engine trong trình duyệt và lưu ván vào `localStorage`, để "Tiếp tục ván
 đang chơi dở" được. Bấm vào một người chơi để điều khiển họ ngoài lượt (trả lời giao dịch, gom tiền khi nợ).

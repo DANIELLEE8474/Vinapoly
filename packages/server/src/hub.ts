@@ -63,13 +63,15 @@ interface Room {
   decision: { seq: number; since: number } | null;
   deadline: number | null;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Fires when the next disconnected player's grace runs out, so a stand-in bot takes their seat (D16). */
+  graceTimer: ReturnType<typeof setTimeout> | null;
   emptySince: number | null;
 }
 
 export interface HubOptions {
   store?: RoomStore | null;
   botDelayMs?: number;
-  /** Seat held for a disconnected player before the server plays their decisions (rule book: 60-90 s). */
+  /** Time a disconnected player has to come back before a stand-in bot plays their seat (D16). */
   disconnectGraceMs?: number;
   /** Delete rooms with no connected human after this long. */
   idleMs?: number;
@@ -119,7 +121,7 @@ export class Hub {
     this.o = {
       store: opts.store ?? null,
       botDelayMs: opts.botDelayMs ?? 800,
-      disconnectGraceMs: opts.disconnectGraceMs ?? 90_000,
+      disconnectGraceMs: opts.disconnectGraceMs ?? 120_000,
       idleMs: opts.idleMs ?? 30 * 60_000,
       maxRooms: opts.maxRooms ?? 100,
       now: opts.now ?? Date.now,
@@ -140,7 +142,10 @@ export class Hub {
         this.o.log(`[restore] ${p.code} failed: ${String(e)}`);
       }
     }
-    for (const r of this.rooms.values()) this.schedule(r);
+    for (const r of this.rooms.values()) {
+      this.schedule(r);
+      this.armGrace(r);
+    }
     return n;
   }
 
@@ -163,6 +168,7 @@ export class Hub {
       decision: null,
       deadline: null,
       timer: null,
+      graceTimer: null,
       emptySince: this.o.now(),
     };
   }
@@ -192,13 +198,17 @@ export class Hub {
 
   private deleteRoom(r: Room): void {
     if (r.timer) clearTimeout(r.timer);
+    if (r.graceTimer) clearTimeout(r.graceTimer);
     this.rooms.delete(r.code);
     this.o.store?.delete(r.code);
     this.o.log(`[room ${r.code}] deleted`);
   }
 
   shutdown(): void {
-    for (const r of this.rooms.values()) if (r.timer) clearTimeout(r.timer);
+    for (const r of this.rooms.values()) {
+      if (r.timer) clearTimeout(r.timer);
+      if (r.graceTimer) clearTimeout(r.graceTimer);
+    }
   }
 
   // ------------------------------------------------------------ connections
@@ -223,6 +233,7 @@ export class Hub {
     m.disconnectedAt = this.o.now();
     this.broadcastRoom(r);
     this.schedule(r);
+    this.armGrace(r);
   }
 
   handle(conn: Conn, raw: unknown): void {
@@ -339,7 +350,10 @@ export class Hub {
     m.disconnectedAt = null;
     ses.room = r.code;
     r.emptySince = null;
-    if (r.state) this.schedule(r);
+    if (r.state) {
+      this.schedule(r);
+      this.armGrace(r);
+    }
     this.broadcastRoom(r);
     if (r.state) this.sendState(r, m);
   }
@@ -352,7 +366,7 @@ export class Hub {
     let code: string;
     do code = Array.from(randomBytes(5), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
     while (this.rooms.has(code));
-    const r: Room = { code, settings, members: [], host: 0, state: null, decision: null, deadline: null, timer: null, emptySince: null };
+    const r: Room = { code, settings, members: [], host: 0, state: null, decision: null, deadline: null, timer: null, graceTimer: null, emptySince: null };
     this.rooms.set(code, r);
     const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
     r.members.push(m);
@@ -386,6 +400,7 @@ export class Hub {
       m.disconnectedAt = this.o.now();
       this.broadcastRoom(r);
       this.schedule(r);
+      this.armGrace(r);
     }
   }
 
@@ -480,7 +495,7 @@ export class Hub {
 
     // Bots answer trade offers made to them right away.
     const tradeTo = s.trade ? r.members.find((x) => x.seat === s.trade!.to) : undefined;
-    if (tradeTo?.bot) {
+    if (tradeTo && this.botOf(tradeTo)) {
       r.timer = setTimeout(() => this.apply(r, { t: 'rejectTrade', player: tradeTo.seat! }), this.o.botDelayMs);
       return;
     }
@@ -488,26 +503,52 @@ export class Hub {
     const actor = waitingFor(s);
     const m = r.members.find((x) => x.seat === actor);
     if (!actor || !m) return;
-    if (m.bot) {
+    const bot = this.botOf(m);
+    if (bot) {
       r.timer = setTimeout(() => {
         const legal = getLegalActions(r.state!, actor);
-        const a = chooseAction(r.state!, actor, legal, m.bot) ?? timeoutAction(r.state!, actor);
+        const a = chooseAction(r.state!, actor, legal, bot) ?? timeoutAction(r.state!, actor);
         if (!a || !this.apply(r, a)) this.o.log(`[room ${r.code}] bot ${actor} is stuck`);
       }, this.o.botDelayMs);
       return;
     }
-    let deadline: number | null = r.settings.turnTimer > 0 ? since + r.settings.turnTimer * 1000 : null;
-    if (!m.conn && m.disconnectedAt !== null) {
-      const away = m.disconnectedAt + this.o.disconnectGraceMs;
-      deadline = deadline === null ? away : Math.min(deadline, away);
-    }
+    // A disconnected player still in their grace period gets the normal turn timer; once it runs out,
+    // armGrace() reschedules and the stand-in bot above takes over.
+    const deadline: number | null = r.settings.turnTimer > 0 ? since + r.settings.turnTimer * 1000 : null;
     if (deadline === null) return;
-    // Only advertise the turn timer; the disconnect grace is an internal fallback.
-    r.deadline = r.settings.turnTimer > 0 ? since + r.settings.turnTimer * 1000 : null;
+    r.deadline = deadline;
     r.timer = setTimeout(() => {
       const a = r.state ? timeoutAction(r.state, actor) : null;
       if (!a || !this.apply(r, a)) this.o.log(`[room ${r.code}] timeout for ${actor} found nothing to do`);
     }, Math.max(0, deadline - now));
+  }
+
+  /** A disconnected human whose grace ran out: a stand-in bot plays for them until they come back (D16, D17). */
+  private standIn(m: Member): boolean {
+    return !m.bot && !m.conn && m.disconnectedAt !== null && this.o.now() - m.disconnectedAt >= this.o.disconnectGraceMs;
+  }
+
+  private botOf(m: Member): BotLevel | undefined {
+    return m.bot ?? (this.standIn(m) ? 'normal' : undefined);
+  }
+
+  /** Wake up when the next disconnected player's grace runs out, to hand their seat to a stand-in bot. */
+  private armGrace(r: Room): void {
+    if (r.graceTimer) clearTimeout(r.graceTimer);
+    r.graceTimer = null;
+    if (!r.state || r.state.winner) return;
+    const now = this.o.now();
+    const ends = r.members
+      .filter((m) => !m.bot && !m.conn && m.disconnectedAt !== null && !this.standIn(m))
+      .map((m) => m.disconnectedAt! + this.o.disconnectGraceMs);
+    if (!ends.length) return;
+    r.graceTimer = setTimeout(() => {
+      r.graceTimer = null;
+      if (!this.rooms.has(r.code)) return;
+      this.broadcastRoom(r);
+      this.schedule(r);
+      this.armGrace(r);
+    }, Math.max(0, Math.min(...ends) - now));
   }
 
   // ------------------------------------------------------------ broadcasts
@@ -519,6 +560,7 @@ export class Hub {
       connected: !!m.bot || !!m.conn,
       ready: m.ready,
       ...(m.bot ? { bot: m.bot } : {}),
+      ...(this.standIn(m) ? { standIn: true as const } : {}),
       ...(i === r.host ? { host: true as const } : {}),
     }));
   }

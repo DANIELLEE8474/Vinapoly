@@ -94,6 +94,40 @@ describe('hub', () => {
     hub.shutdown();
   });
 
+  it('a disconnected player gets 120 s, then a stand-in bot plays until they come back (D16)', async () => {
+    vi.useFakeTimers();
+    const hub = new Hub({ log: quiet, botDelayMs: 1 });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'Bình');
+    const bToken = b.last('welcome')!.token;
+    hub.handle(b, { type: 'joinRoom', code });
+    hub.handle(b, { type: 'setReady', ready: true });
+    hub.handle(a, { type: 'startGame' });
+    const bSeat = b.last('state')!.view.players[1].id;
+    hub.disconnect(b);
+    // No turn timer: before the grace runs out nothing plays for Bình.
+    const playedBy = (id: string) => () =>
+      a.msgs.some((m) => m.type === 'events' && m.events.some((e) => 'player' in e && e.player === id));
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(a.last('room')!.players[1].standIn).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(a.last('room')!.players[1].standIn).toBe(true);
+    // An is the human left: make An's turns pass so Bình's seat comes up.
+    for (let i = 0; i < 200 && !playedBy(bSeat)(); i++) {
+      const st = a.last('state')!;
+      const mine = st.legal.find((x) => x.t === 'roll' || x.t === 'endTurn' || x.t === 'decline');
+      if (mine) hub.handle(a, { type: 'action', action: mine });
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(playedBy(bSeat)()).toBe(true);
+    const back = join(hub, 'Bình', bToken);
+    expect(back.last('room')!.players[1].standIn).toBeUndefined();
+    expect(back.last('room')!.players[1].connected).toBe(true);
+    hub.shutdown();
+  });
+
   it('persists started rooms and restores them with replay', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vinapoly-'));
     const store = new RoomStore(dir);

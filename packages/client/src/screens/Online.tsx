@@ -184,7 +184,14 @@ export function Online({
                 </button>
               </div>
               {room.players.some((p) => !p.connected) && (
-                <div className="muted small">Mất kết nối: {room.players.filter((p) => !p.connected).map((p) => p.name).join(', ')}</div>
+                <div className="muted small">
+                  Mất kết nối:{' '}
+                  {room.players
+                    .filter((p) => !p.connected)
+                    .map((p) => (p.standIn ? `${p.name} (bot chơi thay)` : p.name))
+                    .join(', ')}
+                  . Có 2 phút để vào lại, sau đó bot chơi thay.
+                </div>
               )}
               {chatBox}
             </>
@@ -242,7 +249,7 @@ function Lobby({
             <b>{p.name}</b>
             {p.host && <span className="tag">chủ phòng</span>}
             {p.bot && <span className="tag">bot</span>}
-            {!p.connected && <span className="tag warn">mất kết nối</span>}
+            {!p.connected && <span className="tag warn">{p.standIn ? 'bot chơi thay' : 'mất kết nối'}</span>}
             <span className={`tag ${p.ready || p.host ? 'ok' : ''}`}>{p.host ? '' : p.ready ? 'sẵn sàng' : 'chưa sẵn sàng'}</span>
             {isHost && i !== room.you && (
               <button className="btn ghost small" onClick={() => send({ type: 'kick', index: i })}>

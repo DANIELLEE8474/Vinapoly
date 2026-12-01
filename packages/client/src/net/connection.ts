@@ -13,6 +13,8 @@ export interface SeatInfo {
   connected: boolean;
   ready: boolean;
   bot?: 'easy' | 'normal';
+  /** A bot plays this seat until the disconnected player comes back (D16). */
+  standIn?: true;
   host?: true;
 }
 

@@ -22,6 +22,8 @@ export interface SeatInfo {
   connected: boolean;
   ready: boolean;
   bot?: BotLevel;
+  /** Disconnected longer than the grace period: a bot plays this seat until they come back (D16). */
+  standIn?: true;
   host?: true;
 }
 

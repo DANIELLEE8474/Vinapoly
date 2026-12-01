@@ -285,7 +285,7 @@ Thiếu tiền mà gom đủ thì trả nợ rồi đi tiếp sang Quản lý t�
 - **Server-authoritative:** xúc xắc, xáo bài, tiền, quyền sở hữu đều tính trên server. Client không bao giờ tự tung.
 - **Realtime:** WebSocket (Socket.IO / ws), mỗi phòng một room; broadcast state sau mỗi action. Lưu log action để replay và reconnect.
 - **Data-driven:** để bàn cờ, thẻ, luật nhà trong JSON (đúng các bảng ở trên) — đổi tên/giá không cần sửa code.
-- **Ngắt kết nối:** giữ chỗ 60–90 giây; quá hạn thì tự kết thúc lượt, từ chối mua, không trả giá đấu giá.
+- **Ngắt kết nối / rời phòng giữa ván:** giữ ghế 120 giây để vào lại; quá hạn thì bot chơi thay cho tới khi người đó quay lại.
 - **Phase 1 → 2:** đừng hard-code 4. Để `maxPlayers` trong config phòng ngay từ đầu, UI bàn cờ chừa sẵn chỗ cho 6 quân trên một ô và 6 panel người chơi. Luật không đổi khi lên 6 người.
 - **Test trước:** viết unit test cho rule engine với xúc xắc cố định (seed) — đặc biệt xây đều, thế chấp, phá sản, thẻ "tới bến xe gần nhất".
 
