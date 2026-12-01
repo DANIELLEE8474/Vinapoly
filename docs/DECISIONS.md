@@ -125,8 +125,19 @@ dừng. Phòng không còn người thật nào kết nối trong 30 phút thì 
 **D17. Rời phòng giữa ván** ✏️ *PO 02/12/2026: y như D16.* Không xoá ghế; tính như mất kết nối: 120 giây rồi bot
 chơi thay, quay lại bằng mã phòng là ngồi đúng ghế cũ.
 
-**D18. Bot** ("easy" / "normal") ✅ *PO duyệt 02/12/2026.* Chỉ đọc thông tin công khai. Bot luôn từ chối giao dịch người khác đề nghị và
-không tự đề nghị giao dịch (để làm sau).
+**D18. Bot** ("easy" / "normal") ✅ *PO duyệt 02/12/2026; thêm giao dịch theo yêu cầu PO cùng ngày.* Chỉ đọc
+thông tin công khai.
+- **Nhận lời mời:** bot tính xem mình được gì, mất gì (đất theo giá in, đất thế chấp tính nửa giá, tiền mặt,
+  trọn nhóm màu được cộng thêm 120% giá cả nhóm; giúp đối phương trọn nhóm thì trừ một nửa phần đó). Lời ít nhất
+  20 (bot dễ: 60) và không tụt tiền dưới mức dự trữ thì đồng ý, không thì từ chối.
+- **Tự đề nghị** (chỉ bot "normal"): mỗi lượt tối đa 1 lần, sau khi tung. Bot tìm nhóm màu mình còn thiếu mà
+  phần thiếu nằm cả trong tay một người, rồi đề nghị mua bằng tiền hoặc đổi lấy ô giúp người kia trọn nhóm của
+  họ, kèm tiền bù cho cân. Bot chỉ đề nghị khi theo cách tính trên cả hai bên đều có lời.
+- Bot đã gửi lời mời thì chờ trả lời. Online: người được mời có thời gian bằng đồng hồ lượt (tắt thì 30 giây),
+  hết giờ bot tự rút lời mời.
+- Đo bằng bot (4 người, 20 ván, `fuzz/rentLength.ts`): trước khi biết giao dịch, thuê x2 thì trung vị 46 vòng mới
+  có người phá sản và 7/20 ván chưa xong sau 100 vòng; giờ là 24 vòng, ván xong trung vị 35 vòng, 20/20 ván xong.
+(`botTrade.ts`, `bot.ts`)
 
 **D19. Tiền công khai, thẻ rút ra công khai.** ✅ *PO duyệt 02/12/2026.* Đúng rule book. Thứ duy nhất bị giấu là seed, RNG và thứ tự bộ
 bài, vì chúng làm lộ xúc xắc và thẻ sắp tới.

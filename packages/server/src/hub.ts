@@ -493,10 +493,15 @@ export class Hub {
     if (r.decision?.seq !== seq) r.decision = { seq, since: now };
     const since = r.decision.since;
 
-    // Bots answer trade offers made to them right away.
+    // Bots answer trade offers made to them right away (accept the good ones, D18).
     const tradeTo = s.trade ? r.members.find((x) => x.seat === s.trade!.to) : undefined;
-    if (tradeTo && this.botOf(tradeTo)) {
-      r.timer = setTimeout(() => this.apply(r, { t: 'rejectTrade', player: tradeTo.seat! }), this.o.botDelayMs);
+    const answerer = tradeTo && this.botOf(tradeTo);
+    if (tradeTo && answerer) {
+      const who = tradeTo.seat!;
+      r.timer = setTimeout(() => {
+        const a = chooseAction(r.state!, who, getLegalActions(r.state!, who), answerer);
+        if (!a || !this.apply(r, a)) this.apply(r, { t: 'rejectTrade', player: who });
+      }, this.o.botDelayMs);
       return;
     }
 
@@ -505,10 +510,20 @@ export class Hub {
     if (!actor || !m) return;
     const bot = this.botOf(m);
     if (bot) {
+      if (s.trade?.from === actor) {
+        // The bot's offer waits on a human: give them the turn timer (30 s if off), then withdraw it.
+        const wait = (r.settings.turnTimer || 30) * 1000;
+        r.deadline = since + wait;
+        r.timer = setTimeout(() => this.apply(r, { t: 'cancelTrade', player: actor }), Math.max(0, since + wait - now));
+        return;
+      }
       r.timer = setTimeout(() => {
         const legal = getLegalActions(r.state!, actor);
-        const a = chooseAction(r.state!, actor, legal, bot) ?? timeoutAction(r.state!, actor);
-        if (!a || !this.apply(r, a)) this.o.log(`[room ${r.code}] bot ${actor} is stuck`);
+        const a = chooseAction(r.state!, actor, legal, bot);
+        if (a && this.apply(r, a)) return;
+        // Nothing chosen, or a self-made offer the engine refused: fall back to the timeout move.
+        const b = timeoutAction(r.state!, actor);
+        if (!b || !this.apply(r, b)) this.o.log(`[room ${r.code}] bot ${actor} is stuck`);
       }, this.o.botDelayMs);
       return;
     }

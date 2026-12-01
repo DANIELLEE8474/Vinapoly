@@ -6,6 +6,7 @@ import {
   createGame,
   getLegalActions,
   getPlayerView,
+  validateAction,
   waitingFor,
   type Action,
   type GameOptions,
@@ -83,7 +84,10 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
       const s = stateRef.current;
       const legal = getLegalActions(s, bot);
       const a = chooseAction(s, bot, legal, 'normal', Math.random);
-      if (a) act(a);
+      if (!a) return;
+      // A bot's own trade offer can be refused by the engine; then it just carries on with a legal move.
+      if (validateAction(s, a).ok) act(a);
+      else act(chooseAction(s, bot, legal.filter((x) => x.t !== 'offerTrade'), 'easy', Math.random) ?? legal[0]);
     }, 650);
     return () => clearTimeout(t);
   }, [state]);

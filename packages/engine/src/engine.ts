@@ -82,7 +82,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     festivalTile: null,
     fever: null,
     phase: { k: 'preRoll' },
-    turn: { n: 1, round: 1, current: firstPlayer, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null },
+    turn: { n: 1, round: 1, current: firstPlayer, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null, offers: 0 },
     todo: [],
     debts: [],
     auctionQueue: [],

@@ -154,6 +154,8 @@ export interface TurnState {
   /** Has rolled at least once this turn. */
   rolled: boolean;
   lastDice: [number, number] | null;
+  /** Trade offers the current player made this turn (bots offer at most one per turn). */
+  offers: number;
 }
 
 export interface LogEntry {

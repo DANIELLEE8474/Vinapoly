@@ -12,7 +12,7 @@ for (const rentMult of RENT_MULTS) {
       let s = createGame({ seed: `len-${players}-${g}`, playerCount: players, options: { rentMult } });
       let firstBankrupt = 0;
       for (let step = 0; !s.winner && s.turn.round <= 100; step++) {
-        const actor = waitingFor(s)!;
+        const actor = s.trade ? s.trade.to : waitingFor(s)!;
         const legal = getLegalActions(s, actor);
         s = applyAction(s, chooseAction(s, actor, legal, 'normal', () => randInt(r, 1000) / 1000) ?? legal[0]).state;
         if (!firstBankrupt && s.players.some((p) => p.bankrupt)) firstBankrupt = s.turn.round;

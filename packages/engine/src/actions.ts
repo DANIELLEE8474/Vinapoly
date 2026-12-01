@@ -414,6 +414,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const s = ctx.s;
       const side = (x: TradeSide): TradeSide => ({ cash: x.cash, tiles: [...x.tiles], jailCards: [...x.jailCards] });
       s.trade = { id: s.nextTradeId++, from: a.player, to: a.to, give: side(a.give), get: side(a.get) };
+      if (a.player === s.turn.current) s.turn.offers = (s.turn.offers ?? 0) + 1;
       ctx.emit({ e: 'tradeOffered', offer: structuredClone(s.trade) });
     },
   },

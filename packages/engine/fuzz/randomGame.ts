@@ -130,8 +130,13 @@ export function playGame(seed: number, maxSteps = 6000): { state: GameState; ste
       }
     } else {
       const trade = s.trade;
-      if (trade && rand(2) === 0) {
-        const resp = getLegalActions(s, trade.to).find((x) => x.t === (rand(2) ? 'acceptTrade' : 'rejectTrade'));
+      if (trade) {
+        const toLegal = getLegalActions(s, trade.to);
+        // Half the time a random answer, otherwise the recipient answers as a bot would.
+        const resp =
+          rand(2) === 0
+            ? toLegal.find((x) => x.t === (rand(2) ? 'acceptTrade' : 'rejectTrade'))
+            : chooseAction(s, trade.to, toLegal, 'normal', () => rand(1000) / 1000);
         if (resp) {
           s = applyAction(s, resp).state;
           checkInvariants(s);

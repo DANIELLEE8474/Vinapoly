@@ -475,7 +475,7 @@ export function startNextTurn(ctx: Ctx): void {
       declareWinner(ctx, richest(s), 'maxRounds');
       return;
     }
-    s.turn = { n: s.turn.n + 1, round, current: next, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null };
+    s.turn = { n: s.turn.n + 1, round, current: next, doublesCount: 0, extraRoll: false, rolled: false, lastDice: null, offers: 0 };
     if (s.fever?.player === next) s.fever = null;
     const p = player(s, next);
     if (p.skipTurns > 0) {

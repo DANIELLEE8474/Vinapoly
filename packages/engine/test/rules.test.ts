@@ -3,6 +3,7 @@ import {
   BOARD,
   CARDS,
   applyAction,
+  chooseAction,
   createGame,
   getLegalActions,
   getPlayerView,
@@ -634,5 +635,42 @@ describe('short game', () => {
     s = act(s, { t: 'endTurn', player: 'p2' }).s;
     expect(s.winner).toBe('p2');
     expect(s.endReason).toBe('maxRounds');
+  });
+});
+
+describe('bot trading (D18)', () => {
+  const botPick = (s: GameState, id: string) => chooseAction(s, id, getLegalActions(s, id), 'normal');
+
+  it('buys the missing tile of a group for cash, and the other bot accepts', () => {
+    let s = afterRoll(own(own(game(), 'p1', [1]), 'p2', [3]));
+    const offer = botPick(s, 'p1');
+    expect(offer).toMatchObject({ t: 'offerTrade', to: 'p2', give: { tiles: [] }, get: { tiles: [3], cash: 0 } });
+    if (offer?.t !== 'offerTrade') throw new Error('no offer');
+    expect(offer.give.cash).toBeGreaterThan(60); // more than the printed price
+    s = applyAction(s, offer).state;
+    expect(botPick(s, 'p1')).toBeNull(); // waits for the answer
+    s = applyAction(s, botPick(s, 'p2')!).state;
+    expect(s.props[3].owner).toBe('p1');
+  });
+
+  it('swaps tiles when both sides complete a group', () => {
+    let s = afterRoll(own(own(game(), 'p1', [1, 6, 8]), 'p2', [3, 9]));
+    const offer = botPick(s, 'p1')!;
+    expect(offer.t).toBe('offerTrade');
+    s = applyAction(s, offer).state;
+    const answer = botPick(s, 'p2')!;
+    expect(answer.t).toBe('acceptTrade');
+    s = applyAction(s, answer).state;
+    const full = (id: string, g: number[]) => g.every((t) => s.props[t].owner === id);
+    expect(full('p1', [6, 8, 9]) || full('p1', [1, 3])).toBe(true);
+  });
+
+  it('rejects a bad deal, and offers at most once per turn', () => {
+    let s = afterRoll(own(own(game(), 'p1', [1]), 'p2', [3]));
+    s = mod(s, (d) => (d.turn.current = 'p2'));
+    s = applyAction(s, { t: 'offerTrade', player: 'p2', to: 'p1', give: { cash: 10, tiles: [], jailCards: [] }, get: { cash: 0, tiles: [1], jailCards: [] } }).state;
+    expect(botPick(s, 'p1')!.t).toBe('rejectTrade');
+    s = applyAction(s, botPick(s, 'p1')!).state;
+    expect(botPick(s, 'p2')!.t).not.toBe('offerTrade');
   });
 });

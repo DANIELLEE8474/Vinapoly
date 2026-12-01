@@ -1,5 +1,6 @@
 // Simple heuristic bot. Decides from a public view only and picks one of the given legal actions.
 import { BOARD, GROUP_TILES, isOwnable, mortgageValue } from './data/board';
+import { proposeTrade, wantsTrade } from './botTrade';
 import type { Action, GameState, PlayerId } from './types';
 
 export type BotLevel = 'easy' | 'normal';
@@ -36,7 +37,11 @@ export function chooseAction(
   const reserve = level === 'easy' ? 50 : 150;
   const ph = v.phase;
 
-  if (has('rejectTrade').length) return has('rejectTrade')[0];
+  // Offers made to us: take the good ones (DECISIONS D18).
+  if (has('rejectTrade').length)
+    return (wantsTrade(v, id, level, reserve) && has('acceptTrade')[0]) || has('rejectTrade')[0];
+  // Our own offer is waiting for an answer: wait too (ending the turn would cancel it).
+  if (v.trade?.from === id) return null;
 
   if (ph.k === 'bankOffer') return has('acceptBankOffer')[0] ?? legal[0];
 
@@ -81,6 +86,11 @@ export function chooseAction(
   }
 
   if (level === 'normal') {
+    // Once per turn, after rolling: try a deal that completes a colour group.
+    if (has('endTurn').length && !v.trade && !(v.turn.offers ?? 0)) {
+      const offer = proposeTrade(v, id, reserve);
+      if (offer) return offer;
+    }
     const builds = has('build').sort((a, b) => a.tile - b.tile);
     const b = builds.find((x) => {
       const t = BOARD[x.tile];
