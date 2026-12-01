@@ -5,10 +5,19 @@ Luật: `docs/RULES.md` (rule book). Những chỗ rule book để mở đã đ�
 
 ## Chạy
 
-Cần Node 20+ và pnpm 9. Trên máy này Node là bản portable trong `D:\Me` (không cài vào hệ thống):
+Cần Node 20+ (https://nodejs.org) và pnpm 9. Lần đầu sau khi clone:
 
 ```bash
-source /d/Me/nodejs/env.sh        # Git Bash: đưa node/pnpm của D:\Me vào PATH
+corepack enable                    # bật pnpm đúng bản ghi trong package.json (chạy 1 lần / máy)
+                                   # không bật được corepack (thiếu quyền admin)? thay mỗi `pnpm` bên dưới bằng `npx pnpm@9.15.4`
+pnpm install
+pnpm build
+pnpm start                         # mở http://localhost:8080, chọn "chơi chung máy" để tự test một mình
+```
+
+Các lệnh khác:
+
+```bash
 pnpm install
 pnpm test                          # unit test engine + server
 pnpm typecheck
