@@ -26,4 +26,5 @@ export {
   buildingCount,
 } from './helpers';
 export { chooseAction, type BotLevel } from './bot';
+export { nameKey, nameTaken, freeName } from './names';
 export { seedRng, nextU32, randInt, shuffle } from './rng';

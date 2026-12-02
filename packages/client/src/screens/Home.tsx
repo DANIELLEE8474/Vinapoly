@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { GameOptions } from '@vinapoly/engine';
+import { freeName, nameKey, type GameOptions } from '@vinapoly/engine';
 import { savedName } from '../net/connection';
 import { PLAYER_COLORS } from '../game/format';
 import type { LocalSetup } from './LocalGame';
@@ -20,6 +20,10 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
   ]);
   const [options, setOptions] = useState<Partial<GameOptions>>({});
   const okName = name.trim().length > 0;
+  // GitHub #1: no two players or bots with the same name, ignoring case.
+  const dupes = new Set(
+    players.flatMap((p, i) => (p.name.trim() && players.some((q, k) => k !== i && nameKey(q.name) === nameKey(p.name)) ? [i] : [])),
+  );
 
   return (
     <div className="page home">
@@ -85,6 +89,8 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
                 <input
                   value={p.name}
                   maxLength={24}
+                  className={dupes.has(i) ? 'invalid' : undefined}
+                  aria-invalid={dupes.has(i)}
                   onChange={(e) => setPlayers(players.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
                 />
                 <label className="check">
@@ -106,17 +112,18 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           {players.length < 6 && (
             <button
               className="btn ghost small"
-              onClick={() => setPlayers([...players, { name: `Người chơi ${players.length + 1}`, bot: false }])}
+              onClick={() => setPlayers([...players, { name: freeName('Người chơi', players.map((p) => p.name)), bot: false }])}
             >
               + Thêm người
             </button>
           )}
+          {dupes.size > 0 && <p className="warn small">Mỗi người chơi (kể cả bot) cần một tên riêng, không tính hoa thường.</p>}
           <h3>Luật nhà</h3>
           <OptionsEditor options={options} onChange={setOptions} />
           <div className="btn-row">
             <button
               className="btn primary"
-              disabled={players.some((p) => !p.name.trim())}
+              disabled={players.some((p) => !p.name.trim()) || dupes.size > 0}
               onClick={() => onChoose({ k: 'local', setup: { players: players.map((p) => ({ ...p, name: p.name.trim() })), options } })}
             >
               Bắt đầu

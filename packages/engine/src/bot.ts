@@ -43,6 +43,8 @@ export function chooseAction(
   // Our own offer is waiting for an answer: wait too (ending the turn would cancel it).
   if (v.trade?.from === id) return null;
 
+  if (ph.k === 'draw') return has('drawCard')[0] ?? legal[0];
+
   if (ph.k === 'bankOffer') return has('acceptBankOffer')[0] ?? legal[0];
 
   if (ph.k === 'debt') {

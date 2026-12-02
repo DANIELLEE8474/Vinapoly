@@ -138,7 +138,7 @@ export function getLegalActions(state: GameState, id: PlayerId): Action[] {
   const tryA = (a: Action) => {
     if (validateAction(state, a).ok) out.push(a);
   };
-  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'pass', 'acceptBankOffer', 'declineBankOffer', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
+  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'drawCard', 'pass', 'acceptBankOffer', 'declineBankOffer', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
     tryA({ t, player: id } as Action);
   const ph = state.phase;
   if (ph.k === 'auction' && ph.active[ph.turn] === id) {

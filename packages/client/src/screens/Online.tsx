@@ -33,6 +33,7 @@ const ERRORS: Record<string, string> = {
   TRADE_CASH: 'Không đủ tiền cho giao dịch này.',
   BAD_TRADE: 'Giao dịch không hợp lệ.',
   BAD_NAME: 'Tên từ 1 đến 24 ký tự.',
+  NAME_TAKEN: 'Trong phòng đã có người tên này (không phân biệt hoa thường). Quay lại và chọn tên khác.',
 };
 
 export function Online({
@@ -173,15 +174,14 @@ export function Online({
           deadline={game.deadline}
           waitingFor={game.waitingFor}
           bots={room.players.filter((p) => p.bot && p.seat).map((p) => p.seat!)}
+          onExit={leave}
+          exitNote={`Bạn sẽ rời phòng ${room.code}. Ghế của bạn vẫn được giữ: vào lại bằng mã phòng trong 2 phút, sau đó bot chơi thay.`}
           topRight={
             <>
               <div className="topbar">
                 <span>
                   Phòng <b>{room.code}</b>
                 </span>
-                <button className="btn ghost small" onClick={leave}>
-                  Rời phòng
-                </button>
               </div>
               {room.players.some((p) => !p.connected) && (
                 <div className="muted small">

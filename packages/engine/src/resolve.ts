@@ -1,7 +1,7 @@
 // Turn resolution: the task loop, landing, cards, money, debts, bankruptcy and turn order.
 //
 // Flow: an action sets phase 'resolving' and queues tasks in state.todo, then calls settle().
-// settle() runs until a player must decide (buy, auction, pickTile, debt) or nothing is left; then
+// settle() runs until a player must decide (buy, draw, auction, pickTile, debt) or nothing is left; then
 // the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
 import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_TILES, bankBuyPrice, interestOn, isOwnable } from './data/board';
 import { CARD_BY_ID, type DeckId } from './data/cards';
@@ -246,7 +246,8 @@ function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
       return;
     case 'chance':
     case 'chest':
-      drawCard(ctx, tile.kind);
+      // The player draws by hand (GitHub #5); a deck whose every card is held as a jail card has nothing to draw.
+      if (s.decks[tile.kind].length) s.phase = { k: 'draw', deck: tile.kind };
       return;
     default: {
       if (!isOwnable(tile)) return;
@@ -295,7 +296,7 @@ function nearest(from: number, tiles: readonly number[], dir: 1 | -1): number {
   throw new Error('nearest: none');
 }
 
-function drawCard(ctx: Ctx, deck: DeckId): void {
+export function drawCard(ctx: Ctx, deck: DeckId): void {
   const s = ctx.s;
   const me = player(s, s.turn.current);
   const id = s.decks[deck].shift();

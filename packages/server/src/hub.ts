@@ -8,6 +8,8 @@ import {
   getEventsView,
   getLegalActions,
   getPlayerView,
+  freeName,
+  nameTaken,
   replay,
   waitingFor,
   type Action,
@@ -97,6 +99,8 @@ export function timeoutAction(s: GameState, id: PlayerId): Action | null {
       return find('pass') ?? null;
     case 'buy':
       return find('decline') ?? null;
+    case 'draw':
+      return find('drawCard') ?? null;
     case 'pickTile':
       return find('pickTile') ?? null;
     case 'bankOffer':
@@ -271,8 +275,8 @@ export class Hub {
           if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can add bots.');
           if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
           const level: BotLevel = msg.level === 'easy' ? 'easy' : 'normal';
-          const n = r.members.filter((x) => x.bot).length + 1;
-          r.members.push({ name: `Bot ${n}`, tokenHash: null, bot: level, conn: null, ready: true, seat: null, disconnectedAt: null });
+          const botName = freeName('Bot', r.members.map((x) => x.name)); // names are unique, ignoring case (GitHub #1)
+          r.members.push({ name: botName, tokenHash: null, bot: level, conn: null, ready: true, seat: null, disconnectedAt: null });
           this.broadcastRoom(r);
         });
       case 'kick':
@@ -331,7 +335,11 @@ export class Hub {
     for (const r of this.rooms.values()) {
       const m = r.members.find((x) => x.tokenHash === ses.hash);
       if (!m) continue;
-      m.name = name;
+      // A rename that clashes with someone else in the room keeps the old name (GitHub #1).
+      if (nameTaken(name, r.members.filter((x) => x !== m).map((x) => x.name))) {
+        ses.name = m.name;
+        this.err(conn, 'NAME_TAKEN', 'Someone in this room already has that name.');
+      } else m.name = name;
       if (m.conn !== conn) this.attach(conn, ses, r, m);
       else this.broadcastRoom(r);
       return;
@@ -382,6 +390,9 @@ export class Hub {
     if (mine) return this.attach(conn, ses, r, mine);
     if (r.state) return this.err(conn, 'ROOM_STARTED', 'This game has already started.');
     if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
+    // Names are unique in a room, ignoring case: "PlayerA" and "playera" clash (GitHub #1).
+    if (nameTaken(ses.name, r.members.map((x) => x.name)))
+      return this.err(conn, 'NAME_TAKEN', 'Someone in this room already has that name.');
     const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
     r.members.push(m);
     this.attach(conn, ses, r, m);

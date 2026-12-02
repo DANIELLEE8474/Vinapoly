@@ -2,7 +2,7 @@
 import { BOARD, ECONOMY, GROUP_TILES, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
 import { CARD_BY_ID } from './data/cards';
 import { groupHasMortgage, groupOf, isAlive, ownsGroup, player, tileIsBare, type Ctx } from './helpers';
-import { charge, checkAuctionEnd, goBankrupt, sendToJail, settle, startNextTurn, startSale } from './resolve';
+import { charge, checkAuctionEnd, drawCard, goBankrupt, sendToJail, settle, startNextTurn, startSale } from './resolve';
 import { rollDie } from './rng';
 import type { Action, ActionType, GameState, PlayerId, TradeSide } from './types';
 
@@ -222,6 +222,20 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       s.props[tileNo].owner = a.player;
       ctx.emit({ e: 'bought', player: a.player, tile: tileNo, price: tile.price });
       s.phase = { k: 'resolving' };
+      settle(ctx);
+    },
+  },
+
+  drawCard: {
+    validate(s, a) {
+      return needCurrent(s, a.player, 'draw');
+    },
+    apply(ctx) {
+      const s = ctx.s;
+      if (s.phase.k !== 'draw') return;
+      const deck = s.phase.deck;
+      s.phase = { k: 'resolving' };
+      drawCard(ctx, deck);
       settle(ctx);
     },
   },

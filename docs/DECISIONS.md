@@ -152,3 +152,28 @@ bộ cờ thương mại nào (xem lưu ý bản quyền trong rule book). Tiề
 
 **D22. Chơi chung máy.** ✅ *PO duyệt 02/12/2026.* Chạy toàn bộ engine trong trình duyệt và lưu ván vào `localStorage`, để "Tiếp tục ván
 đang chơi dở" được. Bấm vào một người chơi để điều khiển họ ngoài lượt (trả lời giao dịch, gom tiền khi nợ).
+
+## GitHub issues #1–#6 (03/12/2026)
+
+**D25. Rút thẻ bằng tay (#5).** ⏳ *Chờ PO xem.* Dừng ở "Cơ hội" / "Khí vận" thì ván dừng ở bước mới `draw`: thẻ của
+bộ bài đó ở giữa bàn sáng lên cho mọi người thấy, chỉ người đang đi bấm được để rút (action `drawCard`). Thẻ rút ra
+hiện cho cả bàn và chỉ đóng bằng Esc, nút X hoặc "Đóng" (không tự đóng, bấm ra ngoài cũng không đóng). Tự chốt thêm:
+- Hết giờ lượt hoặc bot chơi thay: server tự rút giùm. Bot tự rút.
+- Bộ bài trống (mọi thẻ đều đang nằm trong tay người chơi dưới dạng thẻ ra tù) thì bỏ qua bước rút như trước.
+- Đang ở bước rút thì không giao dịch, không kết thúc lượt được.
+- Ván online đã lưu từ trước bản này không phát lại được (danh sách action cũ thiếu `drawCard`); server ghi log
+  và bỏ qua phòng đó khi khởi động. Ván chơi chung máy lưu cả trạng thái nên vẫn tiếp tục được.
+(`resolve.ts land`, `actions.ts drawCard`, `GameView.tsx DeckCard / CardPopup`)
+
+**D26. Tên không trùng (#1).** ⏳ *Chờ PO xem.* Trong một phòng (và khi chơi chung máy) không ai, kể cả bot, được
+trùng tên với người khác; so sánh bỏ qua hoa thường và khoảng trắng thừa ("PlayerA" = "playera"). Vào phòng
+trùng tên thì bị từ chối (`NAME_TAKEN`) và phải chọn tên khác; đổi tên trùng thì giữ tên cũ. Bot tự lấy tên
+"Bot n" chưa ai dùng. (`engine/src/names.ts`, `hub.ts joinRoom / hello / addBot`, `Home.tsx`)
+
+**D27. Bố cục bàn chơi (#2, #3, #4, #6).** ⏳ *Chờ PO xem.*
+- Nhật ký cả ván bị ẩn; góc dưới bên phải chỉ còn diễn biến của lượt hiện tại (từ dòng "— Lượt n —").
+- Giữa bàn: tên game ở giữa, thẻ "Khí vận" bên trái, "Cơ hội" bên phải, hình chữ nhật dạng lá bài; sau này gắn
+  hình bằng biến CSS `--deck-image`.
+- Ô của người chơi ở khung bên phải ghi cả tên đất cạnh ô màu.
+- Nút "Thoát" (cả online lẫn chơi chung máy) nằm cố định góc dưới bên trái và hỏi lại trước khi thoát. Online:
+  thoát giữ ghế như D17. Chơi chung máy: thoát là xoá ván đã lưu, như trước.

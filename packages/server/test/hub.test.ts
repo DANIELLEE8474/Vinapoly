@@ -66,6 +66,27 @@ describe('hub', () => {
     hub.shutdown();
   });
 
+  it('names are unique in a room, ignoring case (GitHub #1)', () => {
+    const hub = new Hub({ log: quiet });
+    const a = join(hub, 'PlayerA');
+    hub.handle(a, { type: 'createRoom', settings: { maxPlayers: 4, turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'playera');
+    hub.handle(b, { type: 'joinRoom', code });
+    expect(b.last('error')!.code).toBe('NAME_TAKEN');
+    expect(a.last('room')!.players).toHaveLength(1);
+    // A human called "bot 1" pushes the first bot to "Bot 2".
+    const c = join(hub, 'bot 1');
+    hub.handle(c, { type: 'joinRoom', code });
+    hub.handle(a, { type: 'addBot' });
+    expect(a.last('room')!.players.map((p) => p.name)).toEqual(['PlayerA', 'bot 1', 'Bot 2']);
+    // Renaming onto someone else's name keeps the old one.
+    hub.handle(c, { type: 'hello', name: 'PLAYERA' });
+    expect(c.last('error')!.code).toBe('NAME_TAKEN');
+    expect(a.last('room')!.players[1].name).toBe('bot 1');
+    hub.shutdown();
+  });
+
   it('a reconnect with the same token gets the seat back; the old socket is closed', () => {
     const hub = new Hub({ log: quiet });
     const a = join(hub, 'An');
@@ -117,7 +138,7 @@ describe('hub', () => {
     // An is the human left: make An's turns pass so Bình's seat comes up.
     for (let i = 0; i < 200 && !playedBy(bSeat)(); i++) {
       const st = a.last('state')!;
-      const mine = st.legal.find((x) => x.t === 'roll' || x.t === 'endTurn' || x.t === 'decline');
+      const mine = st.legal.find((x) => x.t === 'roll' || x.t === 'endTurn' || x.t === 'decline' || x.t === 'drawCard');
       if (mine) hub.handle(a, { type: 'action', action: mine });
       await vi.advanceTimersByTimeAsync(10);
     }
