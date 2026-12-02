@@ -1,6 +1,123 @@
-import type { ReactNode } from 'react';
-import { BOARD, type PlayerView } from '@vinapoly/engine';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapoly/engine';
 import { GROUP_COLORS, money, playerColor } from './format';
+
+// Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
+const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
+const TRACK_SUM = TRACKS.reduce((a, b) => a + b, 0);
+const GAP_PX = 2;
+
+/** CSS position at fraction `f` across grid track `k` (1-based), relative to the token layer. */
+function trackPos(k: number, f: number): string {
+  const before = TRACKS.slice(0, k - 1).reduce((a, b) => a + b, 0);
+  const frac = (before + TRACKS[k - 1] * f) / TRACK_SUM;
+  return `(100% - ${GAP_PX * (TRACKS.length - 1)}px) * ${frac.toFixed(5)} + ${(k - 1) * GAP_PX}px`;
+}
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The tiles a token hops through to get from `from` to `to`, `to` included. */
+function hopPath(from: number, to: number, jailed: boolean): number[] {
+  if (from === to) return [];
+  // Sent to jail, or no animations wanted: one jump.
+  if ((jailed && to === JAIL) || reducedMotion()) return [to];
+  const ahead = (to - from + BOARD_SIZE) % BOARD_SIZE;
+  const back = BOARD_SIZE - ahead;
+  const dir = back <= 3 ? -1 : 1; // "Lùi 3 ô" cards walk backwards
+  const steps = dir === 1 ? ahead : back;
+  return Array.from({ length: steps }, (_, i) => (((from + dir * (i + 1)) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE);
+}
+
+/** A 3D pawn: shadow on the board, then base, body and head shaded from the player's colour. */
+function Pawn({ color, hop }: { color: string; hop: number }) {
+  return (
+    <>
+      <span className="pawn-shadow" />
+      <span key={hop} className={`pawn${hop ? ' hop' : ''}`} style={{ '--c': color } as CSSProperties}>
+        <span className="pawn-base" />
+        <span className="pawn-body" />
+        <span className="pawn-head" />
+      </span>
+    </>
+  );
+}
+
+/** Tokens drawn over the board; each one hops tile by tile to where the game put it. */
+function TokenLayer({ players, current }: { players: PlayerView['players']; current: PlayerId }) {
+  const alive = players.filter((p) => !p.bankrupt);
+  const [shown, setShown] = useState<Record<PlayerId, number>>(() => Object.fromEntries(players.map((p) => [p.id, p.pos])));
+  const [hops, setHops] = useState<Record<PlayerId, number>>({});
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const timers = useRef<Record<PlayerId, ReturnType<typeof setInterval>>>({});
+  const targets = alive.map((p) => `${p.id}:${p.pos}:${p.inJail ? 1 : 0}`).join(',');
+
+  useEffect(() => {
+    for (const p of alive) {
+      const from = shownRef.current[p.id] ?? p.pos;
+      const path = hopPath(from, p.pos, p.inJail);
+      if (!path.length) continue;
+      clearInterval(timers.current[p.id]);
+      const ms = path.length > 12 ? 90 : 180; // card trips across the board go quicker
+      let i = 0;
+      const tick = () => {
+        const tile = path[i++];
+        setShown((s) => ({ ...s, [p.id]: tile }));
+        setHops((h) => ({ ...h, [p.id]: (h[p.id] ?? 0) + 1 }));
+        if (i >= path.length) {
+          clearInterval(timers.current[p.id]);
+          delete timers.current[p.id];
+        }
+      };
+      tick();
+      if (i < path.length) timers.current[p.id] = setInterval(tick, ms);
+    }
+  }, [targets]);
+  useEffect(() => () => Object.values(timers.current).forEach((t) => clearInterval(t)), []);
+
+  // Tokens sharing a tile stand side by side, up to three a row.
+  const byTile = new Map<number, PlayerId[]>();
+  for (const p of alive) {
+    const t = shown[p.id] ?? p.pos;
+    byTile.set(t, [...(byTile.get(t) ?? []), p.id]);
+  }
+  return (
+    <div className="token-layer" aria-hidden>
+      {alive.map((p) => {
+        const tile = shown[p.id] ?? p.pos;
+        const here = byTile.get(tile) ?? [p.id];
+        const k = here.indexOf(p.id);
+        const perRow = Math.min(here.length, 3);
+        const rows = Math.ceil(here.length / 3);
+        const dx = ((k % 3) - (perRow - 1) / 2) * 1.15;
+        const dy = (Math.floor(k / 3) - (rows - 1) / 2) * 1.1;
+        const { row, col, side } = cellOf(tile);
+        // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
+        const [x, y] = {
+          bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
+          top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
+          left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
+          right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
+          corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
+        }[side];
+        return (
+          <div
+            key={p.id}
+            className={`token3d${p.id === current ? ' current' : ''}${p.inJail ? ' jailed' : ''}`}
+            style={{
+              left: `calc(${x} + ${dx}em)`,
+              top: `calc(${y} + ${dy}em)`,
+              zIndex: row * 10 + Math.floor(k / 3),
+            }}
+            title={p.id}
+          >
+            <Pawn color={playerColor(p.id)} hop={hops[p.id] ?? 0} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Grid cell (1-based row, col) of a tile on the 11x11 ring; Go is bottom-right, play runs clockwise. */
 export function cellOf(i: number): { row: number; col: number; side: 'bottom' | 'left' | 'top' | 'right' | 'corner' } {
@@ -46,7 +163,6 @@ export function Board({
       {BOARD.map((t, i) => {
         const { row, col, side } = cellOf(i);
         const ps = view.props[i];
-        const here = view.players.filter((p) => !p.bankrupt && p.pos === i);
         const festivalHere = festival === i || view.fever?.tile === i;
         return (
           <button
@@ -70,22 +186,11 @@ export function Board({
             </div>
             {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
             {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
-            {here.length > 0 && (
-              <div className="tokens">
-                {here.map((p) => (
-                  <span
-                    key={p.id}
-                    className={`token${p.id === view.turn.current ? ' current' : ''}${p.inJail ? ' jailed' : ''}`}
-                    style={{ background: playerColor(p.id) }}
-                    title={p.id}
-                  />
-                ))}
-              </div>
-            )}
           </button>
         );
       })}
       <div className="board-center">{children}</div>
+      <TokenLayer players={view.players} current={view.turn.current} />
     </div>
   );
 }

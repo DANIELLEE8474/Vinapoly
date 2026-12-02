@@ -214,7 +214,7 @@ export function GameView(props: GameViewProps) {
               {props.deadline ? <Countdown deadline={props.deadline} /> : null}
             </div>
           )}
-          <Dice d={view.turn.lastDice} />
+          <Dice key={view.log.filter((l) => l.action.t === 'roll').length} d={view.turn.lastDice} />
         </div>
         <DeckCard
           deck="chance"

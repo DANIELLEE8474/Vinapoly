@@ -90,7 +90,7 @@ code { background: var(--gold-soft); padding: 1px 5px; border-radius: 4px; word-
 footer { text-align: center; margin-top: 24px; }
 
 /* ---------- game layout */
-.game { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 12px 60px; max-width: 1400px; margin: 0 auto; }
+.game { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 12px 60px; max-width: 1700px; margin: 0 auto; }
 @media (max-width: 900px) { .game { grid-template-columns: 1fr; padding: 8px 8px 60px; } }
 .board-wrap { min-width: 0; }
 .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 12px; align-self: start; height: calc(100vh - 72px); }
@@ -100,12 +100,13 @@ footer { text-align: center; margin-top: 24px; }
 
 /* ---------- board */
 .board {
-  display: grid; aspect-ratio: 1; width: 100%; max-height: calc(100vh - 72px); margin: 0 auto;
-  grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr; grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
-  background: var(--board); border: 3px solid var(--lacquer); border-radius: 14px; padding: 3px; gap: 2px;
-  box-shadow: var(--shadow); font-size: clamp(6px, 1.05vw, 12px);
+  /* Fills the screen (not forced square) with a deep outer ring, so tiles have room for both text and tokens. */
+  display: grid; width: 100%; height: calc(100vh - 72px); min-height: 600px; margin: 0 auto;
+  grid-template-columns: 1.9fr repeat(9, 1fr) 1.9fr; grid-template-rows: 1.9fr repeat(9, 1fr) 1.9fr;
+  position: relative; background: var(--board); border: 3px solid var(--lacquer); border-radius: 14px; padding: 3px; gap: 2px;
+  box-shadow: var(--shadow); font-size: clamp(8px, 0.95vw, 14px);
 }
-@media (max-width: 900px) { .board { font-size: clamp(5px, 1.8vw, 11px); max-height: none; } }
+@media (max-width: 900px) { .board { font-size: clamp(5px, 1.8vw, 11px); height: auto; min-height: 0; aspect-ratio: 1; } }
 .tile {
   position: relative; border: none; background: var(--tile); border-radius: 4px; padding: 0; cursor: pointer;
   display: flex; flex-direction: column; overflow: hidden; text-align: center; min-width: 0; min-height: 0;
@@ -115,15 +116,20 @@ footer { text-align: center; margin-top: 24px; }
 .tile.mortgaged .tile-body { opacity: 0.45; }
 .tile.mortgaged::after { content: 'TC'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); color: var(--warn); font-weight: 800; border: 1px solid var(--warn); padding: 0 3px; }
 .band { position: absolute; }
-.side-bottom .band { top: 0; left: 0; right: 0; height: 20%; }
-.side-top .band { bottom: 0; left: 0; right: 0; height: 20%; }
-.side-left .band { right: 0; top: 0; bottom: 0; width: 20%; }
-.side-right .band { left: 0; top: 0; bottom: 0; width: 20%; }
+.side-bottom .band { top: 0; left: 0; right: 0; height: 1.3em; }
+.side-top .band { bottom: 0; left: 0; right: 0; height: 1.3em; }
+.side-left .band { right: 0; top: 0; bottom: 0; width: 1.3em; }
+.side-right .band { left: 0; top: 0; bottom: 0; width: 1.3em; }
 .tile-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px; gap: 1px; min-width: 0; }
-.kind-land.side-bottom .tile-body { padding-top: 22%; }
-.kind-land.side-top .tile-body { padding-bottom: 22%; }
-.kind-land.side-left .tile-body { padding-right: 22%; }
-.kind-land.side-right .tile-body { padding-left: 22%; }
+/* Text sits by the colour band (the board's inner edge); the outer part of a tile is where tokens stand. */
+.side-bottom .tile-body { justify-content: flex-start; padding-bottom: 2.9em; }
+.side-top .tile-body { justify-content: flex-end; padding-top: 2.9em; }
+.side-left .tile-body { align-items: flex-end; text-align: right; padding-left: 40%; }
+.side-right .tile-body { align-items: flex-start; text-align: left; padding-right: 40%; }
+.kind-land.side-bottom .tile-body { padding-top: 1.5em; }
+.kind-land.side-top .tile-body { padding-bottom: 1.5em; }
+.kind-land.side-left .tile-body { padding-right: 1.6em; }
+.kind-land.side-right .tile-body { padding-left: 1.6em; }
 .tname { font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
 .tprice { color: var(--muted); font-size: 0.9em; }
 .glyph { font-size: 1.5em; line-height: 1; color: var(--lacquer); }
@@ -133,9 +139,6 @@ footer { text-align: center; margin-top: 24px; }
 .kind-chest .glyph { color: #2c6aa8; }
 .owner-mark { position: absolute; right: 2px; bottom: 2px; width: 0.9em; height: 0.9em; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.3); }
 .festival-mark { position: absolute; left: 2px; top: 2px; background: var(--gold); color: var(--lacquer-2); font-weight: 800; border-radius: 4px; padding: 0 2px; font-size: 0.85em; }
-.houses { display: flex; gap: 1px; }
-.house { width: 0.7em; height: 0.7em; background: #2f9a58; border: 1px solid #165c32; border-radius: 1px; }
-.hotel { width: 1.6em; height: 0.8em; background: #c0392b; border: 1px solid #7d1d14; border-radius: 1px; }
 .tokens { position: absolute; left: 2px; bottom: 2px; display: flex; flex-wrap: wrap; gap: 1px; max-width: 75%; }
 .token { display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); flex: none; }
 .token.current { animation: bob 1s ease-in-out infinite; }
@@ -152,8 +155,6 @@ footer { text-align: center; margin-top: 24px; }
 .countdown { font-variant-numeric: tabular-nums; color: var(--muted); }
 .countdown.hurry { color: var(--warn); }
 .dice { display: flex; justify-content: center; gap: 10px; }
-.die { width: 2.6em; height: 2.6em; background: #fff; border-radius: 8px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 4px; box-shadow: var(--shadow); border: 1px solid var(--line); }
-.die span.pip { background: var(--lacquer); border-radius: 50%; margin: 18%; }
 .prompt { text-align: center; background: var(--paper); border-radius: 10px; padding: 6px 10px; border: 1px solid var(--line); }
 .prompt.warn { border-color: var(--warn); }
 .actions { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -274,3 +275,84 @@ footer { text-align: center; margin-top: 24px; }
 }
 .modal-x:hover { background: var(--gold-soft); color: var(--ink); }
 input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+
+/* ---------- 3D pieces: pawns that hop tile by tile, houses, hotels, dice */
+.token-layer { position: absolute; inset: 3px; pointer-events: none; z-index: 3; }
+.token3d { position: absolute; width: 0; height: 0; transition: left 0.16s ease-out, top 0.16s ease-out; }
+.pawn-shadow {
+  position: absolute; left: -0.85em; width: 1.7em; top: -0.32em; height: 0.64em; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+}
+.token3d.current .pawn-shadow {
+  background: radial-gradient(closest-side, rgba(255, 214, 90, 0.95), rgba(255, 214, 90, 0.35) 70%, rgba(255, 214, 90, 0));
+  animation: pawn-ring 1.2s ease-in-out infinite;
+}
+@keyframes pawn-ring { 50% { transform: scale(1.25); } }
+.pawn {
+  --light: color-mix(in srgb, var(--c) 55%, #fff);
+  --dark: color-mix(in srgb, var(--c) 55%, #000);
+  position: absolute; left: -0.75em; bottom: -0.05em; width: 1.5em; height: 2.4em;
+  filter: drop-shadow(0.08em 0.1em 0.06em rgba(0, 0, 0, 0.35));
+  transform-origin: 50% 100%;
+}
+.pawn-base {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0.55em; border-radius: 50%;
+  background: linear-gradient(90deg, var(--light), var(--c) 40%, var(--dark));
+  box-shadow: inset 0 -0.12em 0 rgba(0, 0, 0, 0.3), inset 0 0.08em 0 rgba(255, 255, 255, 0.35);
+}
+.pawn-body {
+  position: absolute; left: 22%; right: 22%; bottom: 0.25em; height: 1.35em;
+  border-radius: 50% 50% 18% 18% / 75% 75% 14% 14%;
+  background: linear-gradient(90deg, var(--light), var(--c) 42%, var(--dark));
+}
+.pawn-head {
+  position: absolute; left: 21%; width: 58%; top: 0; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0, var(--light) 18%, var(--c) 52%, var(--dark) 100%);
+}
+.token3d.jailed .pawn { filter: grayscale(0.5) drop-shadow(0.08em 0.1em 0.06em rgba(0, 0, 0, 0.35)); }
+.pawn.hop { animation: pawn-hop 0.18s ease-out; }
+@keyframes pawn-hop {
+  0% { transform: translateY(0) scaleY(0.9); }
+  45% { transform: translateY(-1.2em) scaleY(1.04); }
+  85% { transform: translateY(0) scaleY(0.9); }
+  100% { transform: none; }
+}
+
+/* Houses: green walls, a two-tone roof (lit from the left) and a soft shadow. */
+.houses { display: flex; gap: 0.12em; align-items: flex-end; filter: drop-shadow(0.06em 0.08em 0.04em rgba(0, 0, 0, 0.4)); }
+.house {
+  width: 0.85em; height: 0.9em;
+  clip-path: polygon(50% 0, 100% 42%, 100% 100%, 0 100%, 0 42%);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 50%, rgba(0, 0, 0, 0.2) 50% 100%),
+    linear-gradient(#b5482a 0 42%, #2f9a58 42% 100%);
+}
+.hotel {
+  width: 1.8em; height: 1.15em;
+  clip-path: polygon(12% 0, 88% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 50%, rgba(0, 0, 0, 0.22) 50% 100%),
+    repeating-linear-gradient(90deg, transparent 0 0.22em, rgba(255, 240, 190, 0.85) 0.22em 0.38em, transparent 0.38em 0.5em) 0 0.45em / 100% 0.22em no-repeat,
+    linear-gradient(#7d1d14 0 22%, #c0392b 22% 100%);
+}
+
+/* Dice: bevelled cubes that tumble on every roll. */
+.die {
+  width: 2.6em; height: 2.6em; border-radius: 9px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 4px;
+  background: radial-gradient(circle at 30% 25%, #fff, #f1ebe0 60%, #d9cfbf);
+  border: 1px solid #cbbfa9;
+  box-shadow: inset -0.18em -0.22em 0 rgba(0, 0, 0, 0.12), inset 0.1em 0.12em 0 rgba(255, 255, 255, 0.9), 0.15em 0.25em 0.4em rgba(0, 0, 0, 0.3);
+  animation: die-tumble 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.die:nth-child(2) { animation-delay: 0.06s; animation-fill-mode: backwards; }
+.die span.pip { border-radius: 50%; margin: 18%; background: radial-gradient(circle at 40% 35%, #c13a3a, var(--lacquer) 70%); box-shadow: inset 0 0.06em 0.06em rgba(0, 0, 0, 0.45); }
+@keyframes die-tumble {
+  0% { transform: translateY(-1.2em) rotate(-200deg) scale(0.7); opacity: 0; }
+  60% { transform: translateY(0.15em) rotate(12deg) scale(1.05); opacity: 1; }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token3d { transition: none; }
+  .pawn.hop, .die, .token3d.current .pawn-shadow { animation: none; }
+}
