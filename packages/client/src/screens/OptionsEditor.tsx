@@ -1,4 +1,4 @@
-import { DEFAULT_OPTIONS, RENT_MULTS, type GameOptions } from '@vinapoly/engine';
+import { DEFAULT_OPTIONS, DENOMINATIONS, RENT_MULTS, START_BUNDLES, START_CASH_OPTIONS, type GameOptions } from '@vinapoly/engine';
 
 const FLAGS: Array<[keyof GameOptions, string, string]> = [
   ['freeParkingPot', 'Hũ tiền Bãi đậu xe', 'Thuế/phạt dồn vào hũ, ai dừng ở Bãi đậu xe ăn hết'],
@@ -17,6 +17,7 @@ export function OptionsEditor({
   onChange: (o: Partial<GameOptions>) => void;
   disabled?: boolean;
 }) {
+  const startCash = options.startCash ?? DEFAULT_OPTIONS.startCash;
   const set = (k: keyof GameOptions, v: unknown) => {
     const next = { ...options, [k]: v };
     onChange(next);
@@ -24,14 +25,17 @@ export function OptionsEditor({
   return (
     <div className="options">
       <label className="opt">
-        <span>Tiền khởi đầu</span>
-        <select disabled={disabled} value={options.startCash ?? 1500} onChange={(e) => set('startCash', Number(e.target.value))}>
-          {[1500, 2000, 2500].map((n) => (
+        <span>Tiền khởi đầu (mỗi người nhận một xấp tiền)</span>
+        <select disabled={disabled} value={startCash} onChange={(e) => set('startCash', Number(e.target.value))}>
+          {START_CASH_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n.toLocaleString('vi-VN')}K
             </option>
           ))}
         </select>
+        <small>
+          {DENOMINATIONS.filter((d) => START_BUNDLES[startCash]?.[d]).map((d) => `${START_BUNDLES[startCash][d]}×${d}K`).join(' + ')}
+        </small>
       </label>
       <label className="opt">
         <span>Tiền thuê</span>

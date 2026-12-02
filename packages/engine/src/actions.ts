@@ -1,5 +1,6 @@
 // Validation and application of every action type.
-import { BOARD, ECONOMY, GROUP_TILES, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
+import { BOARD, ECONOMY, GROUP_TILES, houseRefund, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
+import { MONEY_UNIT, isMoney } from './data/money';
 import { CARD_BY_ID } from './data/cards';
 import { groupHasMortgage, groupOf, isAlive, ownsGroup, player, tileIsBare, type Ctx } from './helpers';
 import { charge, checkAuctionEnd, drawCard, goBankrupt, sendToJail, settle, startNextTurn, startSale } from './resolve';
@@ -53,7 +54,7 @@ function needOwner(s: GameState, id: PlayerId, tile: unknown): ActionError | nul
 
 function validSide(s: GameState, id: PlayerId, side: TradeSide): ActionError | null {
   if (!side || typeof side !== 'object') return err('BAD_TRADE', 'Malformed trade.');
-  if (!isInt(side.cash) || side.cash < 0) return err('BAD_TRADE', 'Cash must be a whole number >= 0.');
+  if (!isMoney(side.cash) || side.cash < 0) return err('BAD_TRADE', `Cash must be a whole number of ${MONEY_UNIT}K notes, >= 0.`);
   if (!Array.isArray(side.tiles) || !Array.isArray(side.jailCards)) return err('BAD_TRADE', 'Malformed trade.');
   if (new Set(side.tiles).size !== side.tiles.length || new Set(side.jailCards).size !== side.jailCards.length)
     return err('BAD_TRADE', 'Duplicate items.');
@@ -260,7 +261,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const ph = s.phase;
       if (ph.k !== 'auction') return err('WRONG_PHASE', 'No auction is running.');
       if (ph.active[ph.turn] !== a.player) return err('NOT_YOUR_BID', 'It is not your turn to bid.');
-      if (!isInt(a.amount) || a.amount < 1) return err('BAD_BID', 'A bid is a whole number >= 1.');
+      if (!isMoney(a.amount) || a.amount < MONEY_UNIT) return err('BAD_BID', `A bid is a whole number of ${MONEY_UNIT}K notes.`);
       if (ph.high && a.amount <= ph.high.amount) return err('BID_TOO_LOW', 'Bid more than the current high bid.');
       if (a.amount > player(s, a.player).cash) return err('NO_CASH', 'You cannot bid more than your cash.');
       return null;
@@ -357,7 +358,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const tile = BOARD[a.tile];
       if (tile.kind !== 'land') return;
       const ps = s.props[a.tile];
-      const half = Math.floor(tile.houseCost / 2);
+      const half = houseRefund(tile.houseCost);
       let refund: number;
       if (ps.houses === 5) {
         // Hotel back to 4 houses if the bank has them; otherwise down to what the bank can supply.

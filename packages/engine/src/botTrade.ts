@@ -1,6 +1,7 @@
 // Bot trading (DECISIONS D18): bots offer deals that complete a colour group, and judge offers made to them.
 // Both sides use the same valuation, so a bot only proposes what another bot would accept.
 import { BOARD, GROUP_TILES, interestOn, isOwnable, type ColorGroup } from './data/board';
+import { MONEY_UNIT, roundMoney } from './data/money';
 import type { Action, GameState, PlayerId, TradeSide } from './types';
 
 export type TradeView = Pick<GameState, 'props' | 'players' | 'trade' | 'turn'>;
@@ -120,6 +121,8 @@ export function proposeTrade(v: TradeView, id: PlayerId, reserve: number): Extra
       let cash = Math.ceil(MARGIN.normal - theirs);
       if (cash < 0)
         cash = -Math.max(0, Math.min(-cash, Math.floor((theirs - mine) / 2), partner.cash - reserve));
+      // Whole 10K notes (D28): paying rounds up, asking rounds down.
+      cash = cash >= 0 ? roundMoney(cash) : -Math.floor(-cash / MONEY_UNIT) * MONEY_UNIT;
       if (cash > spare) continue;
       const giveSide = { ...base, cash: Math.max(0, cash) };
       const askSide = { ...ask, cash: Math.max(0, -cash) };

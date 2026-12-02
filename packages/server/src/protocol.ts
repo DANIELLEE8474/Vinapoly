@@ -1,5 +1,5 @@
 // WebSocket protocol (docs/PROTOCOL.md). JSON text frames; every message has a `type`.
-import { RENT_MULTS } from '@vinapoly/engine';
+import { RENT_MULTS, START_CASH_OPTIONS } from '@vinapoly/engine';
 import type { Action, GameEvent, GameOptions, PlayerView } from '@vinapoly/engine';
 
 export type BotLevel = 'easy' | 'normal';
@@ -95,7 +95,7 @@ export function mergeSettings(base: RoomSettings, patch: unknown): RoomSettings 
       const kind = OPTION_KEYS[k as keyof GameOptions];
       if (!kind) return `unknown option ${k}`;
       if (kind === 'boolean' && typeof v !== 'boolean') return `${k} must be true/false`;
-      if (kind === 'number' && (![1500, 2000, 2500].includes(v as number))) return `${k} must be 1500, 2000 or 2500`;
+      if (kind === 'number' && !START_CASH_OPTIONS.includes(v as number)) return `${k} must be one of ${START_CASH_OPTIONS.join(', ')}`;
       if (kind === 'rentMult' && !RENT_MULTS.includes(v as number)) return `${k} must be one of ${RENT_MULTS.join(', ')}`;
       if (kind === 'endMode' && v !== 'lastStanding' && v !== 'firstBankrupt') return `${k} must be lastStanding or firstBankrupt`;
       if (kind === 'rounds' && v !== null && (!Number.isInteger(v) || (v as number) < 1 || (v as number) > 200))

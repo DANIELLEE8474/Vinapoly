@@ -177,3 +177,58 @@ trùng tên thì bị từ chối (`NAME_TAKEN`) và phải chọn tên khác; �
 - Ô của người chơi ở khung bên phải ghi cả tên đất cạnh ô màu.
 - Nút "Thoát" (cả online lẫn chơi chung máy) nằm cố định góc dưới bên trái và hỏi lại trước khi thoát. Online:
   thoát giữ ghế như D17. Chơi chung máy: thoát là xoá ván đã lưu, như trước.
+
+## Tiền tệ (03/12/2026)
+
+**D28. Tiền mặt theo mệnh giá Việt Nam.** ⏳ *Chờ PO xem / chơi thử.* Theo yêu cầu PO: có 5 mệnh giá 200K, 100K,
+50K, 20K, 10K; vốn đầu ván là tổng một xấp tiền; chỉnh các khoản thu chi cho hợp lý.
+
+*Đã chốt:*
+- **Đơn vị:** tiền game vẫn tính bằng nghìn đồng (200 = 200K). Tờ nhỏ nhất 10K, nên **mọi khoản tiền đều chia hết
+  cho 10K** và luôn trả được bằng tờ tiền. Engine kiểm tra điều này; fuzz (`fuzz/randomGame.ts`) cũng kiểm tra tiền
+  mặt, hũ và nợ luôn chẵn 10K.
+- **Xấp tiền đầu ván** (`data/money.ts START_BUNDLES`); `startCash` chỉ nhận đúng 3 mức này:
+
+  | Vốn | 200K | 100K | 50K | 20K | 10K |
+  | --- | --- | --- | --- | --- | --- |
+  | 1.500K (mặc định) | 4 | 3 | 4 | 5 | 10 |
+  | 2.000K | 6 | 4 | 4 | 5 | 10 |
+  | 2.500K | 8 | 5 | 4 | 5 | 10 |
+
+  Tự chốt: giữ mức vốn cũ (1.500 / 2.000 / 2.500) để không phá cân bằng đã đo ở D24, chỉ chia thành xấp tiền.
+  Cách hiểu khác của yêu cầu là "vốn = mỗi mệnh giá 1 tờ = 380K"; không chọn vì khi đó phải chia mọi giá ~4 lần
+  mà tờ nhỏ nhất vẫn là 10K, bảng thuê sẽ quá thô (nhiều ô cùng giá thuê). Nếu PO muốn cách đó thì làm lại D28.
+- **Quy tắc làm tròn duy nhất:** khoản nào tính theo tỉ lệ thì **làm tròn lên 10K** (`roundMoney`): thuê x1,5 /
+  x2 / x3, thuê công ty (4 × xúc xắc), thế chấp 50% giá, lãi 10% (ít nhất 10K), bán nhà 50%, ngân hàng chào mua
+  50%. Làm tròn lên cho cả hai chiều để luật dễ nhớ.
+- **Bảng giá sửa** (giá đất, giá nhà, thuế, lương, phạt tù giữ nguyên vì đã chẵn 10):
+  - Thuê ô trống làm tròn lên 10: nâu 2/4 → 10, xanh nhạt 6/8 → 10, hồng 10/12 → 10/20, cam 14/16 → 20,
+    đỏ 18/20 → 20, vàng 22/24 → 30, xanh lá 26/28 → 30, Nguyễn Huệ 35 → 40. Đê La Thành 1 nhà 10 → 20 để thuê
+    1 nhà vẫn cao hơn ô trống.
+  - Thuê nhà lẻ 5: 625 → 630, 875 → 880, 925 → 930, 975 → 980, 1025 → 1030, 1275 → 1280, Nguyễn Huệ 1 nhà 175 → 180.
+  - Bến xe 1 bến 25 → 30 (2/3/4 bến giữ 50/100/200).
+  - Thẻ: "bị cẩu" nộp 15 → 20; "logo quán nhậu" nhận 25 → 30; "nhà dột" 25/nhà → 30/nhà; "làm hẻm" 115/khách
+    sạn → 120; "nhà thờ họ" (mở rộng) 25 → 30.
+- **Đấu giá và giao dịch:** giá trả và tiền trong giao dịch phải là bội của 10K (`BAD_BID`, `BAD_TRADE`); nút trả
+  giá gợi ý +10 / +20 / +50 / +100 / giá in / hết tiền (làm tròn xuống 10K). Bot làm tròn tiền bù khi đề nghị.
+- **Đo lại bằng bot** (`fuzz/rentLength.ts`, 4 người, 30 ván mỗi mức, trước → sau):
+
+  | Thuê | Vòng tới khi xong (trung vị) | Vòng có người phá sản đầu tiên |
+  | --- | --- | --- |
+  | x1 | 48 → 46 | 37 → 36 |
+  | x1,5 | 38 → 39 | 28 → 29 |
+  | x2 (mặc định) | 34 → 31 | 24 → 24 |
+  | x3 | 29 → 28 | 19 → 19 |
+
+  Thay đổi nhỏ (thuê ô trống tăng nhưng ít ai trả lâu), nên giữ mặc định x2 của D24.
+
+*Nhật ký phát triển / việc còn lại để làm tiếp hoặc review:*
+- [ ] PO chơi thử: thuê đất rẻ (nâu, xanh nhạt) giờ bằng nhau ở mức 10K; nếu thấy đất rẻ "lời" quá thì hạ giá
+  mua hoặc tăng chênh lệch giữa các nhóm.
+- [ ] Giao diện chưa hiện tiền dưới dạng từng tờ (ví tiền, trả tiền bằng tờ, thối tiền). Hiện chỉ có phần chọn vốn
+  ở màn hình tạo ván ghi rõ xấp tiền. Hàm `notesFor()` đã có sẵn để làm phần này.
+- [ ] Phòng online đã lưu trước bản này: phát lại vẫn chạy được nếu không có giá trả/giao dịch lẻ, nhưng số tiền
+  sẽ tính lại theo bảng mới.
+- [ ] RULES.md mục đối chiếu bản gốc (cuối file) vẫn ghi "khớp bản Mỹ"; các số đã đổi ở trên giờ cố ý lệch.
+(`engine/src/data/money.ts`, `data/board.ts`, `data/cards.ts`, `resolve.ts land`, `actions.ts bid / validSide`,
+`engine.ts getLegalActions`, `botTrade.ts`, `client OptionsEditor / TileCard / TradeDialog / GameView`)

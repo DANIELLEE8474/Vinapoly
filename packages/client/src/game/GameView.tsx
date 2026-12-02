@@ -298,7 +298,7 @@ export function GameView(props: GameViewProps) {
         )}
         {ph.k === 'auction' && has('pass') && (
           <div className="bid-row">
-            <input type="number" min={high + 1} max={mePlayer?.cash ?? 0} value={bid} onChange={(e) => setBid(Math.floor(Number(e.target.value) || 0))} />
+            <input type="number" min={high + 10} step={10} max={mePlayer?.cash ?? 0} value={bid} onChange={(e) => setBid(Math.round((Number(e.target.value) || 0) / 10) * 10)} />
             <button
               className="btn primary"
               disabled={bid <= high || bid > (mePlayer?.cash ?? 0)}

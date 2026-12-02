@@ -24,6 +24,8 @@ export function checkInvariants(s: GameState): void {
     throw new Error(`invariant: ${m}`);
   };
   if (s.phase.k === 'resolving') fail('left in resolving');
+  if (s.pot % 10 !== 0) fail(`pot ${s.pot} is not whole 10K notes`);
+  for (const d of s.debts) if (d.amount % 10 !== 0) fail(`debt ${d.amount} is not whole 10K notes`);
   let houses = 0;
   let hotels = 0;
   for (const t of OWNABLE_TILES) {
@@ -47,6 +49,7 @@ export function checkInvariants(s: GameState): void {
   if (s.bank.houses < 0 || s.bank.hotels < 0) fail('bank below zero');
   for (const p of s.players) {
     if (p.cash < 0) fail(`${p.id} cash ${p.cash}`);
+    if (p.cash % 10 !== 0) fail(`${p.id} cash ${p.cash} is not whole 10K notes`);
     if (p.pos < 0 || p.pos > 39) fail(`${p.id} pos ${p.pos}`);
     if (p.bankrupt && (p.cash || p.jailCards.length)) fail(`${p.id} bankrupt with assets`);
   }
@@ -82,8 +85,8 @@ function randomTrade(s: GameState, rand: (n: number) => number): Action | null {
     t: 'offerTrade',
     player: a.id,
     to: b.id,
-    give: { cash: rand(Math.min(a.cash, 300) + 1), tiles: pick(tilesOf(a.id)), jailCards: a.jailCards.slice(0, rand(2)) },
-    get: { cash: rand(Math.min(b.cash, 300) + 1), tiles: pick(tilesOf(b.id)), jailCards: [] },
+    give: { cash: 10 * rand(Math.floor(Math.min(a.cash, 300) / 10) + 1), tiles: pick(tilesOf(a.id)), jailCards: a.jailCards.slice(0, rand(2)) },
+    get: { cash: 10 * rand(Math.floor(Math.min(b.cash, 300) / 10) + 1), tiles: pick(tilesOf(b.id)), jailCards: [] },
   };
 }
 

@@ -26,7 +26,7 @@ function SidePicker({
           max={p.cash}
           step={10}
           value={side.cash}
-          onChange={(e) => onChange({ ...side, cash: Math.max(0, Math.min(p.cash, Math.floor(Number(e.target.value) || 0))) })}
+          onChange={(e) => onChange({ ...side, cash: Math.max(0, Math.min(Math.floor(p.cash / 10) * 10, Math.round((Number(e.target.value) || 0) / 10) * 10)) })}
         />
       </label>
       <div className="trade-tiles">

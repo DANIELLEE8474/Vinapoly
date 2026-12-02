@@ -3,7 +3,8 @@
 // Flow: an action sets phase 'resolving' and queues tasks in state.todo, then calls settle().
 // settle() runs until a player must decide (buy, draw, auction, pickTile, debt) or nothing is left; then
 // the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
-import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_TILES, bankBuyPrice, interestOn, isOwnable } from './data/board';
+import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_TILES, bankBuyPrice, houseRefund, interestOn, isOwnable } from './data/board';
+import { roundMoney } from './data/money';
 import { CARD_BY_ID, type DeckId } from './data/cards';
 import {
   alivePlayers,
@@ -267,7 +268,7 @@ function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
         dice = d[0] + d[1];
         utilMult = 10;
       }
-      const rent = Math.ceil(baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos));
+      const rent = roundMoney(baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos));
       charge(ctx, { debtor: me.id, amount: rent, creditor: owner.id, reason: 'rent' });
     }
   }
@@ -374,7 +375,7 @@ function liquidateBuildings(s: GameState, id: PlayerId): void {
     const tile = BOARD[t];
     const ps = s.props[t];
     if (tile.kind !== 'land' || ps.houses === 0) continue;
-    player(s, id).cash += Math.floor(tile.houseCost / 2) * ps.houses;
+    player(s, id).cash += houseRefund(tile.houseCost) * ps.houses;
     if (ps.houses === 5) s.bank.hotels++;
     else s.bank.houses += ps.houses;
     ps.houses = 0;

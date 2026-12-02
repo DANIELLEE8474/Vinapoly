@@ -2,6 +2,7 @@
 import { ACTIONS } from './actions';
 import { BOARD, ECONOMY, OWNABLE_TILES, isOwnable } from './data/board';
 import { deckCards } from './data/cards';
+import { MONEY_UNIT, START_CASH_OPTIONS } from './data/money';
 import type { Ctx } from './helpers';
 import { player } from './helpers';
 import { randInt, seedRng, shuffle } from './rng';
@@ -45,7 +46,8 @@ export function createGame(opts: CreateGameOptions): GameState {
   if (options.festival && options.freeParkingPot)
     throw new Error('festival and freeParkingPot both use the Free Parking tile: pick one');
   if (!RENT_MULTS.includes(options.rentMult)) throw new Error(`rentMult must be one of ${RENT_MULTS.join(', ')}`);
-  if (!Number.isInteger(options.startCash) || options.startCash < 1) throw new Error('startCash must be a positive integer');
+  // D28: starting cash is the total of a fixed bundle of notes.
+  if (!START_CASH_OPTIONS.includes(options.startCash)) throw new Error(`startCash must be one of ${START_CASH_OPTIONS.join(', ')}`);
   if (options.maxRounds !== null && (!Number.isInteger(options.maxRounds) || options.maxRounds < 1))
     throw new Error('maxRounds must be a positive integer or null');
 
@@ -146,7 +148,9 @@ export function getLegalActions(state: GameState, id: PlayerId): Action[] {
     const tile = BOARD[ph.tile];
     const price = isOwnable(tile) ? tile.price : 0;
     const cash = player(state, id).cash;
-    const amounts = new Set([base + 1, base + 10, base + 50, base + 100, price, cash].filter((x) => x > base && x <= cash));
+    // Bids are whole 10K notes (D28).
+    const top = Math.floor(cash / MONEY_UNIT) * MONEY_UNIT;
+    const amounts = new Set([base + 10, base + 20, base + 50, base + 100, price, top].filter((x) => x > base && x <= cash && x % MONEY_UNIT === 0));
     for (const amount of [...amounts].sort((a, b) => a - b)) out.push({ t: 'bid', player: id, amount });
   }
   for (const tile of OWNABLE_TILES) {

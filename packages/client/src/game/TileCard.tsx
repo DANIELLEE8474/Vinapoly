@@ -2,6 +2,7 @@ import {
   BOARD,
   STATION_RENT,
   mortgageValue,
+  roundMoney,
   unmortgageCost,
   type Action,
   type PlayerId,
@@ -27,7 +28,7 @@ export function TileCard({
 }) {
   const t = BOARD[tile];
   const mult = view.init.options.rentMult ?? 1;
-  const rent = (n: number) => money(Math.ceil(n * mult));
+  const rent = (n: number) => money(roundMoney(n * mult));
   const ps = view.props[tile];
   const can = (k: Action['t']) => legal.find((a) => a.t === k && 'tile' in a && a.tile === tile);
   const buttons: Array<[Action | undefined, string]> = [

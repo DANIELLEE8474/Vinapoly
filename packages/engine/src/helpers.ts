@@ -7,6 +7,7 @@ import {
   STATION_TILES,
   UTILITY_MULT,
   UTILITY_TILES,
+  houseRefund,
   isOwnable,
   mortgageValue,
   type ColorGroup,
@@ -104,7 +105,7 @@ export function liquidationValue(s: GameState, id: PlayerId): number {
   for (const t of ownedTiles(s, id)) {
     const tile = BOARD[t];
     const ps = s.props[t];
-    if (tile.kind === 'land') v += Math.floor(tile.houseCost / 2) * ps.houses;
+    if (tile.kind === 'land') v += houseRefund(tile.houseCost) * ps.houses;
     if (!ps.mortgaged) v += mortgageValue(t);
   }
   return v;
