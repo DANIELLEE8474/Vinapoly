@@ -114,6 +114,8 @@ export type Phase =
   /** Engine is resolving tasks; never visible between actions except as a bug. */
   | { k: 'resolving' }
   | { k: 'buy'; tile: number }
+  /** The current player landed on "Cơ hội" / "Khí vận" and must draw from that deck (GitHub #5). */
+  | { k: 'draw'; deck: DeckId }
   /** Round-robin English auction: `active[turn]` bids or passes. With `seller`, a player in debt is selling
    *  their land: the winner pays the seller, and if nobody bids the bank makes an offer. */
   | {
@@ -197,6 +199,7 @@ export type Action =
   | A<'useJailCard'>
   | A<'buy'>
   | A<'decline'>
+  | A<'drawCard'>
   | A<'bid', { amount: number }>
   | A<'pass'>
   | A<'sellLand', { tile: number }>

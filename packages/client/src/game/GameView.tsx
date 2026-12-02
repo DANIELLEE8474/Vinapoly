@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BOARD,
   CARD_BY_ID,
@@ -6,6 +6,7 @@ import {
   isOwnable,
   netWorth,
   type Action,
+  type DeckId,
   type GameState,
   type PlayerId,
   type PlayerView,
@@ -39,6 +40,84 @@ export interface GameViewProps {
   topRight?: React.ReactNode;
   /** Waiting for the server to answer the last action: action buttons are disabled. */
   busy?: boolean;
+  /** "Thoát" (bottom left, GitHub #6): leaves the game after a confirmation. */
+  onExit: () => void;
+  /** What leaving means, shown in the confirmation. */
+  exitNote: string;
+}
+
+const DECK_LABEL = { chance: 'Cơ hội', chest: 'Khí vận' } as const;
+
+/** One deck in the board centre: a card-shaped rectangle with room for artwork later (GitHub #3, #5). */
+function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; count: number; drawing: boolean; canDraw: boolean; onDraw: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`deck-card deck-${deck}${drawing ? ' drawing' : ''}${canDraw ? ' can-draw' : ''}`}
+      disabled={!canDraw}
+      onClick={onDraw}
+      aria-label={canDraw ? `Rút thẻ ${DECK_LABEL[deck]}` : DECK_LABEL[deck]}
+      title={`${DECK_LABEL[deck]} · còn ${count} thẻ`}
+    >
+      <span className="deck-art" aria-hidden>
+        {deck === 'chance' ? '?' : '♦'}
+      </span>
+      <span className="deck-name">{DECK_LABEL[deck].toUpperCase()}</span>
+      {drawing && <span className="deck-hint">{canDraw ? 'Bấm để rút' : 'Đang rút…'}</span>}
+    </button>
+  );
+}
+
+/** Close on Escape while mounted. */
+function useEscape(onEscape: () => void) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onEscape();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onEscape]);
+}
+
+/** A drawn card, shown to everyone; closes only with Esc, the X or "Đóng" (GitHub #5). */
+function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
+  useEscape(onClose);
+  const c = CARD_BY_ID[card];
+  if (!c) return null;
+  return (
+    <div className="modal-backdrop">
+      <div className={`modal card-pop deck-${c.deck}`} role="dialog" aria-modal="true">
+        <button type="button" className="modal-x" aria-label="Đóng thẻ" onClick={onClose}>
+          ×
+        </button>
+        <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
+        <p>{c.text}</p>
+        <button className="btn" onClick={onClose}>
+          Đóng
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ExitConfirm({ note, onStay, onLeave }: { note: string; onStay: () => void; onLeave: () => void }) {
+  useEscape(onStay);
+  return (
+    <div className="modal-backdrop" onClick={onStay}>
+      <div className="modal confirm" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <h3>Thoát khỏi ván?</h3>
+        <p>{note}</p>
+        <div className="btn-row">
+          <button className="btn primary" autoFocus onClick={onStay}>
+            Ở lại
+          </button>
+          <button className="btn danger" onClick={onLeave}>
+            Thoát
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Dice({ d }: { d: [number, number] | null }) {
@@ -79,11 +158,25 @@ export function GameView(props: GameViewProps) {
   const lastCard = useMemo(() => [...log].reverse().find((l) => l.card), [log]);
   const [shownCard, setShownCard] = useState<number | null>(null);
   useEffect(() => {
-    if (!lastCard) return;
-    setShownCard(lastCard.id);
-    const t = setTimeout(() => setShownCard((x) => (x === lastCard.id ? null : x)), 6000);
-    return () => clearTimeout(t);
+    if (lastCard) setShownCard(lastCard.id);
   }, [lastCard?.id]);
+  const [confirmExit, setConfirmExit] = useState(false);
+  // GitHub #2: only what happened in the current turn, newest last.
+  const turnLog = useMemo(() => {
+    let start = 0;
+    for (let i = log.length - 1; i >= 0; i--)
+      if (log[i].text.startsWith('—')) {
+        start = i;
+        break;
+      }
+    return log.slice(start).slice(-40);
+  }, [log]);
+  const turnLogBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = turnLogBox.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turnLog]);
+  const draw = has('drawCard');
 
   // Auction: keep the bid input above the current high bid.
   const high = ph.k === 'auction' ? ph.high?.amount ?? 0 : 0;
@@ -100,20 +193,51 @@ export function GameView(props: GameViewProps) {
 
   const center = (
     <div className="center-inner">
-      <div className="brand">
-        Vinapoly <small>Cờ Tỷ Phú</small>
+      <div className="center-top">
+        <DeckCard
+          deck="chest"
+          count={view.decks.chest}
+          drawing={ph.k === 'draw' && ph.deck === 'chest'}
+          canDraw={!!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
+          onDraw={() => draw && act(draw)}
+        />
+        <div className="center-mid">
+          <div className="brand">
+            Vinapoly <small>Cờ Tỷ Phú</small>
+          </div>
+          {view.winner ? (
+            <div className="banner win">🏆 {name(view.winner)} thắng!</div>
+          ) : (
+            <div className="banner">
+              <span className="dot" style={{ background: waitingFor ? playerColor(waitingFor) : '#999' }} />
+              {waitingFor === me ? 'Tới bạn' : `Đang chờ ${name(waitingFor)}`}
+              {props.deadline ? <Countdown deadline={props.deadline} /> : null}
+            </div>
+          )}
+          <Dice d={view.turn.lastDice} />
+        </div>
+        <DeckCard
+          deck="chance"
+          count={view.decks.chance}
+          drawing={ph.k === 'draw' && ph.deck === 'chance'}
+          canDraw={!!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
+          onDraw={() => draw && act(draw)}
+        />
       </div>
-      {view.winner ? (
-        <div className="banner win">🏆 {name(view.winner)} thắng!</div>
-      ) : (
-        <div className="banner">
-          <span className="dot" style={{ background: waitingFor ? playerColor(waitingFor) : '#999' }} />
-          {waitingFor === me ? 'Tới bạn' : `Đang chờ ${name(waitingFor)}`}
-          {props.deadline ? <Countdown deadline={props.deadline} /> : null}
+
+      {ph.k === 'draw' && (
+        <div className="prompt">
+          {draw ? (
+            <>
+              Bạn dừng ở <b>{DECK_LABEL[ph.deck]}</b>: bấm vào thẻ {DECK_LABEL[ph.deck]} đang sáng để rút.
+            </>
+          ) : (
+            <>
+              {name(view.turn.current)} dừng ở <b>{DECK_LABEL[ph.deck]}</b> và đang rút thẻ.
+            </>
+          )}
         </div>
       )}
-      <Dice d={view.turn.lastDice} />
-
       {ph.k === 'buy' && (
         <div className="prompt">
           {name(view.turn.current)} dừng ở <b>{tileName(ph.tile)}</b>
@@ -236,14 +360,6 @@ export function GameView(props: GameViewProps) {
           </div>
         </div>
       )}
-
-      <div className="log">
-        {[...log].reverse().slice(0, 60).map((l) => (
-          <div key={l.id} className={l.text.startsWith('—') ? 'log-turn' : ''}>
-            {l.text}
-          </div>
-        ))}
-      </div>
     </div>
   );
 
@@ -264,71 +380,93 @@ export function GameView(props: GameViewProps) {
       </div>
 
       <aside className="side">
-        {props.topRight}
-        {view.players.map((p) => {
-          const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);
-          return (
-            <div
-              key={p.id}
-              className={`pcard${p.id === view.turn.current ? ' current' : ''}${p.bankrupt ? ' out' : ''}${p.id === me ? ' me' : ''}`}
-              style={{ borderColor: playerColor(p.id) }}
-              onClick={() => props.onPickPlayer?.(p.id)}
-            >
-              <div className="pc-head">
-                <span className="token" style={{ background: playerColor(p.id) }} />
-                <b>{name(p.id)}</b>
-                {props.bots?.includes(p.id) && <span className="tag">bot</span>}
-                {p.id === me && <span className="tag">bạn</span>}
-                {p.inJail && <span className="tag warn">trong tù</span>}
-                {p.bankrupt && <span className="tag">phá sản</span>}
-                <span className="cash">{money(p.cash)}</span>
-              </div>
-              {!p.bankrupt && (
-                <div className="pc-tiles">
-                  {tiles.map((t) => (
-                    <span
-                      key={t}
-                      className={`mini${view.props[t].mortgaged ? ' mortgaged' : ''}`}
-                      title={BOARD[t].name}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelected(t);
-                      }}
-                      style={{ background: BOARD[t].kind === 'land' ? undefined : '#666' }}
-                      data-group={BOARD[t].kind === 'land' ? (BOARD[t] as { group: string }).group : undefined}
-                    >
-                      {view.props[t].houses ? (view.props[t].houses === 5 ? 'K' : view.props[t].houses) : ''}
-                    </span>
-                  ))}
-                  {p.jailCards.length > 0 && <span className="tag">thẻ ra tù ×{p.jailCards.length}</span>}
-                  <span className="worth">Tài sản {money(worth(p.id))}</span>
+        <div className="side-scroll">
+          {props.topRight}
+          {view.players.map((p) => {
+            const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);
+            return (
+              <div
+                key={p.id}
+                className={`pcard${p.id === view.turn.current ? ' current' : ''}${p.bankrupt ? ' out' : ''}${p.id === me ? ' me' : ''}`}
+                style={{ borderColor: playerColor(p.id) }}
+                onClick={() => props.onPickPlayer?.(p.id)}
+              >
+                <div className="pc-head">
+                  <span className="token" style={{ background: playerColor(p.id) }} />
+                  <b>{name(p.id)}</b>
+                  {props.bots?.includes(p.id) && <span className="tag">bot</span>}
+                  {p.id === me && <span className="tag">bạn</span>}
+                  {p.inJail && <span className="tag warn">trong tù</span>}
+                  {p.bankrupt && <span className="tag">phá sản</span>}
+                  <span className="cash">{money(p.cash)}</span>
                 </div>
-              )}
+                {!p.bankrupt && (
+                  <div className="pc-tiles">
+                    {tiles.map((t) => (
+                      <span
+                        key={t}
+                        className={`land-chip${view.props[t].mortgaged ? ' mortgaged' : ''}`}
+                        title={view.props[t].mortgaged ? `${BOARD[t].name} (thế chấp)` : BOARD[t].name}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelected(t);
+                        }}
+                      >
+                        <span
+                          className="mini"
+                          style={{ background: BOARD[t].kind === 'land' ? undefined : '#666' }}
+                          data-group={BOARD[t].kind === 'land' ? (BOARD[t] as { group: string }).group : undefined}
+                        >
+                          {view.props[t].houses ? (view.props[t].houses === 5 ? 'K' : view.props[t].houses) : ''}
+                        </span>
+                        <span className="land-name">{BOARD[t].name}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {!p.bankrupt && (
+                  <div className="pc-foot">
+                    {p.jailCards.length > 0 && <span className="tag">thẻ ra tù ×{p.jailCards.length}</span>}
+                    <span className="worth">Tài sản {money(worth(p.id))}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div className="bankinfo">
+            Ngân hàng: {view.bank.houses} nhà · {view.bank.hotels} khách sạn
+            {view.init.options.freeParkingPot && <> · Hũ {money(view.pot)}</>}
+            {view.init.options.maxRounds && <> · Vòng {view.turn.round}/{view.init.options.maxRounds}</>}
+          </div>
+        </div>
+        <div className="turn-log" ref={turnLogBox} aria-label="Diễn biến lượt này">
+          {turnLog.map((l) => (
+            <div key={l.id} className={l.text.startsWith('—') ? 'log-turn' : ''}>
+              {l.text}
             </div>
-          );
-        })}
-        <div className="bankinfo">
-          Ngân hàng: {view.bank.houses} nhà · {view.bank.hotels} khách sạn
-          {view.init.options.freeParkingPot && <> · Hũ {money(view.pot)}</>}
-          {view.init.options.maxRounds && <> · Vòng {view.turn.round}/{view.init.options.maxRounds}</>}
+          ))}
         </div>
       </aside>
+
+      <button className="btn exit-btn" onClick={() => setConfirmExit(true)}>
+        Thoát
+      </button>
+      {confirmExit && (
+        <ExitConfirm
+          note={props.exitNote}
+          onStay={() => setConfirmExit(false)}
+          onLeave={() => {
+            setConfirmExit(false);
+            props.onExit();
+          }}
+        />
+      )}
 
       {selected !== null && (
         <TileCard tile={selected} view={view} legal={legal} act={act} name={name} onClose={() => setSelected(null)} />
       )}
       {trading && me && <TradeDialog view={view} me={me} name={name} act={act} onClose={() => setTrading(false)} />}
-      {lastCard?.card && shownCard === lastCard.id && (
-        <div className="modal-backdrop" onClick={() => setShownCard(null)}>
-          <div className={`modal card-pop deck-${CARD_BY_ID[lastCard.card].deck}`}>
-            <div className="card-deck">{CARD_BY_ID[lastCard.card].deck === 'chance' ? 'CƠ HỘI' : 'KHÍ VẬN'}</div>
-            <p>{CARD_BY_ID[lastCard.card].text}</p>
-            <button className="btn" onClick={() => setShownCard(null)}>
-              OK
-            </button>
-          </div>
-        </div>
-      )}
+      {lastCard?.card && shownCard === lastCard.id && <CardPopup card={lastCard.card} onClose={() => setShownCard(null)} />}
     </div>
   );
 }

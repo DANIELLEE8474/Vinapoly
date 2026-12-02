@@ -9,10 +9,11 @@ import {
   getPlayerView,
   replay,
   validateAction,
+  waitingFor,
   type Action,
   type GameState,
 } from '../src';
-import { act, afterRoll, cash, game, landOn, mod, own, pl, roll } from './helpers';
+import { act, afterRoll, cash, game, landOn, landOnly, mod, own, pl, roll } from './helpers';
 
 const reject = (s: GameState, a: Parameters<typeof applyAction>[1], code: string) => {
   const v = validateAction(s, a);
@@ -319,6 +320,24 @@ describe('cards', () => {
       'p1',
       tile,
     );
+
+  it('landing on a card tile waits for the player to draw (GitHub #5)', () => {
+    const s0 = mod(game(), (d) => (d.decks.chest = ['chest-2', ...d.decks.chest.filter((c) => c !== 'chest-2')]));
+    const r = landOnly(s0, 'p1', 2);
+    expect(r.s.phase).toEqual({ k: 'draw', deck: 'chest' });
+    expect(r.ev.some((e) => e.e === 'card')).toBe(false);
+    expect(waitingFor(r.s)).toBe('p1');
+    expect(getLegalActions(r.s, 'p1').map((a) => a.t)).toContain('drawCard');
+    reject(r.s, { t: 'drawCard', player: 'p2' }, 'NOT_YOUR_TURN');
+    reject(r.s, { t: 'endTurn', player: 'p1' }, 'WRONG_PHASE');
+    const d = act(r.s, { t: 'drawCard', player: 'p1' });
+    expect(d.ev).toContainEqual({ e: 'card', player: 'p1', deck: 'chest', card: 'chest-2' });
+    expect(cash(d.s, 'p1')).toBe(1700);
+    expect(d.s.phase.k).toBe('postRoll');
+    reject(d.s, { t: 'drawCard', player: 'p1' }, 'WRONG_PHASE');
+    // The bot draws too.
+    expect(chooseAction(r.s, 'p1', getLegalActions(r.s, 'p1'))).toEqual({ t: 'drawCard', player: 'p1' });
+  });
 
   it('advance to a tile, collecting Go when passing', () => {
     const r = draw('chance', 'chance-3', 22, (d) => (d.decks.chance = ['chance-11', ...d.decks.chance])).s; // jail first

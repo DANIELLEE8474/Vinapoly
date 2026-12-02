@@ -35,8 +35,18 @@ export function own(s: GameState, id: string, tiles: number[], houses = 0): Game
   });
 }
 
-/** Put `id` three tiles before `tile` and roll 1+2 onto it (no doubles). */
+/** Put `id` three tiles before `tile` and roll 1+2 onto it (no doubles); a "Cơ hội" / "Khí vận" card is drawn too. */
 export function landOn(s: GameState, id: string, tile: number): Step {
+  let r = landOnly(s, id, tile);
+  while (r.s.phase.k === 'draw') {
+    const next = act(r.s, { t: 'drawCard', player: id });
+    r = { s: next.s, ev: [...r.ev, ...next.ev] };
+  }
+  return r;
+}
+
+/** Like landOn, but stops at the 'draw' phase on a card tile. */
+export function landOnly(s: GameState, id: string, tile: number): Step {
   const start = (tile - 3 + 40) % 40;
   const salary = start > tile ? 200 : 0;
   const prepared = mod(s, (d) => {

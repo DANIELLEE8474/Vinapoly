@@ -2,9 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 
 const shots = (name: string) => `../../docs/qa/${test.info().project.name}-${name}.png`;
 
+/** Close a drawn-card popup if one is open (it only closes by hand: GitHub #5). */
+const closeCard = (page: Page) =>
+  page.locator('.modal.card-pop').getByRole('button', { name: 'Đóng', exact: true }).click({ timeout: 200 }).catch(() => {});
+
 /** Click whatever primary game action is on screen; returns false when nothing was clickable. */
 async function step(page: Page): Promise<boolean> {
-  await page.locator('.modal.card-pop button').click({ timeout: 200 }).catch(() => {});
+  await closeCard(page);
+  const deck = page.locator('.deck-card.can-draw');
+  if (await deck.isVisible().catch(() => false)) {
+    await deck.click();
+    return true;
+  }
   for (const label of ['Tung xúc xắc', 'Thử tung đôi', 'Mua', 'Bỏ', 'Kết thúc lượt', 'Phá sản']) {
     const b = page.getByRole('button', { name: label, exact: true });
     if (await b.isVisible().catch(() => false)) {
@@ -31,12 +40,19 @@ test('hot-seat game against a bot', async ({ page }) => {
     else await page.waitForTimeout(150);
   }
   expect(acted).toBeGreaterThan(5);
-  await expect(page.locator('.log div').first()).toBeVisible();
+  await expect(page.locator('.turn-log div').first()).toBeVisible();
   // Open a tile card.
+  await closeCard(page);
   await page.locator('.tile').nth(39).click();
   await expect(page.locator('.tile-card')).toBeVisible();
   await page.screenshot({ path: shots('tile-card') });
-  await page.getByRole('button', { name: 'Đóng' }).click();
+  await page.locator('.tile-card').getByRole('button', { name: 'Đóng' }).click();
+  // Leaving asks first (GitHub #6).
+  await closeCard(page);
+  await page.getByRole('button', { name: 'Thoát', exact: true }).click();
+  await expect(page.locator('.modal.confirm')).toBeVisible();
+  await page.getByRole('button', { name: 'Ở lại' }).click();
+  await expect(page.locator('.board')).toBeVisible();
   await page.screenshot({ path: shots('local-game') });
   expect(errors).toEqual([]);
 });
