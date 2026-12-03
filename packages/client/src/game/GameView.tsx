@@ -18,6 +18,7 @@ import { money, playerColor, tileName } from './format';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog, WalletView } from './Notes';
+import { MyHud } from './MyHud';
 
 export interface LogLine {
   id: number;
@@ -469,11 +470,7 @@ export function GameView(props: GameViewProps) {
                   <span className="cash">{money(p.cash)}</span>
                 </div>
                 {!p.bankrupt && <WalletView notes={p.notes} />}
-                {p.id === me && !p.bankrupt && view.init.options.chooseNotes && (
-                  <label className="autopay" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" checked={!!p.autoPay} onChange={(e) => setAutoPay(e.target.checked)} /> Tự động chi tiền
-                  </label>
-                )}
+
                 {!p.bankrupt && (
                   <div className="pc-tiles">
                     {tiles.map((t) => (
@@ -520,6 +517,7 @@ export function GameView(props: GameViewProps) {
             </div>
           ))}
         </div>
+        {me && <MyHud view={view} me={me} name={name} worth={worth(me)} onTile={setSelected} onAutoPay={setAutoPay} />}
       </aside>
 
       <button className="btn exit-btn" onClick={() => setConfirmExit(true)}>

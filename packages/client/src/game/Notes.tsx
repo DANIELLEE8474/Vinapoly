@@ -4,7 +4,7 @@ import { DENOMINATIONS, autoNotes, emptyWallet, toWallet, walletTotal, type Deno
 import { money } from './format';
 
 /** One colour per note value (our own palette, not copied from real notes). */
-const NOTE_COLORS: Record<Denomination, string> = {
+export const NOTE_COLORS: Record<Denomination, string> = {
   200: '#b4583f',
   100: '#4f8a3c',
   50: '#a8457f',

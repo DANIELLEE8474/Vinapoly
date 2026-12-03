@@ -319,8 +319,7 @@ mặc định tắt.
   trả); nút "Chọn giúp" điền sẵn lựa chọn của tự động chi. Màu tờ tiền là bảng màu riêng của game.
 
 *Việc còn lại:*
-- [ ] **Hiển thị Nợ ở HUD:** hiện chỉ có dòng nhắc ở giữa bàn khi đang ở bước `debt` ("X nợ 50K..."), thẻ người chơi
-  chưa hiện khoản nợ. Làm sau theo yêu cầu PO.
+- [x] **Hiển thị Nợ ở HUD:** làm ở D36 (khung đỏ "Đang nợ ..." trong HUD của mình).
 - [ ] Giao dịch giữa người chơi chưa cho chọn tờ.
 - [ ] PO chơi thử: số tờ trong ví có thể nhiều dần (tiền thối, đổi lẻ); nếu rối mắt thì cân nhắc gom tờ nhỏ.
 (`engine data/money.ts Wallet / autoNotes / exactNotes`, `resolve.ts gain / spend / charge / walletOf`,
@@ -372,3 +371,20 @@ Shark Hưng / Bình / Phú / Linh; PO đổi sang đánh số.)
   `BAD_NAME`.
 - **Chơi với máy:** chỉ có 1 người nên là "Shark 1" (hoặc số kế tiếp nếu đã có bot tên "Shark 1").
 (`server hub.ts`, `client screens/Home.tsx`, `e2e tests/play.spec.ts`, test server "empty names")
+
+## HUD người chơi (03/12/2026)
+
+**D36. HUD riêng của mình ở góc dưới.** ⏳ *Chờ PO xem.* Theo PO: làm HUD riêng hiển thị thông tin của người chơi ở
+góc dưới, đầy đủ thông tin, thẻ bài, tờ tiền đàng hoàng.
+- **Vị trí:** neo ở cuối cột bên phải, tức **góc dưới bên phải** màn hình (tự chốt: góc trái sẽ che các ô hàng dưới
+  của bàn cờ; nút "Thoát" vẫn ở góc dưới bên trái). Cột phải rộng 300 → 340px. Màn hình hẹp (≤ 900px): HUD dính
+  ở đáy trang. Bấm vào đầu HUD để thu gọn / mở rộng.
+- **Nội dung:** màu quân, tên, nhãn "lượt của bạn" / "trong tù", tổng tiền mặt; khung đỏ **Đang nợ** (tổng, từng chủ
+  nợ, còn thiếu bao nhiêu); **tiền mặt** vẽ thành từng xấp theo mệnh giá (tối đa 4 tờ xếp chồng + "×số tờ") kèm
+  tổng tài sản; **đất** vẽ thành thẻ (dải màu nhóm, tên, nhà / khách sạn hoặc "Thế chấp"; bấm mở thẻ ô đất);
+  **thẻ đang giữ** (Ra tù miễn phí, màu theo bộ Cơ hội / Khí vận, rê chuột xem nội dung); công tắc **Tự động chi
+  tiền** (chuyển từ thẻ người chơi sang đây).
+- Chơi với máy: HUD theo người đang điều khiển. Người xem (không có ghế) không có HUD. Thẻ người chơi ở cột phải giữ
+  nguyên để xem người khác.
+(`client game/MyHud.tsx`, `GameView.tsx`, `Notes.tsx NOTE_COLORS`, `styles.css`)
+
