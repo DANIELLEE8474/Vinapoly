@@ -194,26 +194,30 @@ cho hợp lý với số vốn đó. (Bản đầu của D28 giữ vốn 1.500K 
 - **Cách chia lại:** vốn cổ điển 1.500 → 380 là chia ~4. Giá đất chia ~3,5–4 rồi làm tròn 10K, giữ thứ tự tăng
   dần giữa các nhóm. Tiền thuê ô trống ai cũng 10K (tờ nhỏ nhất, không thấp hơn được); chênh lệch giữa các nhóm
   nằm ở thuê có nhà. Giá nhà chọn theo đo đạc (dưới).
+- **Tăng tiền thuê (PO, 03/12/2026: "điều chỉnh giá thuê lên cho nó hợp lý"):** bảng đầu tiên chia tiền thuê
+  cổ điển cho 4, mọi ô trống đều thuê 10K nên đất đắt chưa có nhà chẳng khác đất rẻ. Bảng hiện tại: thuê có nhà
+  = thuê cổ điển chia 3 (làm tròn lên 10K, mỗi bậc cao hơn bậc trước ít nhất 10K); thuê ô trống tăng dần theo
+  nhóm 10 → 40K (≈ 3/4 thuê cổ điển, làm tròn lên). Bến xe 10/20/40/70 (cổ điển chia 3), công ty 2× / 4×.
 - **Bảng mới** (`data/board.ts`; RULES.md có đủ bảng):
 
   | Nhóm | Giá đất | Thuê (trống · 1 · 2 · 3 · 4 nhà · KS) | Giá nhà |
   | --- | --- | --- | --- |
-  | Nâu | 20 / 20 | 10·20·30·40·50·60 / 10·20·30·50·80·110 | 10 |
-  | Xanh nhạt | 30 / 30 / 40 | 10·20·30·70·100·140 … 10·20·30·80·110·150 | 10 |
-  | Hồng | 40 / 40 / 50 | 10·20·40·110·160·190 … 10·20·50·130·180·230 | 20 |
-  | Cam | 50 / 50 / 60 | 10·20·50·140·190·240 … 10·20·60·150·200·250 | 20 |
-  | Đỏ | 60 / 60 / 70 | 10·20·60·180·220·260 … 10·30·80·190·230·280 | 30 |
-  | Vàng | 70 / 70 / 80 | 10·30·80·200·240·290 … 10·30·90·210·260·300 | 30 |
-  | Xanh lá | 80 / 80 / 90 | 10·30·100·230·280·320 … 10·40·110·250·300·350 | 40 |
-  | Xanh đậm | 90 / 100 | 10·40·130·280·330·380 / 10·50·150·350·430·500 | 40 |
+  | Nâu | 20 / 20 | 10·20·30·40·60·90 / 10·20·30·60·110·150 | 10 |
+  | Xanh nhạt | 30 / 30 / 40 | 10·20·30·90·140·190 … 10·20·40·100·150·200 | 10 |
+  | Hồng | 40 / 40 / 50 | 10·20·50·150·210·250 … 10·20·60·170·240·300 | 20 |
+  | Cam | 50 / 50 / 60 | 20·30·70·190·250·320 … 20·30·80·200·270·340 | 20 |
+  | Đỏ | 60 / 60 / 70 | 20·30·90·240·300·350 … 20·40·100·250·310·370 | 30 |
+  | Vàng | 70 / 70 / 80 | 20·40·110·270·330·390 … 20·40·120·290·350·400 | 30 |
+  | Xanh lá | 80 / 80 / 90 | 20·50·130·300·370·430 … 30·50·150·340·400·470 | 40 |
+  | Xanh đậm | 90 / 100 | 30·60·170·370·440·500 / 40·70·200·470·570·670 | 40 |
 
-  - Bến xe: giá 50, thuê 10 / 20 / 30 / 50 theo số bến. Công ty: giá 40, thuê 1 × xúc xắc (1 công ty) hoặc
-    3 × xúc xắc (cả 2), làm tròn lên 10K.
+  - Bến xe: giá 50, thuê 10 / 20 / 40 / 70 theo số bến. Công ty: giá 40, thuê 2 × xúc xắc (1 công ty) hoặc
+    4 × xúc xắc (cả 2), làm tròn lên 10K.
   - Lương qua Bắt đầu **50** (luật nhà `doubleOnGo`: 100). Phạt ra tù **10**. Thuế thu nhập **50**, thuế xa xỉ **20**.
   - Thế chấp 50% giá, lãi 10%, bán nhà 50%, ngân hàng chào mua 50%: đều làm tròn lên 10K. Hệ quả: nhà giá 10K
     bán lại vẫn được 10K; lãi chuộc tối thiểu 10K.
   - Thẻ (chia ~4, tối thiểu 10K): nhận 50 / 40 / 30 / 10, trả 30 / 10, mỗi người 10, sửa nhà 10/nhà và 30/khách
-    sạn, công ty gần nhất trả 3 × xúc xắc. Bộ mở rộng: nhận/mất 30, lì xì 10, trả 10. Chi tiết trong RULES.md.
+    sạn, công ty gần nhất trả 4 × xúc xắc. Bộ mở rộng: nhận/mất 30, lì xì 10, trả 10. Chi tiết trong RULES.md.
 - **Quy tắc làm tròn duy nhất:** khoản nào tính theo tỉ lệ thì **làm tròn lên 10K** (`roundMoney`): thuê x1,5 /
   x2 / x3, thuê công ty, thế chấp, lãi, bán nhà, ngân hàng chào mua.
 - **Đấu giá và giao dịch:** giá trả và tiền trong giao dịch phải là bội của 10K (`BAD_BID`, `BAD_TRADE`); nút trả
@@ -226,19 +230,43 @@ cho hợp lý với số vốn đó. (Bản đầu của D28 giữ vốn 1.500K 
   | Giá nhà | x1 | x1,5 | x2 (mặc định) | x3 |
   | --- | --- | --- | --- | --- |
   | 20 / 30 / 40 / 50 (thử trước) | – | – | 40 | – |
-  | **10 / 20 / 30 / 40 (chọn)** | 50 | 39 | 36 | 28 |
+  | 10 / 20 / 30 / 40, thuê chia 4 (bản đầu) | 50 | 39 | 36 | 28 |
+  | **10 / 20 / 30 / 40, thuê tăng (hiện tại)** | 40 | 30 | 28 | 22 |
 
-  Người phá sản đầu tiên (bảng chọn): x1 34 · x1,5 28 · x2 26 · x3 20 vòng. Bản cổ điển 1.500K ở x2 là ~31–34
-  vòng, nên giá nhà rẻ hơn được chọn để ván không dài ra. Giữ mặc định x2 của D24; ai muốn ván nhanh thì chọn x3.
+  Người phá sản đầu tiên (bảng hiện tại): x1 27 · x1,5 21 · x2 18 · x3 15 vòng. Bản cổ điển 1.500K ở x2 là
+  ~31–34 vòng; bảng hiện tại nhanh hơn một chút. Giữ mặc định x2 của D24; ván dài hơn thì chọn x1,5.
 
 *Nhật ký phát triển / việc còn lại để làm tiếp hoặc review:*
-- [ ] PO chơi thử 380K: thuê ô trống mọi ô đều 10K (không thể thấp hơn tờ 10K); nếu đất đắt "không đáng mua"
-  khi chưa có nhà thì có thể tăng thuê ô trống nhóm xanh lá / xanh đậm lên 20K.
-- [ ] Công ty thuê thấp (1 × xúc xắc ≈ 10K); nếu thấy công ty vô dụng thì nâng lên 2× / 5×.
+- [x] Thuê ô trống đều 10K và công ty thuê thấp: đã tăng (xem "Tăng tiền thuê" ở trên).
+- [ ] PO chơi thử bảng thuê mới; nếu ván kết thúc quá nhanh thì đổi mặc định sang x1,5.
 - [ ] Giao diện chưa hiện tiền dưới dạng từng tờ (ví tiền, trả tiền bằng tờ, thối tiền). Hiện chỉ có phần chọn vốn
   ở màn hình tạo ván ghi rõ xấp tiền. Hàm `notesFor()` đã có sẵn để làm phần này.
 - [ ] Phòng online lưu trước bản này: `startCash` cũ (1.500 / 2.000 / 2.500) không còn hợp lệ ở server, phát lại
-  với bảng giá mới sẽ cho số tiền khác. Nên xoá `data/rooms/` cũ khi cập nhật.
+  với bảng giá mới sẽ cho số tiền khác. Nên xoá `data/rooms/` cũ khi cập nhật. Từ D29 phòng không còn
+  người chơi thật sẽ tự đóng và chuyển sang `data/logs/`.
 (`engine/src/data/money.ts`, `data/board.ts`, `data/cards.ts`, `resolve.ts`, `actions.ts bid / validSide`,
 `engine.ts getLegalActions / createGame`, `bot.ts`, `botTrade.ts`, `server protocol.ts`,
 `client OptionsEditor / TileCard / TradeDialog / GameView`)
+
+## Phòng và ván đã lưu (03/12/2026)
+
+**D29. Phòng không còn người chơi thật thì đóng, chỉ giữ log; chơi tiếp bằng phòng mới.** ⏳ *Chờ PO xem.*
+Theo yêu cầu PO: "nếu không còn người chơi thật thì xoá room, chỉ lưu log, muốn chơi lại thì tạo room mới load
+log là được".
+- **Khi nào đóng:** ván đã bắt đầu mà không còn người thật nào kết nối. Người thật cuối cùng bấm "Thoát" → đóng
+  ngay. Rớt mạng / tắt tab → chờ 120 giây (bằng thời gian giữ ghế D16) rồi mới đóng, để tải lại trang không mất
+  ván. Server khởi động lại: các phòng đang lưu cũng có 120 giây để người chơi vào lại, sau đó đóng. Ván ở sảnh
+  (chưa bắt đầu) vẫn bị xoá như cũ khi không còn ai, không có log.
+- **Log** (`data/logs/<mã phòng>-<thời điểm>.json`, `server/src/store.ts LogStore`): cài đặt phòng, tên các ghế
+  (kèm bot nếu là bot), `init` (có seed) và danh sách action. Không lưu token. File phòng ở `data/rooms/` bị xoá.
+  Ván đã kết thúc cũng được lưu log nhưng không cho chơi tiếp.
+- **Chơi tiếp:** màn hình chính (tab Chơi online) có mục "Chơi tiếp ván đã lưu" (10 ván mới nhất chưa kết thúc,
+  lấy từ `GET /api/logs`, chỉ có tên, vòng, ngày; không lộ seed). Bấm "Chơi tiếp" → tạo phòng mới (mã mới) với
+  đúng số ghế và luật cũ; chỉ đổi được giây mỗi lượt. Bạn bè vào bằng mã phòng mới như thường.
+- **Xếp ghế khi bấm "Chơi tiếp":** ai có đúng tên cũ (không phân biệt hoa thường) ngồi lại ghế đó; người thật còn
+  lại ngồi các ghế trống (ưu tiên ghế trước đây là người thật); ghế không ai ngồi thì bot chơi thay (giữ tên cũ
+  nếu không trùng). Chủ phòng có thể bắt đầu một mình. Ván dựng lại bằng `replay()` và đi tiếp từ chỗ dừng.
+- Tự chốt: log nằm trên server (không tải file lên/xuống) cho đơn giản; ai vào được server đều thấy danh sách.
+  Chưa có nút xoá log: xoá file trong `data/logs/` nếu cần.
+(`server/src/hub.ts closeRoom / armEmpty / startFromLog / listLogs`, `store.ts LogStore`, `main.ts /api/logs`,
+`client Home / Online`, `docs/PROTOCOL.md`)

@@ -58,3 +58,56 @@ export class RoomStore {
     return out;
   }
 }
+
+/** A finished-with room kept as a game log (D29): enough to rebuild the game with replay() in a new room. */
+export interface GameLog {
+  id: string;
+  code: string;
+  savedAt: number;
+  settings: RoomSettings;
+  /** Seat order: players[i] played seat p(i+1). */
+  players: Array<{ name: string; bot?: BotLevel }>;
+  init: GameInit;
+  actions: Action[];
+}
+
+export const LOG_ID_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}-\d{13}$/;
+
+/** Game logs of rooms that were closed because no real player was left (D29). One JSON file per log. */
+export class LogStore {
+  constructor(readonly dir: string) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  private file(id: string): string {
+    if (!LOG_ID_RE.test(id)) throw new Error(`bad log id ${JSON.stringify(id)}`);
+    return path.join(this.dir, `${id}.json`);
+  }
+
+  save(log: Omit<GameLog, 'id'>): string {
+    const id = `${log.code}-${String(log.savedAt).padStart(13, '0')}`;
+    const file = this.file(id);
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify({ id, ...log }));
+    fs.renameSync(`${file}.tmp`, file);
+    return id;
+  }
+
+  load(id: string): GameLog | null {
+    if (!LOG_ID_RE.test(id)) return null;
+    try {
+      const l = JSON.parse(fs.readFileSync(this.file(id), 'utf8')) as GameLog;
+      return Array.isArray(l.players) && Array.isArray(l.actions) && l.init ? { ...l, id } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Ids, newest first. */
+  ids(): string[] {
+    return fs
+      .readdirSync(this.dir)
+      .filter((n) => n.endsWith('.json') && LOG_ID_RE.test(n.slice(0, -5)))
+      .map((n) => n.slice(0, -5))
+      .sort((a, b) => Number(b.slice(6)) - Number(a.slice(6)));
+  }
+}

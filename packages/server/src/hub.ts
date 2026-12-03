@@ -9,6 +9,7 @@ import {
   getLegalActions,
   getPlayerView,
   freeName,
+  nameKey,
   nameTaken,
   replay,
   waitingFor,
@@ -26,11 +27,13 @@ import {
   mergeSettings,
   type BotLevel,
   type ClientMsg,
+  type LogInfo,
+  type ResumeInfo,
   type RoomSettings,
   type SeatInfo,
   type ServerMsg,
 } from './protocol';
-import type { PersistedRoom, RoomStore } from './store';
+import type { GameLog, LogStore, PersistedRoom, RoomStore } from './store';
 
 export interface Conn {
   readonly id: number;
@@ -68,10 +71,16 @@ interface Room {
   /** Fires when the next disconnected player's grace runs out, so a stand-in bot takes their seat (D16). */
   graceTimer: ReturnType<typeof setTimeout> | null;
   emptySince: number | null;
+  /** Fires when a started game has had no real player connected for the grace period: log it and close (D29). */
+  emptyTimer: ReturnType<typeof setTimeout> | null;
+  /** Lobby of a room that continues a saved game log (D29). */
+  resume: { log: GameLog; info: ResumeInfo } | null;
 }
 
 export interface HubOptions {
   store?: RoomStore | null;
+  /** Where closed games are kept as logs (D29). */
+  logs?: LogStore | null;
   botDelayMs?: number;
   /** Time a disconnected player has to come back before a stand-in bot plays their seat (D16). */
   disconnectGraceMs?: number;
@@ -119,11 +128,13 @@ export function timeoutAction(s: GameState, id: PlayerId): Action | null {
 export class Hub {
   readonly rooms = new Map<string, Room>();
   private sessions = new Map<Conn, Session>();
-  private readonly o: Required<Omit<HubOptions, 'store'>> & { store: RoomStore | null };
+  private readonly o: Required<Omit<HubOptions, 'store' | 'logs'>> & { store: RoomStore | null; logs: LogStore | null };
+  private logInfos = new Map<string, LogInfo>();
 
   constructor(opts: HubOptions = {}) {
     this.o = {
       store: opts.store ?? null,
+      logs: opts.logs ?? null,
       botDelayMs: opts.botDelayMs ?? 800,
       disconnectGraceMs: opts.disconnectGraceMs ?? 120_000,
       idleMs: opts.idleMs ?? 30 * 60_000,
@@ -149,8 +160,64 @@ export class Hub {
     for (const r of this.rooms.values()) {
       this.schedule(r);
       this.armGrace(r);
+      this.armEmpty(r); // nobody is connected after a restart: they have the grace period to come back
     }
     return n;
+  }
+
+  // ------------------------------------------------------------ game logs (D29)
+
+  /** Saved game logs, newest first. Seeds and tokens stay on the server. */
+  listLogs(): LogInfo[] {
+    if (!this.o.logs) return [];
+    const out: LogInfo[] = [];
+    for (const id of this.o.logs.ids()) {
+      let info = this.logInfos.get(id);
+      if (!info) {
+        const l = this.o.logs.load(id);
+        if (!l) continue;
+        try {
+          const s = replay(l.init, l.actions);
+          info = { id, code: l.code, savedAt: l.savedAt, players: l.players, round: s.turn.round, finished: !!s.winner };
+        } catch {
+          continue; // a log the current rules cannot replay
+        }
+        this.logInfos.set(id, info);
+      }
+      out.push(info);
+    }
+    return out;
+  }
+
+  private humanConnected(r: Room): boolean {
+    return r.members.some((m) => !m.bot && m.conn);
+  }
+
+  /** No real player connected to a started game: close it after the grace period unless someone comes back. */
+  private armEmpty(r: Room): void {
+    if (r.emptyTimer) clearTimeout(r.emptyTimer);
+    r.emptyTimer = null;
+    if (!r.state || this.humanConnected(r)) return;
+    r.emptyTimer = setTimeout(() => {
+      r.emptyTimer = null;
+      if (this.rooms.get(r.code) === r && !this.humanConnected(r)) this.closeRoom(r);
+    }, this.o.disconnectGraceMs);
+  }
+
+  /** Keep the game as a log (if it started) and delete the room (D29). */
+  private closeRoom(r: Room): void {
+    if (r.state && this.o.logs) {
+      const id = this.o.logs.save({
+        code: r.code,
+        savedAt: this.o.now(),
+        settings: r.settings,
+        players: r.members.map((m) => ({ name: m.name, ...(m.bot ? { bot: m.bot } : {}) })),
+        init: r.state.init,
+        actions: r.state.log.map((l) => l.action),
+      });
+      this.o.log(`[room ${r.code}] no players left: saved log ${id}`);
+    }
+    this.deleteRoom(r);
   }
 
   private fromPersisted(p: PersistedRoom): Room {
@@ -174,6 +241,8 @@ export class Hub {
       timer: null,
       graceTimer: null,
       emptySince: this.o.now(),
+      emptyTimer: null,
+      resume: null,
     };
   }
 
@@ -196,13 +265,14 @@ export class Hub {
       const live = r.members.some((m) => !m.bot && m.conn);
       if (live) r.emptySince = null;
       else if (r.emptySince === null) r.emptySince = now;
-      else if (now - r.emptySince >= this.o.idleMs) this.deleteRoom(r);
+      else if (now - r.emptySince >= this.o.idleMs) this.closeRoom(r);
     }
   }
 
   private deleteRoom(r: Room): void {
     if (r.timer) clearTimeout(r.timer);
     if (r.graceTimer) clearTimeout(r.graceTimer);
+    if (r.emptyTimer) clearTimeout(r.emptyTimer);
     this.rooms.delete(r.code);
     this.o.store?.delete(r.code);
     this.o.log(`[room ${r.code}] deleted`);
@@ -212,6 +282,7 @@ export class Hub {
     for (const r of this.rooms.values()) {
       if (r.timer) clearTimeout(r.timer);
       if (r.graceTimer) clearTimeout(r.graceTimer);
+      if (r.emptyTimer) clearTimeout(r.emptyTimer);
     }
   }
 
@@ -238,6 +309,7 @@ export class Hub {
     this.broadcastRoom(r);
     this.schedule(r);
     this.armGrace(r);
+    this.armEmpty(r);
   }
 
   handle(conn: Conn, raw: unknown): void {
@@ -250,7 +322,7 @@ export class Hub {
       case 'hello':
         return this.hello(conn, ses, msg);
       case 'createRoom':
-        return this.createRoom(conn, ses, msg.settings);
+        return this.createRoom(conn, ses, msg.settings, msg.fromLog);
       case 'joinRoom':
         return this.joinRoom(conn, ses, msg.code);
       case 'leaveRoom':
@@ -263,6 +335,10 @@ export class Hub {
       case 'updateSettings':
         return this.lobbyOp(conn, ses, (r, m) => {
           if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can change settings.');
+          // A continued game keeps its seats and rules; only the turn timer can change (D29).
+          const p = msg.settings as Partial<RoomSettings> | undefined;
+          if (r.resume && p && (p.options !== undefined || (p.maxPlayers !== undefined && p.maxPlayers !== r.settings.maxPlayers)))
+            return this.err(conn, 'RESUMED', 'A continued game keeps its seats and rules.');
           const merged = mergeSettings(r.settings, msg.settings);
           if (typeof merged === 'string') return this.err(conn, 'BAD_SETTINGS', merged);
           if (merged.maxPlayers < r.members.length) return this.err(conn, 'BAD_SETTINGS', 'More players than seats.');
@@ -358,6 +434,8 @@ export class Hub {
     m.disconnectedAt = null;
     ses.room = r.code;
     r.emptySince = null;
+    if (r.emptyTimer) clearTimeout(r.emptyTimer);
+    r.emptyTimer = null;
     if (r.state) {
       this.schedule(r);
       this.armGrace(r);
@@ -366,15 +444,38 @@ export class Hub {
     if (r.state) this.sendState(r, m);
   }
 
-  private createRoom(conn: Conn, ses: Session, patch: unknown): void {
+  private createRoom(conn: Conn, ses: Session, patch: unknown, fromLog?: unknown): void {
     if (this.rooms.size >= this.o.maxRooms) return this.err(conn, 'TOO_MANY_ROOMS', 'The server is full.');
-    const settings = mergeSettings(DEFAULT_SETTINGS, patch);
+    let settings = mergeSettings(DEFAULT_SETTINGS, patch);
     if (typeof settings === 'string') return this.err(conn, 'BAD_SETTINGS', settings);
+    let resume: Room['resume'] = null;
+    if (fromLog !== undefined) {
+      // Continue a saved game (D29): same seats, rules and history; the turn timer is the log's.
+      const log = typeof fromLog === 'string' ? this.o.logs?.load(fromLog) : null;
+      const info = log ? this.listLogs().find((x) => x.id === log.id) : undefined;
+      if (!log || !info) return this.err(conn, 'NO_LOG', 'No saved game with that id.');
+      if (info.finished) return this.err(conn, 'LOG_FINISHED', 'That game is already over.');
+      settings = { ...log.settings, maxPlayers: log.players.length, options: { ...log.settings.options } };
+      resume = { log, info: { logId: log.id, players: log.players, round: info.round } };
+    }
     if (ses.room) this.leaveRoom(conn, ses);
     let code: string;
     do code = Array.from(randomBytes(5), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
     while (this.rooms.has(code));
-    const r: Room = { code, settings, members: [], host: 0, state: null, decision: null, deadline: null, timer: null, graceTimer: null, emptySince: null };
+    const r: Room = {
+      code,
+      settings,
+      members: [],
+      host: 0,
+      state: null,
+      decision: null,
+      deadline: null,
+      timer: null,
+      graceTimer: null,
+      emptySince: null,
+      emptyTimer: null,
+      resume,
+    };
     this.rooms.set(code, r);
     const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
     r.members.push(m);
@@ -409,6 +510,8 @@ export class Hub {
     else {
       // A started game keeps the seat: the player can come back with the same token.
       m.disconnectedAt = this.o.now();
+      // The last real player left on purpose: keep the game as a log and close the room (D29).
+      if (!this.humanConnected(r)) return this.closeRoom(r);
       this.broadcastRoom(r);
       this.schedule(r);
       this.armGrace(r);
@@ -435,8 +538,9 @@ export class Hub {
 
   private start(conn: Conn, r: Room, m: Member): void {
     if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can start.');
-    if (r.members.length < 2) return this.err(conn, 'NOT_ENOUGH', 'At least 2 players are needed.');
+    if (!r.resume && r.members.length < 2) return this.err(conn, 'NOT_ENOUGH', 'At least 2 players are needed.');
     if (r.members.some((x, i) => !x.bot && !x.ready && i !== r.host)) return this.err(conn, 'NOT_READY', 'Everyone must be ready.');
+    if (r.resume) return this.startFromLog(conn, r);
     try {
       r.state = createGame({
         seed: randomBytes(12).toString('base64url'),
@@ -451,6 +555,55 @@ export class Hub {
       x.ready = true;
     });
     this.o.log(`[room ${r.code}] started with ${r.members.length} players`);
+    this.persist(r);
+    this.schedule(r);
+    this.broadcastRoom(r);
+    this.broadcastState(r);
+  }
+
+  /**
+   * Continue a saved game (D29). Seats go to members by name first (ignoring case), then the remaining real
+   * players fill the remaining seats in order; seats nobody takes are played by bots.
+   */
+  private startFromLog(conn: Conn, r: Room): void {
+    const { log } = r.resume!;
+    let state: GameState;
+    try {
+      state = replay(log.init, log.actions);
+    } catch (e) {
+      return this.err(conn, 'BAD_LOG', String((e as Error).message));
+    }
+    const seats: Array<Member | null> = log.players.map(() => null);
+    const left = [...r.members];
+    log.players.forEach((p, i) => {
+      const k = left.findIndex((x) => !x.bot && nameKey(x.name) === nameKey(p.name));
+      if (k >= 0) seats[i] = left.splice(k, 1)[0];
+    });
+    // Real players first (on seats that were human before, then any), then bots the host added.
+    const order = [...left.filter((x) => !x.bot), ...left.filter((x) => x.bot)];
+    for (const x of order) {
+      const free = seats.findIndex((s, i) => !s && !log.players[i].bot);
+      const any = free >= 0 ? free : seats.findIndex((s) => !s);
+      if (any >= 0) seats[any] = x;
+    }
+    const host = r.members[r.host];
+    const taken = seats.filter((s): s is Member => !!s).map((s) => s.name);
+    const members = seats.map((x, i): Member => {
+      if (x) return x;
+      const p = log.players[i];
+      const botName = nameTaken(p.name, taken) ? freeName('Bot', taken) : p.name;
+      taken.push(botName);
+      return { name: botName, tokenHash: null, bot: p.bot ?? 'normal', conn: null, ready: true, seat: null, disconnectedAt: null };
+    });
+    members.forEach((x, i) => {
+      x.seat = `p${i + 1}`;
+      x.ready = true;
+    });
+    r.members = members;
+    r.host = members.indexOf(host);
+    r.state = state;
+    r.resume = null;
+    this.o.log(`[room ${r.code}] continued log ${log.id} at round ${state.turn.round}`);
     this.persist(r);
     this.schedule(r);
     this.broadcastRoom(r);
@@ -599,6 +752,7 @@ export class Hub {
       players: this.seatInfo(r),
       you: r.members.indexOf(m),
       started: !!r.state,
+      ...(r.resume ? { resume: r.resume.info } : {}),
     });
   }
 

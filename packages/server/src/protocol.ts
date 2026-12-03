@@ -29,7 +29,7 @@ export interface SeatInfo {
 
 export type ClientMsg =
   | { type: 'hello'; name: string; token?: string }
-  | { type: 'createRoom'; settings?: Partial<RoomSettings> }
+  | { type: 'createRoom'; settings?: Partial<RoomSettings>; /** Continue a saved game log (D29). */ fromLog?: string }
   | { type: 'joinRoom'; code: string }
   | { type: 'leaveRoom' }
   | { type: 'setReady'; ready: boolean }
@@ -51,12 +51,30 @@ export type ServerMsg =
       /** Index of the receiver in `players`, or null. */
       you: number | null;
       started: boolean;
+      /** The room continues a saved game log (D29): its seats, by name, and how far it got. */
+      resume?: ResumeInfo;
     }
   | { type: 'state'; view: PlayerView; legal: Action[]; seq: number; deadline: number | null; waitingFor: string | null }
   | { type: 'events'; events: GameEvent[]; seq: number }
   | { type: 'chat'; from: string; text: string; at: number }
   | { type: 'left' }
   | { type: 'error'; code: string; message: string };
+
+/** A saved game log as listed by GET /api/logs (D29). */
+export interface LogInfo {
+  id: string;
+  code: string;
+  savedAt: number;
+  players: Array<{ name: string; bot?: BotLevel }>;
+  round: number;
+  finished: boolean;
+}
+
+export interface ResumeInfo {
+  logId: string;
+  players: Array<{ name: string; bot?: BotLevel }>;
+  round: number;
+}
 
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;

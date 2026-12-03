@@ -18,9 +18,25 @@ export interface SeatInfo {
   host?: true;
 }
 
+/** A saved game (D29): GET /api/logs lists these; a room can continue one. */
+export interface LogInfo {
+  id: string;
+  code: string;
+  savedAt: number;
+  players: Array<{ name: string; bot?: 'easy' | 'normal' }>;
+  round: number;
+  finished: boolean;
+}
+
+export interface ResumeInfo {
+  logId: string;
+  players: Array<{ name: string; bot?: 'easy' | 'normal' }>;
+  round: number;
+}
+
 export type ServerMsg =
   | { type: 'welcome'; token: string; name: string }
-  | { type: 'room'; code: string; settings: RoomSettings; players: SeatInfo[]; you: number | null; started: boolean }
+  | { type: 'room'; code: string; settings: RoomSettings; players: SeatInfo[]; you: number | null; started: boolean; resume?: ResumeInfo }
   | { type: 'state'; view: PlayerView; legal: Action[]; seq: number; deadline: number | null; waitingFor: string | null }
   | { type: 'events'; events: GameEvent[]; seq: number }
   | { type: 'chat'; from: string; text: string; at: number }

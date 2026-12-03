@@ -74,6 +74,9 @@ code { background: var(--gold-soft); padding: 1px 5px; border-radius: 4px; word-
 .tabs button.on { background: var(--paper); font-weight: 700; }
 .field { display: flex; flex-direction: column; gap: 4px; max-width: 320px; }
 .join-row { display: flex; gap: 8px; margin-top: 14px; }
+.saved-games { list-style: none; padding: 0; display: grid; gap: 6px; }
+.saved-games li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.resume-note { padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }
 .join-row input { width: 9em; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; }
 .local-players { list-style: none; padding: 0; display: grid; gap: 6px; }
 .local-players li { display: flex; align-items: center; gap: 8px; }

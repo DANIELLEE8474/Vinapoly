@@ -6,7 +6,7 @@ import WebSocket from 'ws';
 import { Hub, type Conn } from '../src/hub';
 import { startServer } from '../src/main';
 import type { ServerMsg } from '../src/protocol';
-import { RoomStore } from '../src/store';
+import { LogStore, RoomStore } from '../src/store';
 
 class FakeConn implements Conn {
   static next = 1;
@@ -170,6 +170,92 @@ describe('hub', () => {
     const back = join(hub2, 'An', token);
     expect(back.last('state')!.view.log).toEqual(before.log);
     hub2.shutdown();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('game logs (D29)', () => {
+  const setup = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vinapoly-'));
+    const store = new RoomStore(path.join(dir, 'rooms'));
+    const logs = new LogStore(path.join(dir, 'logs'));
+    return { dir, store, logs };
+  };
+
+  it('the last real player leaving closes the room and keeps the game as a log; a new room continues it', () => {
+    const { dir, store, logs } = setup();
+    const hub = new Hub({ log: quiet, store, logs });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0, options: { rentMult: 3 } } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'Bình');
+    hub.handle(b, { type: 'joinRoom', code });
+    hub.handle(b, { type: 'setReady', ready: true });
+    hub.handle(a, { type: 'addBot' });
+    hub.handle(a, { type: 'startGame' });
+    const cur = a.last('state')!.view.turn.current;
+    const curConn = cur === 'p1' ? a : cur === 'p2' ? b : null;
+    if (curConn) hub.handle(curConn, { type: 'action', action: { t: 'roll', player: cur } });
+    const before = a.last('state')!.view.log;
+
+    hub.handle(b, { type: 'leaveRoom' });
+    expect(hub.rooms.has(code)).toBe(true); // An is still here
+    hub.handle(a, { type: 'leaveRoom' });
+    expect(hub.rooms.has(code)).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'rooms', `${code}.json`))).toBe(false);
+    const listed = hub.listLogs();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ code, finished: false, players: [{ name: 'An' }, { name: 'Bình' }, { name: 'Bot 1', bot: 'normal' }] });
+    expect(JSON.stringify(listed)).not.toContain('seed');
+
+    // Bình comes back alone and continues: Bình gets the old seat, An's seat is played by a bot.
+    const b2 = join(hub, 'bình');
+    hub.handle(b2, { type: 'createRoom', fromLog: listed[0].id });
+    const lobby = b2.last('room')!;
+    expect(lobby.resume).toMatchObject({ logId: listed[0].id });
+    expect(lobby.settings).toMatchObject({ maxPlayers: 3, options: { rentMult: 3 } });
+    hub.handle(b2, { type: 'updateSettings', settings: { options: { rentMult: 1 } } });
+    expect(b2.last('error')!.code).toBe('RESUMED');
+    hub.handle(b2, { type: 'startGame' });
+    const room = b2.last('room')!;
+    expect(room.started).toBe(true);
+    expect(room.you).toBe(1);
+    expect(room.players.map((p) => [p.seat, p.name, !!p.bot])).toEqual([
+      ['p1', 'An', true],
+      ['p2', 'bình', false],
+      ['p3', 'Bot 1', true],
+    ]);
+    expect(b2.last('state')!.view.log).toEqual(before);
+    hub.shutdown();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('dropped connections: the room waits the grace period, then is logged and closed', async () => {
+    vi.useFakeTimers();
+    const { dir, store, logs } = setup();
+    const hub = new Hub({ log: quiet, store, logs, botDelayMs: 1 });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    hub.handle(a, { type: 'addBot' });
+    hub.handle(a, { type: 'startGame' });
+    hub.disconnect(a);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(hub.rooms.has(code)).toBe(true); // a page reload comes back in time
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(hub.rooms.has(code)).toBe(false);
+    expect(hub.listLogs().map((l) => l.code)).toEqual([code]);
+    hub.shutdown();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('refuses unknown logs', () => {
+    const { dir, logs } = setup();
+    const hub = new Hub({ log: quiet, logs });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', fromLog: '../../etc' });
+    expect(a.last('error')!.code).toBe('NO_LOG');
+    hub.shutdown();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

@@ -150,8 +150,8 @@ describe('moving, buying, rent', () => {
     };
     expect(gain(own(game(), 'p2', [1]), 1)).toBe(10);
     expect(gain(own(game(), 'p2', [1, 3]), 1)).toBe(20);
-    expect(gain(own(game(), 'p2', [1, 3], 3), 3)).toBe(50);
-    expect(gain(own(game(), 'p2', [1, 3], 5), 1)).toBe(60);
+    expect(gain(own(game(), 'p2', [1, 3], 3), 3)).toBe(60);
+    expect(gain(own(game(), 'p2', [1, 3], 5), 1)).toBe(90);
     const mortgaged = mod(own(game(), 'p2', [1, 3]), (d) => (d.props[3].mortgaged = true));
     expect(gain(mortgaged, 3)).toBe(0);
     expect(gain(mortgaged, 1)).toBe(10); // a mortgage in the group cancels the doubling
@@ -165,11 +165,11 @@ describe('moving, buying, rent', () => {
     expect(gain(2, [1], 1)).toBe(20);
     expect(gain(1.5, [3], 3)).toBe(20); // 10 x 1.5 = 15, rounded up to a 10K note (D28)
     expect(gain(1.5, [1, 3], 1, 1)).toBe(30); // 20 x 1.5
-    expect(gain(1.5, [11, 13, 14], 11, 4)).toBe(240); // 160 x 1.5
-    expect(gain(1.5, [12], 12)).toBe(10); // utility: 1 x 3 x 1.5 = 4.5, rounded up
-    expect(gain(3, [1, 3], 3, 3)).toBe(150); // 50 x 3
+    expect(gain(1.5, [11, 13, 14], 11, 4)).toBe(320); // 210 x 1.5 = 315, rounded up
+    expect(gain(1.5, [12], 12)).toBe(10); // utility: 2 x 3 x 1.5 = 9, rounded up
+    expect(gain(3, [1, 3], 3, 3)).toBe(180); // 60 x 3
     expect(gain(2, [5], 5)).toBe(20); // station 10 x 2
-    expect(gain(2, [12], 12)).toBe(10); // utility: 1 x 3 x 2 = 6, rounded up
+    expect(gain(2, [12], 12)).toBe(20); // utility: 2 x 3 x 2 = 12, rounded up
     expect(() => game({ options: { rentMult: 1.2 } })).toThrow(/rentMult/);
   });
 
@@ -179,13 +179,13 @@ describe('moving, buying, rent', () => {
     expect(cash(landOn(jailed(game({ options: { noRentInJail: true } })), 'p1', 6).s, 'p2')).toBe(1500);
   });
 
-  it('stations: 10/20/30/50; utilities 1x / 3x the dice, rounded up to 10K', () => {
+  it('stations: 10/20/40/70; utilities 2x / 4x the dice, rounded up to 10K', () => {
     const st = (n: number) => cash(landOn(own(game(), 'p2', [5, 15, 25, 35].slice(0, n)), 'p1', 5).s, 'p2') - 1500;
-    expect([1, 2, 3, 4].map(st)).toEqual([10, 20, 30, 50]);
+    expect([1, 2, 3, 4].map(st)).toEqual([10, 20, 40, 70]);
     const ut1 = own(game(), 'p2', [12]);
-    expect(cash(landOn(ut1, 'p1', 12).s, 'p2') - 1500).toBe(10); // landOn rolls 1+2: 1 x 3 = 3, rounded up
+    expect(cash(landOn(ut1, 'p1', 12).s, 'p2') - 1500).toBe(10); // landOn rolls 1+2: 2 x 3 = 6, rounded up
     const ut2 = own(game(), 'p2', [12, 28]);
-    expect(cash(landOn(ut2, 'p1', 12).s, 'p2') - 1500).toBe(10); // 3 x 3 = 9, rounded up
+    expect(cash(landOn(ut2, 'p1', 12).s, 'p2') - 1500).toBe(20); // 4 x 3 = 12, rounded up
   });
 
   it('taxes go to the bank, or to the Free Parking pot', () => {
@@ -404,12 +404,12 @@ describe('cards', () => {
     expect(free.phase).toEqual({ k: 'buy', tile: 5 });
   });
 
-  it('nearest utility: 3 x a fresh roll, rounded up', () => {
+  it('nearest utility: 4 x a fresh roll, rounded up', () => {
     const r = draw('chance', 'chance-7', 22, (d) => (d.props[28] = { owner: 'p2', houses: 0, mortgaged: false }));
     const util = r.ev.find((e) => e.e === 'rolled' && e.purpose === 'utility');
     expect(util).toBeDefined();
     if (util?.e !== 'rolled') return;
-    expect(cash(r.s, 'p2') - 1500).toBe(roundMoney(3 * (util.dice[0] + util.dice[1])));
+    expect(cash(r.s, 'p2') - 1500).toBe(roundMoney(4 * (util.dice[0] + util.dice[1])));
   });
 
   it('back 3 tiles can land on another card or tax', () => {
@@ -442,7 +442,7 @@ describe('cards', () => {
     expect(s.fever).toEqual({ tile: 39, player: 'p1' });
     s = act(s, { t: 'endTurn', player: 'p1' }).s;
     const r = landOn(s, 'p2', 39).s;
-    expect(cash(r, 'p1') - cash(s, 'p1')).toBe(20); // 10 x 2
+    expect(cash(r, 'p1') - cash(s, 'p1')).toBe(80); // 40 x 2
   });
 
   it('nearest station behind: no salary', () => {
@@ -459,18 +459,18 @@ describe('debt and bankruptcy', () => {
       d.props[37] = { owner: 'p1', houses: 0, mortgaged: false };
       d.props[1] = { owner: 'p1', houses: 0, mortgaged: false };
     });
-    // p2 owns 39 with a hotel only if it has the group; give 37 to p1 so rent stays 10 (no group).
+    // p2 owns 39 with a hotel only if it has the group; give 37 to p1 so rent stays 40 (no group).
     s = mod(s, (d) => (d.props[39].houses = 0));
     s = landOn(s, 'p1', 39).s;
-    expect(cash(s, 'p2')).toBe(1510);
+    expect(cash(s, 'p2')).toBe(1540);
     s = mod(s, (d) => (d.players[0].cash = 0));
     s = landOn(mod(s, (d) => (d.turn.current = 'p1')), 'p1', 39).s;
     expect(s.phase.k).toBe('debt');
-    expect(s.debts[0]).toMatchObject({ debtor: 'p1', amount: 10, creditor: 'p2' });
+    expect(s.debts[0]).toMatchObject({ debtor: 'p1', amount: 40, creditor: 'p2' });
     reject(s, { t: 'endTurn', player: 'p1' }, 'WRONG_PHASE');
     s = act(s, { t: 'mortgage', player: 'p1', tile: 37 }).s;
     expect(s.debts).toHaveLength(0);
-    expect(cash(s, 'p1')).toBe(0 + 50 - 10); // Nguyễn Huệ 90 / 2 = 45, rounded up to 50
+    expect(cash(s, 'p1')).toBe(0 + 50 - 40); // Nguyễn Huệ 90 / 2 = 45, rounded up to 50
     expect(s.phase.k).toBe('postRoll');
   });
 
@@ -525,7 +525,7 @@ describe('debt and bankruptcy', () => {
 });
 
 describe('selling land while in debt', () => {
-  // p1 has no cash, owns Đồng Khởi (100) and Đê La Thành (20), and owes p2 10 rent on Nguyễn Huệ.
+  // p1 has no cash, owns Đồng Khởi (100) and Đê La Thành (20), and owes p2 30 rent on Nguyễn Huệ.
   const inDebt = (setup?: (d: GameState) => void) => {
     const s0 = mod(game({ playerCount: 3 }), (d) => {
       d.players[0].cash = 0;
@@ -546,8 +546,8 @@ describe('selling land while in debt', () => {
     s = act(s, { t: 'bid', player: 'p2', amount: 80 }).s;
     s = act(s, { t: 'pass', player: 'p3' }).s;
     expect(s.props[39].owner).toBe('p2');
-    expect(cash(s, 'p1')).toBe(80 - 10);
-    expect(cash(s, 'p2')).toBe(1500 - 80 + 10);
+    expect(cash(s, 'p1')).toBe(80 - 30);
+    expect(cash(s, 'p2')).toBe(1500 - 80 + 30);
     expect(s.debts).toEqual([]);
     expect(s.phase.k).toBe('postRoll');
   });
@@ -561,7 +561,7 @@ describe('selling land while in debt', () => {
     expect(kept.phase.k).toBe('debt');
     const sold = act(s, { t: 'acceptBankOffer', player: 'p1' }).s;
     expect(sold.props[39]).toEqual({ owner: null, houses: 0, mortgaged: false });
-    expect(cash(sold, 'p1')).toBe(50 - 10);
+    expect(cash(sold, 'p1')).toBe(50 - 30);
     expect(sold.phase.k).toBe('postRoll');
   });
 
@@ -570,7 +570,7 @@ describe('selling land while in debt', () => {
     let s = act(inDebt(mortgaged), { t: 'sellLand', player: 'p1', tile: 39 }).s;
     const bought = act(act(s, { t: 'bid', player: 'p2', amount: 30 }).s, { t: 'pass', player: 'p3' }).s;
     expect(bought.props[39]).toMatchObject({ owner: 'p2', mortgaged: true, liftAtPar: true });
-    expect(cash(bought, 'p2')).toBe(1500 - 30 - 10 + 10); // 10% of 50, rounded up
+    expect(cash(bought, 'p2')).toBe(1500 - 30 - 10 + 30); // 10% of 50, rounded up
     s = act(act(s, { t: 'pass', player: 'p2' }).s, { t: 'pass', player: 'p3' }).s;
     expect(s.phase.k).toBe('debt');
     expect(s.props[39].owner).toBe('p1');

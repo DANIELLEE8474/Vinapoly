@@ -6,7 +6,7 @@ import { Online } from './screens/Online';
 
 type Screen =
   | { k: 'home' }
-  | { k: 'online'; name: string; join: string | null }
+  | { k: 'online'; name: string; join: string | null; fromLog?: string }
   | { k: 'local'; setup: LocalSetup; state?: GameState };
 
 export function App() {
@@ -15,7 +15,7 @@ export function App() {
   const home = () => setScreen({ k: 'home' });
 
   const choose = (c: HomeChoice) => {
-    if (c.k === 'online') setScreen({ k: 'online', name: c.name, join: c.join });
+    if (c.k === 'online') setScreen({ k: 'online', name: c.name, join: c.join, fromLog: c.fromLog });
     else if (c.k === 'local') setScreen({ k: 'local', setup: c.setup });
     else {
       const saved = loadLocal();
@@ -23,7 +23,7 @@ export function App() {
     }
   };
 
-  if (screen.k === 'online') return <Online name={screen.name} join={screen.join} onExit={home} />;
+  if (screen.k === 'online') return <Online name={screen.name} join={screen.join} fromLog={screen.fromLog} onExit={home} />;
   if (screen.k === 'local') return <LocalGame setup={screen.setup} initial={screen.state} onExit={home} />;
   return <Home onChoose={choose} canResume={!!loadLocal()} initialCode={roomParam} />;
 }

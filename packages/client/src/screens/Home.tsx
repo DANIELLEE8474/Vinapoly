@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { freeName, nameKey, type GameOptions } from '@vinapoly/engine';
-import { savedName } from '../net/connection';
+import { savedName, type LogInfo } from '../net/connection';
 import { PLAYER_COLORS } from '../game/format';
 import type { LocalSetup } from './LocalGame';
 import { OptionsEditor } from './OptionsEditor';
 
 export type HomeChoice =
-  | { k: 'online'; name: string; join: string | null }
+  | { k: 'online'; name: string; join: string | null; fromLog?: string }
   | { k: 'local'; setup: LocalSetup }
   | { k: 'resume' };
 
@@ -19,6 +19,14 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
     { name: 'Bot 1', bot: true },
   ]);
   const [options, setOptions] = useState<Partial<GameOptions>>({});
+  // Saved online games (D29): rooms closed because no real player was left.
+  const [logs, setLogs] = useState<LogInfo[]>([]);
+  useEffect(() => {
+    fetch('/api/logs')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((l: LogInfo[]) => setLogs(Array.isArray(l) ? l.filter((x) => !x.finished) : []))
+      .catch(() => setLogs([]));
+  }, []);
   const okName = name.trim().length > 0;
   // GitHub #1: no two players or bots with the same name, ignoring case.
   const dupes = new Set(
@@ -71,6 +79,25 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
             </button>
           </div>
           <p className="muted small">Rớt mạng hay tải lại trang vẫn quay về đúng ghế của bạn.</p>
+          {logs.length > 0 && (
+            <>
+              <h3>Chơi tiếp ván đã lưu</h3>
+              <p className="muted small">Phòng không còn người chơi thật thì đóng lại và lưu ván ở đây. Chọn một ván để mở phòng mới chơi tiếp.</p>
+              <ul className="saved-games">
+                {logs.slice(0, 10).map((l) => (
+                  <li key={l.id}>
+                    <span>
+                      <b>{new Date(l.savedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</b> · vòng {l.round} ·{' '}
+                      {l.players.map((p) => p.name).join(', ')}
+                    </span>
+                    <button className="btn small" disabled={!okName} onClick={() => onChoose({ k: 'online', name: name.trim(), join: null, fromLog: l.id })}>
+                      Chơi tiếp
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       ) : (
         <div className="panel">

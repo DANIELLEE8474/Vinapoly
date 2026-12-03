@@ -48,7 +48,7 @@ export const CARDS: readonly Card[] = [
   c('chance', 4, 'Nợ tiền nhà, bị chủ trọ đuổi. Tiến tới Cầu Giấy; qua Bắt đầu nhận 50.', { k: 'moveTo', tile: 11 }),
   c('chance', 5, 'Tết về quê, bị hỏi "bao giờ cưới". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua.', { k: 'nearest', kind: 'station' }),
   c('chance', 6, 'Bị người yêu đá, đi Đà Lạt "chữa lành". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua.', { k: 'nearest', kind: 'station' }),
-  c('chance', 7, 'Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 3 × tổng.', { k: 'nearest', kind: 'utility' }),
+  c('chance', 7, 'Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 4 × tổng.', { k: 'nearest', kind: 'utility' }),
   c('chance', 8, 'Cổ phiếu "lùa gà" lại lời. Nhận 10.', { k: 'gain', amount: 10 }),
   c('chance', 9, 'Có anh "làm to" bảo kê. Thẻ Ra tù miễn phí.', { k: 'jailFree' }),
   c('chance', 10, 'Quên khóa xe. Lùi 3 ô.', { k: 'moveBy', steps: -3 }),

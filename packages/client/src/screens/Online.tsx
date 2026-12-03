@@ -34,16 +34,23 @@ const ERRORS: Record<string, string> = {
   BAD_TRADE: 'Giao dịch không hợp lệ.',
   BAD_NAME: 'Tên từ 1 đến 24 ký tự.',
   NAME_TAKEN: 'Trong phòng đã có người tên này (không phân biệt hoa thường). Quay lại và chọn tên khác.',
+  NO_LOG: 'Không tìm thấy ván đã lưu này.',
+  LOG_FINISHED: 'Ván này đã kết thúc, không chơi tiếp được.',
+  BAD_LOG: 'Ván đã lưu không chạy lại được với luật hiện tại.',
+  RESUMED: 'Ván chơi tiếp giữ nguyên số ghế và luật.',
 };
 
 export function Online({
   name,
   join,
+  fromLog,
   onExit,
 }: {
   name: string;
   /** Room code to join, or null to create a room. */
   join: string | null;
+  /** Create the room from this saved game log (D29). */
+  fromLog?: string;
   onExit: () => void;
 }) {
   const connRef = useRef<Connection | null>(null);
@@ -82,7 +89,7 @@ export function Online({
             // The server re-attaches us if this token already holds a seat; otherwise create/join.
             setTimeout(() => {
               if (roomRef.current) return;
-              conn.send(join ? { type: 'joinRoom', code: join } : { type: 'createRoom' });
+              conn.send(join ? { type: 'joinRoom', code: join } : fromLog ? { type: 'createRoom', fromLog } : { type: 'createRoom' });
             }, 150);
           }
           break;
@@ -175,7 +182,11 @@ export function Online({
           waitingFor={game.waitingFor}
           bots={room.players.filter((p) => p.bot && p.seat).map((p) => p.seat!)}
           onExit={leave}
-          exitNote={`Bạn sẽ rời phòng ${room.code}. Ghế của bạn vẫn được giữ: vào lại bằng mã phòng trong 2 phút, sau đó bot chơi thay.`}
+          exitNote={
+            room.players.some((p, i) => i !== room.you && !p.bot && p.connected)
+              ? `Bạn sẽ rời phòng ${room.code}. Ghế của bạn vẫn được giữ: vào lại bằng mã phòng trong 2 phút, sau đó bot chơi thay.`
+              : `Bạn là người chơi thật cuối cùng: phòng ${room.code} sẽ đóng và ván được lưu lại. Muốn chơi tiếp thì chọn ván này ở mục "Chơi tiếp ván đã lưu" ngoài màn hình chính.`
+          }
           topRight={
             <>
               <div className="topbar">
@@ -243,6 +254,12 @@ function Lobby({
       <p className="muted">
         Gửi mã phòng hoặc link cho bạn bè: <code>{link}</code>
       </p>
+      {room.resume && (
+        <p className="resume-note">
+          Chơi tiếp ván đã lưu (đang ở vòng {room.resume.round}). Ghế cũ: {room.resume.players.map((p) => p.name + (p.bot ? ' (bot)' : '')).join(', ')}.
+          Ai vào phòng với đúng tên cũ sẽ ngồi lại ghế đó; ghế không ai ngồi thì bot chơi thay.
+        </p>
+      )}
       <ul className="seats">
         {room.players.map((p: SeatInfo, i) => (
           <li key={i}>
@@ -275,8 +292,8 @@ function Lobby({
             <button className="btn" disabled={room.players.length >= s.maxPlayers} onClick={() => send({ type: 'addBot', level: 'normal' })}>
               + Bot
             </button>
-            <button className="btn primary" disabled={room.players.length < 2} onClick={() => send({ type: 'startGame' })}>
-              Bắt đầu
+            <button className="btn primary" disabled={!room.resume && room.players.length < 2} onClick={() => send({ type: 'startGame' })}>
+              {room.resume ? 'Chơi tiếp' : 'Bắt đầu'}
             </button>
           </>
         )}
@@ -285,7 +302,7 @@ function Lobby({
       <div className="options">
         <label className="opt">
           <span>Số người tối đa</span>
-          <select disabled={!isHost} value={s.maxPlayers} onChange={(e) => update({ maxPlayers: Number(e.target.value) })}>
+          <select disabled={!isHost || !!room.resume} value={s.maxPlayers} onChange={(e) => update({ maxPlayers: Number(e.target.value) })}>
             {[2, 3, 4, 5, 6].map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -304,7 +321,7 @@ function Lobby({
           </select>
         </label>
       </div>
-      <OptionsEditor options={s.options as Partial<GameOptions>} disabled={!isHost} onChange={(o) => update({ options: o })} />
+      <OptionsEditor options={s.options as Partial<GameOptions>} disabled={!isHost || !!room.resume} onChange={(o) => update({ options: o })} />
     </>
   );
 }

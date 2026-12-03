@@ -42,45 +42,45 @@ Cột "Thuê" = không nhà · 1 nhà · 2 · 3 · 4 · khách sạn. Giá trị
 | # | Ô | Nhóm | Giá | Thuê | Giá nhà |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Bắt đầu | Góc | — | Qua ô nhận 50 | — |
-| 1 | Đê La Thành | Nâu | 20 | 10 · 20 · 30 · 40 · 50 · 60 | 10 |
+| 1 | Đê La Thành | Nâu | 20 | 10 · 20 · 30 · 40 · 60 · 90 | 10 |
 | 2 | Khí vận | Thẻ | — | Rút thẻ | — |
-| 3 | Kim Mã | Nâu | 20 | 10 · 20 · 30 · 50 · 80 · 110 | 10 |
+| 3 | Kim Mã | Nâu | 20 | 10 · 20 · 30 · 60 · 110 · 150 | 10 |
 | 4 | Thuế thu nhập | Thuế | — | Nộp 50 | — |
 | 5 | Bến xe Mỹ Đình | Bến xe | 50 | Xem mục tiền thuê | — |
-| 6 | Giải Phóng | Xanh nhạt | 30 | 10 · 20 · 30 · 70 · 100 · 140 | 10 |
+| 6 | Giải Phóng | Xanh nhạt | 30 | 10 · 20 · 30 · 90 · 140 · 190 | 10 |
 | 7 | Cơ hội | Thẻ | — | Rút thẻ | — |
-| 8 | Láng | Xanh nhạt | 30 | 10 · 20 · 30 · 70 · 100 · 140 | 10 |
-| 9 | Nguyễn Trãi | Xanh nhạt | 40 | 10 · 20 · 30 · 80 · 110 · 150 | 10 |
+| 8 | Láng | Xanh nhạt | 30 | 10 · 20 · 30 · 90 · 140 · 190 | 10 |
+| 9 | Nguyễn Trãi | Xanh nhạt | 40 | 10 · 20 · 40 · 100 · 150 · 200 | 10 |
 | 10 | Nhà tù / Thăm tù | Góc | — | — | — |
-| 11 | Cầu Giấy | Hồng | 40 | 10 · 20 · 40 · 110 · 160 · 190 | 20 |
+| 11 | Cầu Giấy | Hồng | 40 | 10 · 20 · 50 · 150 · 210 · 250 | 20 |
 | 12 | Công ty Điện lực | Công ty | 40 | Xem mục tiền thuê | — |
-| 13 | Xuân Thủy | Hồng | 40 | 10 · 20 · 40 · 110 · 160 · 190 | 20 |
-| 14 | Phạm Hùng | Hồng | 50 | 10 · 20 · 50 · 130 · 180 · 230 | 20 |
+| 13 | Xuân Thủy | Hồng | 40 | 10 · 20 · 50 · 150 · 210 · 250 | 20 |
+| 14 | Phạm Hùng | Hồng | 50 | 10 · 20 · 60 · 170 · 240 · 300 | 20 |
 | 15 | Ga Hà Nội | Bến xe | 50 | Xem mục tiền thuê | — |
-| 16 | Kim Liên | Cam | 50 | 10 · 20 · 50 · 140 · 190 · 240 | 20 |
+| 16 | Kim Liên | Cam | 50 | 20 · 30 · 70 · 190 · 250 · 320 | 20 |
 | 17 | Khí vận | Thẻ | — | Rút thẻ | — |
-| 18 | Bà Triệu | Cam | 50 | 10 · 20 · 50 · 140 · 190 · 240 | 20 |
-| 19 | Hai Bà Trưng | Cam | 60 | 10 · 20 · 60 · 150 · 200 · 250 | 20 |
+| 18 | Bà Triệu | Cam | 50 | 20 · 30 · 70 · 190 · 250 · 320 | 20 |
+| 19 | Hai Bà Trưng | Cam | 60 | 20 · 30 · 80 · 200 · 270 · 340 | 20 |
 | 20 | Bãi đậu xe miễn phí | Góc | — | Không có gì xảy ra | — |
-| 21 | Lý Thường Kiệt | Đỏ | 60 | 10 · 20 · 60 · 180 · 220 · 260 | 30 |
+| 21 | Lý Thường Kiệt | Đỏ | 60 | 20 · 30 · 90 · 240 · 300 · 350 | 30 |
 | 22 | Cơ hội | Thẻ | — | Rút thẻ | — |
-| 23 | Tràng Tiền | Đỏ | 60 | 10 · 20 · 60 · 180 · 220 · 260 | 30 |
-| 24 | Hàng Bài | Đỏ | 70 | 10 · 30 · 80 · 190 · 230 · 280 | 30 |
+| 23 | Tràng Tiền | Đỏ | 60 | 20 · 30 · 90 · 240 · 300 · 350 | 30 |
+| 24 | Hàng Bài | Đỏ | 70 | 20 · 40 · 100 · 250 · 310 · 370 | 30 |
 | 25 | Ga Sài Gòn | Bến xe | 50 | Xem mục tiền thuê | — |
-| 26 | Nam Kỳ Khởi Nghĩa | Vàng | 70 | 10 · 30 · 80 · 200 · 240 · 290 | 30 |
-| 27 | Lê Lợi | Vàng | 70 | 10 · 30 · 80 · 200 · 240 · 290 | 30 |
+| 26 | Nam Kỳ Khởi Nghĩa | Vàng | 70 | 20 · 40 · 110 · 270 · 330 · 390 | 30 |
+| 27 | Lê Lợi | Vàng | 70 | 20 · 40 · 110 · 270 · 330 · 390 | 30 |
 | 28 | Công ty Cấp nước | Công ty | 40 | Xem mục tiền thuê | — |
-| 29 | Lê Duẩn | Vàng | 80 | 10 · 30 · 90 · 210 · 260 · 300 | 30 |
+| 29 | Lê Duẩn | Vàng | 80 | 20 · 40 · 120 · 290 · 350 · 400 | 30 |
 | 30 | Vào tù | Góc | — | Đi thẳng vào tù | — |
-| 31 | Hàm Nghi | Xanh lá | 80 | 10 · 30 · 100 · 230 · 280 · 320 | 40 |
-| 32 | Pasteur | Xanh lá | 80 | 10 · 30 · 100 · 230 · 280 · 320 | 40 |
+| 31 | Hàm Nghi | Xanh lá | 80 | 20 · 50 · 130 · 300 · 370 · 430 | 40 |
+| 32 | Pasteur | Xanh lá | 80 | 20 · 50 · 130 · 300 · 370 · 430 | 40 |
 | 33 | Khí vận | Thẻ | — | Rút thẻ | — |
-| 34 | Tôn Đức Thắng | Xanh lá | 90 | 10 · 40 · 110 · 250 · 300 · 350 | 40 |
+| 34 | Tôn Đức Thắng | Xanh lá | 90 | 30 · 50 · 150 · 340 · 400 · 470 | 40 |
 | 35 | Bến xe Miền Đông | Bến xe | 50 | Xem mục tiền thuê | — |
 | 36 | Cơ hội | Thẻ | — | Rút thẻ | — |
-| 37 | Nguyễn Huệ | Xanh đậm | 90 | 10 · 40 · 130 · 280 · 330 · 380 | 40 |
+| 37 | Nguyễn Huệ | Xanh đậm | 90 | 30 · 60 · 170 · 370 · 440 · 500 | 40 |
 | 38 | Thuế xa xỉ | Thuế | — | Nộp 20 | — |
-| 39 | Đồng Khởi | Xanh đậm | 100 | 10 · 50 · 150 · 350 · 430 · 500 | 40 |
+| 39 | Đồng Khởi | Xanh đậm | 100 | 40 · 70 · 200 · 470 · 570 · 670 | 40 |
 
 Giá khách sạn = giá nhà của nhóm đó, trả kèm 4 nhà đang có về ngân hàng.
 
@@ -127,10 +127,10 @@ Dừng ở ô chưa có chủ: mua theo giá in hoặc bỏ qua; bỏ qua thì �
 | --- | --- |
 | 1 | 10 |
 | 2 | 20 |
-| 3 | 30 |
-| 4 | 50 |
+| 3 | 40 |
+| 4 | 70 |
 
-**Công ty Điện lực / Cấp nước** — thuê tính theo tổng xúc xắc người vừa tung để đến ô: sở hữu 1 công ty → 1 × tổng; sở hữu cả 2 → 3 × tổng (làm tròn lên 10K, VD 3 × 7 = 21 → 30). Bến xe và công ty không xây nhà được.
+**Công ty Điện lực / Cấp nước** — thuê tính theo tổng xúc xắc người vừa tung để đến ô: sở hữu 1 công ty → 2 × tổng; sở hữu cả 2 → 4 × tổng (làm tròn lên 10K, VD 2 × 7 = 14 → 20). Bến xe và công ty không xây nhà được.
 
 ## Xây nhà & khách sạn
 
@@ -172,7 +172,7 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 | 4 | Nợ tiền nhà, bị chủ trọ đuổi. Tiến tới Cầu Giấy; qua Bắt đầu nhận 50. | `moveTo(11)` |
 | 5 | Tết về quê, bị hỏi "bao giờ cưới". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
 | 6 | Bị người yêu đá, đi Đà Lạt "chữa lành". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
-| 7 | Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 3 × tổng. | `nearest('utility', ×3)` |
+| 7 | Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 4 × tổng. | `nearest('utility', ×4)` |
 | 8 | Cổ phiếu "lùa gà" lại lời. Nhận 10. | `gain(10)` |
 | 9 | Có anh "làm to" bảo kê. Thẻ Ra tù miễn phí. | `jailFreeCard` |
 | 10 | Quên khóa xe. Lùi 3 ô. | `moveBy(-3)` |

@@ -1,5 +1,6 @@
 // One Node process: serves the built client (packages/client/dist) and the WebSocket endpoint /ws
-// on the same port. PORT (default 8080), HOST (default 0.0.0.0), DATA_DIR (default <repo>/data/rooms).
+// on the same port. PORT (default 8080), HOST (default 0.0.0.0), DATA_DIR (default <repo>/data/rooms),
+// LOG_DIR (default <repo>/data/logs: games closed because no real player was left, D29).
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
@@ -7,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Hub, type Conn, type HubOptions } from './hub';
 import type { ServerMsg } from './protocol';
-import { RoomStore } from './store';
+import { LogStore, RoomStore } from './store';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLIENT_DIST = path.join(REPO_ROOT, 'packages', 'client', 'dist');
@@ -81,13 +82,24 @@ export interface ServerHandle {
   close(): Promise<void>;
 }
 
-export async function startServer(opts: { port?: number; host?: string; dataDir?: string | null; hub?: HubOptions } = {}): Promise<ServerHandle> {
+export async function startServer(
+  opts: { port?: number; host?: string; dataDir?: string | null; logDir?: string | null; hub?: HubOptions } = {},
+): Promise<ServerHandle> {
   const store = opts.dataDir === null ? null : new RoomStore(opts.dataDir ?? path.join(REPO_ROOT, 'data', 'rooms'));
-  const hub = new Hub({ ...opts.hub, store });
+  const logs = opts.logDir === null || opts.dataDir === null ? null : new LogStore(opts.logDir ?? path.join(REPO_ROOT, 'data', 'logs'));
+  const hub = new Hub({ ...opts.hub, store, logs });
   const restored = hub.restore();
   if (restored) console.log(`[server] restored ${restored} room(s)`);
 
-  const server = http.createServer(serveStatic);
+  const server = http.createServer((req, res) => {
+    if (new URL(req.url ?? '/', 'http://x').pathname === '/api/logs') {
+      // Saved games to continue (D29): names, round and date only; seeds and actions stay on the server.
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(hub.listLogs()));
+      return;
+    }
+    serveStatic(req, res);
+  });
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
   const perIp = new Map<string, number>();
   let nextId = 1;
@@ -158,7 +170,7 @@ export async function startServer(opts: { port?: number; host?: string; dataDir?
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 8080);
-  startServer({ port, host: process.env.HOST, dataDir: process.env.DATA_DIR }).then((h) => {
+  startServer({ port, host: process.env.HOST, dataDir: process.env.DATA_DIR, logDir: process.env.LOG_DIR }).then((h) => {
     console.log(`[server] Vinapoly on http://localhost:${h.port} (WebSocket /ws)`);
     const stop = () => h.close().then(() => process.exit(0));
     process.on('SIGINT', stop);
