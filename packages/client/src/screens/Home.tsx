@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { freeName, nameKey, type GameOptions } from '@vinapoly/engine';
+import { MAX_PLAYERS, freeName, type GameOptions } from '@vinapoly/engine';
 import { savedName, type LogInfo } from '../net/connection';
-import { PLAYER_COLORS } from '../game/format';
 import type { LocalSetup } from './LocalGame';
 import { OptionsEditor } from './OptionsEditor';
 
@@ -14,10 +13,8 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
   const [name, setName] = useState(savedName());
   const [code, setCode] = useState(initialCode);
   const [tab, setTab] = useState<'online' | 'local'>(initialCode ? 'online' : 'online');
-  const [players, setPlayers] = useState<LocalSetup['players']>([
-    { name: 'Người chơi 1', bot: false },
-    { name: 'Bot 1', bot: true },
-  ]);
+  // Playing against the computer (D34): you plus 1-5 bots, named Máy 1, Máy 2...
+  const [botCount, setBotCount] = useState(3);
   const [options, setOptions] = useState<Partial<GameOptions>>({});
   // Saved online games (D29): rooms closed because no real player was left.
   const [logs, setLogs] = useState<LogInfo[]>([]);
@@ -28,10 +25,15 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
       .catch(() => setLogs([]));
   }, []);
   const okName = name.trim().length > 0;
-  // GitHub #1: no two players or bots with the same name, ignoring case.
-  const dupes = new Set(
-    players.flatMap((p, i) => (p.name.trim() && players.some((q, k) => k !== i && nameKey(q.name) === nameKey(p.name)) ? [i] : [])),
-  );
+  const localPlayers = (): LocalSetup['players'] => {
+    const taken = [name.trim()];
+    const bots = Array.from({ length: botCount }, () => {
+      const n = freeName('Máy', taken); // GitHub #1: never the same name as you or another bot
+      taken.push(n);
+      return { name: n, bot: true };
+    });
+    return [{ name: name.trim(), bot: false }, ...bots];
+  };
 
   return (
     <div className="page home">
@@ -48,7 +50,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           Chơi online
         </button>
         <button className={tab === 'local' ? 'on' : ''} onClick={() => setTab('local')}>
-          Chơi chung máy
+          Chơi với máy
         </button>
       </div>
 
@@ -108,51 +110,24 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
               </button>
             </div>
           )}
-          <h3>Người chơi</h3>
-          <ul className="local-players">
-            {players.map((p, i) => (
-              <li key={i}>
-                <span className="token" style={{ background: PLAYER_COLORS[i] }} />
-                <input
-                  value={p.name}
-                  maxLength={24}
-                  className={dupes.has(i) ? 'invalid' : undefined}
-                  aria-invalid={dupes.has(i)}
-                  onChange={(e) => setPlayers(players.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
-                />
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={p.bot}
-                    onChange={(e) => setPlayers(players.map((x, k) => (k === i ? { ...x, bot: e.target.checked } : x)))}
-                  />
-                  bot
-                </label>
-                {players.length > 2 && (
-                  <button className="btn ghost small" onClick={() => setPlayers(players.filter((_, k) => k !== i))}>
-                    ✕
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {players.length < 6 && (
-            <button
-              className="btn ghost small"
-              onClick={() => setPlayers([...players, { name: freeName('Người chơi', players.map((p) => p.name)), bot: false }])}
-            >
-              + Thêm người
-            </button>
-          )}
-          {dupes.size > 0 && <p className="warn small">Mỗi người chơi (kể cả bot) cần một tên riêng, không tính hoa thường.</p>}
-          <h3>Luật nhà</h3>
+          <label className="field">
+            Tên của bạn
+            <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="VD: Tuấn" />
+          </label>
+          <label className="field">
+            Số máy chơi cùng
+            <select value={botCount} onChange={(e) => setBotCount(Number(e.target.value))}>
+              {Array.from({ length: MAX_PLAYERS - 1 }, (_, k) => k + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n} máy ({n + 1} người chơi)
+                </option>
+              ))}
+            </select>
+          </label>
+          <h3>Cài đặt ván</h3>
           <OptionsEditor options={options} onChange={setOptions} />
           <div className="btn-row">
-            <button
-              className="btn primary"
-              disabled={players.some((p) => !p.name.trim()) || dupes.size > 0}
-              onClick={() => onChoose({ k: 'local', setup: { players: players.map((p) => ({ ...p, name: p.name.trim() })), options } })}
-            >
+            <button className="btn primary" disabled={!okName} onClick={() => onChoose({ k: 'local', setup: { players: localPlayers(), options } })}>
               Bắt đầu
             </button>
           </div>

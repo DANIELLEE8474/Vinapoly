@@ -351,3 +351,13 @@ tạo phòng, những góp ý đều được tính như chế độ mặc đị
   chỉ ở giao diện; server vẫn nhận 1..200 (test server dùng 15 vòng).
 (`client screens/OptionsEditor.tsx`)
 
+**D34. "Chơi chung máy" thành "Chơi với máy": 1 người + các máy.** ⏳ *Chờ PO xem.* Theo PO: chơi với máy chỉ cho
+1 người, còn lại đều là máy, không cần tick bot hay người.
+- Tab ở màn hình chính đổi tên thành **Chơi với máy**: nhập **Tên của bạn** (dùng chung ô tên với tab online) và
+  chọn **Số máy chơi cùng** 1–5 (mặc định 3, tức 4 người). Máy tên "Máy 1", "Máy 2"… (không trùng tên bạn).
+  Bỏ danh sách người chơi, ô tick bot, nút thêm/xoá người.
+- Engine và màn chơi (`LocalGame`) không đổi: vẫn nhận danh sách ghế có cờ `bot`, nên ván chơi chung máy đang lưu
+  dở (nhiều người thật) vẫn "Tiếp tục" được.
+- Test e2e đổi theo (bấm "Chơi với máy", nhập tên) và biết trả tiền trong hộp chọn tờ (D31: "Chọn giúp" rồi "Trả").
+(`client screens/Home.tsx`, `LocalGame.tsx`, `e2e tests/play.spec.ts`)
+

@@ -9,6 +9,13 @@ const closeCard = (page: Page) =>
 /** Click whatever primary game action is on screen; returns false when nothing was clickable. */
 async function step(page: Page): Promise<boolean> {
   await closeCard(page);
+  // D31: pay with the notes "Chọn giúp" picks.
+  const pay = page.locator('.pay-dialog');
+  if (await pay.isVisible().catch(() => false)) {
+    await pay.getByRole('button', { name: 'Chọn giúp' }).click();
+    await pay.getByRole('button', { name: /^Trả / }).click();
+    return true;
+  }
   const deck = page.locator('.deck-card.can-draw');
   if (await deck.isVisible().catch(() => false)) {
     await deck.click();
@@ -26,11 +33,12 @@ async function step(page: Page): Promise<boolean> {
   return false;
 }
 
-test('hot-seat game against a bot', async ({ page }) => {
+test('a game against the computer', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Chơi chung máy' }).click();
+  await page.getByRole('button', { name: 'Chơi với máy' }).click();
+  await page.getByPlaceholder('VD: Tuấn').fill('An');
   await page.screenshot({ path: shots('home-local') });
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await expect(page.locator('.board')).toBeVisible();

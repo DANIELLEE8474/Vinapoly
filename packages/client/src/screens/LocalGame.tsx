@@ -124,7 +124,7 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
         exitNote="Ván chơi chung máy này sẽ bị xoá, không tiếp tục được nữa."
         topRight={
           <div className="topbar">
-            <span className="muted">Chơi chung máy · bấm vào người chơi để điều khiển họ (trả lời giao dịch, gom tiền khi nợ)</span>
+            <span className="muted">Chơi với máy</span>
           </div>
         }
       />

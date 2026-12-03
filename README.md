@@ -12,7 +12,7 @@ corepack enable                    # bật pnpm đúng bản ghi trong package.j
                                    # không bật được corepack (thiếu quyền admin)? thay mỗi `pnpm` bên dưới bằng `npx pnpm@9.15.4`
 pnpm install
 pnpm build
-pnpm start                         # mở http://localhost:8080, chọn "chơi chung máy" để tự test một mình
+pnpm start                         # mở http://localhost:8080, chọn "Chơi với máy" để tự test một mình
 ```
 
 Node để ở đâu cũng được, miễn `node` có trong PATH. Luôn chạy `pnpm` ở thư mục gốc repo.
@@ -53,7 +53,7 @@ packages/engine   luật chơi thuần (không UI, không mạng, không Date/Ma
   src/resolve.ts  vòng xử lý: di chuyển, ô, thẻ, nợ, phá sản, chuyển lượt
   src/view.ts     bản nhìn cho client (giấu seed, RNG, thứ tự bài)
 packages/server   phòng, ghế, token vào lại, bot, đồng hồ lượt, lưu ván (data/rooms), WebSocket
-packages/client   React + Vite: trang chủ, sảnh chờ, bàn cờ, chơi chung máy
+packages/client   React + Vite: trang chủ, sảnh chờ, bàn cờ, chơi với máy
 packages/e2e      Playwright (ảnh chụp ở docs/qa/)
 docs/             RULES.md, DECISIONS.md, PROTOCOL.md
 ```
