@@ -35,6 +35,8 @@ export interface GameOptions {
   /** Players pay with notes they pick from their wallet (DECISIONS D31); a player can switch on auto-pay.
    *  Off (rooms saved before D31) = every payment is made automatically. */
   chooseNotes?: boolean;
+  /** Streets are named after Vietnamese places known for a landmark (DECISIONS D37). Display only. */
+  landmarkNames?: boolean;
 }
 
 export type EndMode = 'lastStanding' | 'firstBankrupt';
@@ -53,6 +55,7 @@ export const DEFAULT_OPTIONS: GameOptions = {
   rentMult: 2,
   buildOnVisit: true,
   chooseNotes: true,
+  landmarkNames: false,
 };
 
 /** Allowed values for `rentMult`. */

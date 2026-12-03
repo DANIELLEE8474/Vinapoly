@@ -14,7 +14,7 @@ import {
   type PlayerView,
 } from '@vinapoly/engine';
 import { Board, usePawnHops } from './Board';
-import { money, playerColor, tileName } from './format';
+import { cardText, money, playerColor, tileName, setLandmarkNames } from './format';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
@@ -95,7 +95,7 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
           ×
         </button>
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
-        <p>{c.text}</p>
+        <p>{cardText(card)}</p>
         <button className="btn" onClick={onClose}>
           Đóng
         </button>
@@ -183,6 +183,7 @@ function debtTitle(d: PlayerView['debts'][number], name: (id: PlayerId | null) =
 
 export function GameView(props: GameViewProps) {
   const { view, legal, me, names, waitingFor } = props;
+  setLandmarkNames(!!view.init.options.landmarkNames);
   // Pawns hop tile by tile; what a move caused (log lines, prompts, a drawn card, the buttons) waits until they land.
   const pawns = usePawnHops(view.players);
   const moving = pawns.moving;
@@ -476,7 +477,7 @@ export function GameView(props: GameViewProps) {
                       <span
                         key={t}
                         className={`land-chip${view.props[t].mortgaged ? ' mortgaged' : ''}`}
-                        title={view.props[t].mortgaged ? `${BOARD[t].name} (thế chấp)` : BOARD[t].name}
+                        title={view.props[t].mortgaged ? `${tileName(t)} (thế chấp)` : tileName(t)}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelected(t);
@@ -489,7 +490,7 @@ export function GameView(props: GameViewProps) {
                         >
                           {view.props[t].houses ? (view.props[t].houses === 5 ? 'K' : view.props[t].houses) : ''}
                         </span>
-                        <span className="land-name">{BOARD[t].name}</span>
+                        <span className="land-name">{tileName(t)}</span>
                       </span>
                     ))}
                   </div>

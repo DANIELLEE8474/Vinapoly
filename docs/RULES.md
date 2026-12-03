@@ -270,9 +270,39 @@ Người còn lại cuối cùng sau khi mọi người khác phá sản là ng�
 
 **Ván ngắn (tuỳ chọn, nên có cho online):** đặt giới hạn thời gian hoặc số vòng. Hết giờ thì tính tài sản: tiền mặt + giá in của đất (ô thế chấp tính 50%) + giá xây nhà/khách sạn. Người giàu nhất thắng.
 
+## Bộ tên danh lam thắng cảnh (luật nhà `landmarkNames`, mặc định tắt)
+
+Tick "Tên đất theo danh lam thắng cảnh" khi tạo phòng: 22 ô đất mang tên tỉnh / thành nổi tiếng với một danh lam, giá
+và nhóm màu giữ nguyên (DECISIONS D37). Bến xe, công ty, ô góc giữ tên cũ. Thẻ đưa tới một ô đất cũng đổi tên theo.
+
+| Ô | Nhóm | Tên đường | Tên danh lam | Danh lam |
+| --- | --- | --- | --- | --- |
+| 1 | Nâu | Đê La Thành | Hà Giang | Cột cờ Lũng Cú |
+| 3 | Nâu | Kim Mã | Cao Bằng | Thác Bản Giốc |
+| 6 | Xanh nhạt | Giải Phóng | Điện Biên | Đồi A1 |
+| 8 | Xanh nhạt | Láng | Mộc Châu | Đồi chè trái tim |
+| 9 | Xanh nhạt | Nguyễn Trãi | Sa Pa | Đỉnh Fansipan |
+| 11 | Hồng | Cầu Giấy | Ninh Bình | Tràng An |
+| 13 | Hồng | Xuân Thủy | Phong Nha | Động Phong Nha |
+| 14 | Hồng | Phạm Hùng | Huế | Đại Nội |
+| 16 | Cam | Kim Liên | Mũi Né | Đồi cát bay |
+| 18 | Cam | Bà Triệu | Nha Trang | Tháp Bà Ponagar |
+| 19 | Cam | Hai Bà Trưng | Đà Lạt | Hồ Xuân Hương |
+| 21 | Đỏ | Lý Thường Kiệt | Quy Nhơn | Eo Gió |
+| 23 | Đỏ | Tràng Tiền | Hội An | Chùa Cầu |
+| 24 | Đỏ | Hàng Bài | Đà Nẵng | Cầu Rồng |
+| 26 | Vàng | Nam Kỳ Khởi Nghĩa | Cần Thơ | Chợ nổi Cái Răng |
+| 27 | Vàng | Lê Lợi | Vũng Tàu | Hải đăng Vũng Tàu |
+| 29 | Vàng | Lê Duẩn | Phú Quốc | Bãi Sao |
+| 31 | Xanh lá | Hàm Nghi | Cát Bà | Vịnh Lan Hạ |
+| 32 | Xanh lá | Pasteur | Yên Tử | Chùa Đồng |
+| 34 | Xanh lá | Tôn Đức Thắng | Hạ Long | Vịnh Hạ Long |
+| 37 | Xanh đậm | Nguyễn Huệ | Sài Gòn | Chợ Bến Thành |
+| 39 | Xanh đậm | Đồng Khởi | Hà Nội | Hồ Gươm |
+
 ## Luật nhà phổ biến ở VN
 
-Khi tạo phòng (online hay chơi với máy) **chỉ chọn được tiền khởi đầu, hệ số tiền thuê và cách kết thúc ván** (DECISIONS D32, D33). Các luật còn lại cố định theo cột Mặc định bên dưới; engine vẫn giữ các cờ này để chạy lại ván cũ và để test.
+Khi tạo phòng (online hay chơi với máy) **chỉ chọn được tiền khởi đầu, hệ số tiền thuê, cách kết thúc ván và bộ tên danh lam** (DECISIONS D32, D33, D37). Các luật còn lại cố định theo cột Mặc định bên dưới; engine vẫn giữ các cờ này để chạy lại ván cũ và để test.
 
 | Flag | Luật | Mặc định |
 | --- | --- | --- |
@@ -280,6 +310,7 @@ Khi tạo phòng (online hay chơi với máy) **chỉ chọn được tiền kh
 | `doubleOnGo` | Dừng đúng ô Bắt đầu nhận 100 thay vì 50 | Tắt |
 | `auction` | Từ chối mua thì ô được đem ra đấu giá cho mọi người | Tắt |
 | `noRentInJail` | Chủ đất đang ở tù không thu thuê | Tắt |
+| `landmarkNames` | Tên đất theo danh lam thắng cảnh (bảng ở trên); chọn được khi tạo phòng | Tắt |
 | `chooseNotes` | Trả tiền bằng từng tờ, tự chọn tờ trong ví (xem Đơn vị tiền) | **Bật** |
 | `buildOnVisit` | Kiểu online VN: dừng ở đất mình thì xây thêm 1 cấp, không cần trọn nhóm (xem mục Xây nhà) | **Bật** |
 | `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bãi đậu xe) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |

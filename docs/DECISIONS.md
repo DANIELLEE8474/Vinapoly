@@ -388,3 +388,19 @@ góc dưới, đầy đủ thông tin, thẻ bài, tờ tiền đàng hoàng.
   nguyên để xem người khác.
 (`client game/MyHud.tsx`, `GameView.tsx`, `Notes.tsx NOTE_COLORS`, `styles.css`)
 
+## Bộ tên đất (03/12/2026)
+
+**D37. Bộ tên danh lam thắng cảnh, tick để bật, mặc định tắt.** ⏳ *Chờ PO xem bảng tên.* Theo PO: thêm một bộ tên đất
+là các tỉnh / thành ở Việt Nam có danh lam thắng cảnh đặc trưng, nhắc tới ai cũng biết; để sau này thêm hình.
+- Luật nhà `landmarkNames` (mặc định tắt), ô tick "Tên đất theo danh lam thắng cảnh" khi tạo phòng (cả chơi với máy
+  và online). Chỉ đổi chữ hiển thị: giá, nhóm màu, tiền thuê giữ nguyên; engine không đổi luật nào.
+- Dữ liệu `engine/src/data/landmarks.ts`: mỗi ô đất có `place` (tên hiện trên bàn, log, HUD, giao dịch), `sight`
+  (tên danh lam, hiện dưới tiêu đề thẻ ô đất) và `img` (mã ảnh, vd. `ha-long`, để sau gắn hình
+  `client/public/landmarks/<img>.webp`). Bảng đầy đủ ở RULES.md.
+- Tự chốt cách xếp: giữ đúng thứ tự giá; nhóm rẻ là miền núi phía Bắc (Hà Giang, Cao Bằng), lên dần theo miền Trung,
+  biển và miền Nam, hai ô đắt nhất là **Sài Gòn** và **Hà Nội**. Bến xe, công ty, ô góc giữ tên cũ. Có 3 thẻ nhắc
+  tên đường (tới Đồng Khởi / Hàng Bài / Cầu Giấy): bật bộ tên mới thì chữ trên thẻ đổi theo (Hà Nội / Đà Nẵng / Ninh
+  Bình), hiệu ứng không đổi.
+(`engine data/landmarks.ts`, `types.ts`, `server protocol.ts`, `client format.ts tileName / cardText`, `Board`,
+`TileCard`, `GameView`, `MyHud`, `TradeDialog`, `lines.ts`, `OptionsEditor`, test `landmark names (D37)`)
+

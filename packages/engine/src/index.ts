@@ -2,6 +2,7 @@ export * from './types';
 export * from './data/board';
 export * from './data/cards';
 export * from './data/money';
+export * from './data/landmarks';
 export {
   createGame,
   validateAction,

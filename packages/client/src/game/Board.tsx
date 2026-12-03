@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapoly/engine';
-import { GROUP_COLORS, money, playerColor } from './format';
+import { GROUP_COLORS, money, playerColor, tileName } from './format';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -211,7 +211,7 @@ export function Board({
             className={`tile side-${side} kind-${t.kind}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
             style={{ gridRow: row, gridColumn: col }}
             onClick={() => onSelect(i)}
-            title={t.name}
+            title={tileName(i)}
           >
             {t.kind === 'land' && <div className="band" style={{ background: GROUP_COLORS[t.group] }} />}
             <div className="tile-body">
@@ -220,7 +220,7 @@ export function Board({
               ) : t.kind !== 'land' ? (
                 <span className="glyph">{KIND_GLYPH[t.kind]}</span>
               ) : null}
-              <span className="tname">{t.name}</span>
+              <span className="tname">{tileName(i)}</span>
               {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
               {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
               {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}

@@ -21,6 +21,9 @@ import {
   roundMoney,
   OWNABLE_TILES,
   autoNotes,
+  cardText,
+  LANDMARKS,
+  tileLabel,
   toWallet,
   walletTotal,
   validateAction,
@@ -490,6 +493,38 @@ describe('paying with notes (D31)', () => {
     const a = chooseAction(getPlayerView(s, 'p1'), 'p1', getLegalActions(s, 'p1'));
     expect(a?.t).toBe('pay');
     expect(validateAction(s, a!).ok).toBe(true);
+  });
+});
+
+describe('landmark names (D37)', () => {
+  const lands = OWNABLE_TILES.filter((t) => BOARD[t].kind === 'land');
+
+  it('is off by default', () => {
+    expect(createGame({ seed: 'x', playerCount: 2 }).init.options.landmarkNames).toBe(false);
+  });
+
+  it('names every street, and only streets, with unique places and picture slugs', () => {
+    expect(Object.keys(LANDMARKS).map(Number).sort((a, b) => a - b)).toEqual(lands);
+    const places = Object.values(LANDMARKS).map((l) => l.place);
+    const imgs = Object.values(LANDMARKS).map((l) => l.img);
+    expect(new Set(places).size).toBe(lands.length);
+    expect(new Set(imgs).size).toBe(lands.length);
+    for (const img of imgs) expect(img).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    expect(tileLabel(39, true)).toBe('Hà Nội');
+    expect(tileLabel(39, false)).toBe(BOARD[39].name);
+    expect(tileLabel(5, true)).toBe(BOARD[5].name); // stations keep their names
+  });
+
+  it('cards that send you to a street name the place instead', () => {
+    const goers = CARDS.filter((c) => c.effect.k === 'moveTo' && LANDMARKS[c.effect.tile]);
+    expect(goers.length).toBeGreaterThan(0);
+    for (const c of goers) {
+      if (c.effect.k !== 'moveTo') continue;
+      const text = cardText(c.id, true);
+      expect(text).toContain(LANDMARKS[c.effect.tile].place);
+      expect(text).not.toContain(BOARD[c.effect.tile].name);
+      expect(cardText(c.id, false)).toBe(c.text);
+    }
   });
 });
 

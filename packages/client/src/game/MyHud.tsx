@@ -2,7 +2,7 @@
 // cash and the notes making it up, debts, land as title-deed cards, held cards, auto-pay.
 import { useState, type CSSProperties } from 'react';
 import { BOARD, CARD_BY_ID, DENOMINATIONS, OWNABLE_TILES, toWallet, type PlayerId, type PlayerView } from '@vinapoly/engine';
-import { GROUP_COLORS, GROUP_NAMES, money, playerColor } from './format';
+import { GROUP_COLORS, GROUP_NAMES, money, playerColor, tileName } from './format';
 import { NOTE_COLORS } from './Notes';
 
 const DECK_NAME = { chance: 'Cơ hội', chest: 'Khí vận' } as const;
@@ -99,10 +99,10 @@ export function MyHud({
                     type="button"
                     className={`deed${ps.mortgaged ? ' mortgaged' : ''}`}
                     onClick={() => onTile(t)}
-                    title={`${tile.name}${tile.kind === 'land' ? ` · nhóm ${GROUP_NAMES[tile.group]}` : ''}${ps.mortgaged ? ' · đang thế chấp' : ''}`}
+                    title={`${tileName(t)}${tile.kind === 'land' ? ` · nhóm ${GROUP_NAMES[tile.group]}` : ''}${ps.mortgaged ? ' · đang thế chấp' : ''}`}
                   >
                     <span className="deed-band" style={{ background: band }} />
-                    <span className="deed-name">{tile.name}</span>
+                    <span className="deed-name">{tileName(t)}</span>
                     <span className="deed-foot">
                       {ps.mortgaged ? 'Thế chấp' : ps.houses === 5 ? '🏨 KS' : ps.houses > 0 ? '🏠'.repeat(ps.houses) : tile.kind === 'station' ? 'Bến xe' : tile.kind === 'utility' ? 'Công ty' : ''}
                     </span>

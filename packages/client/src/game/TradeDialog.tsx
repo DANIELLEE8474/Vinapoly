@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BOARD, OWNABLE_TILES, type Action, type PlayerId, type PlayerView, type TradeSide } from '@vinapoly/engine';
-import { GROUP_COLORS, money, playerColor } from './format';
+import { GROUP_COLORS, money, playerColor, tileName } from './format';
 
 function SidePicker({
   view,
@@ -38,7 +38,7 @@ function SidePicker({
             <label key={t} className={`chip${side.tiles.includes(t) ? ' on' : ''}`}>
               <input type="checkbox" checked={side.tiles.includes(t)} onChange={() => onChange({ ...side, tiles: toggle(side.tiles, t) })} />
               <span className="dot" style={{ background: tile.kind === 'land' ? GROUP_COLORS[tile.group] : '#777' }} />
-              {tile.name}
+              {tileName(t)}
               {ps.mortgaged ? ' (TC)' : ''}
               {ps.houses ? ` (${ps.houses === 5 ? 'KS' : `${ps.houses} nhà`})` : ''}
             </label>
@@ -129,7 +129,7 @@ export function TradeDialog({
 export function sideText(s: TradeSide): string {
   const parts: string[] = [];
   if (s.cash) parts.push(money(s.cash));
-  for (const t of s.tiles) parts.push(BOARD[t].name);
+  for (const t of s.tiles) parts.push(tileName(t));
   if (s.jailCards.length) parts.push(`${s.jailCards.length} thẻ ra tù`);
   return parts.length ? parts.join(', ') : 'không gì';
 }

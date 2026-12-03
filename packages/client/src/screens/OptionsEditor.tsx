@@ -61,6 +61,13 @@ export function OptionsEditor({
           <option value="lastStanding">Chỉ còn 1 người</option>
         </select>
       </label>
+      <label className="opt check">
+        <input type="checkbox" disabled={disabled} checked={!!options.landmarkNames} onChange={(e) => set('landmarkNames', e.target.checked)} />
+        <span>
+          Tên đất theo danh lam thắng cảnh
+          <small>Hà Giang, Sa Pa, Hạ Long, Hội An… thay cho tên đường. Giá và nhóm màu giữ nguyên.</small>
+        </span>
+      </label>
       {end === 'rounds' && (
         <label className="opt">
           <span>Số vòng (ít nhất {MIN_ROUNDS})</span>
