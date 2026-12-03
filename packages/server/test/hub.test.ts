@@ -155,7 +155,8 @@ describe('hub', () => {
     // An is the human left: make An's turns pass so Bình's seat comes up.
     for (let i = 0; i < 200 && !playedBy(bSeat)(); i++) {
       const st = a.last('state')!;
-      const mine = st.legal.find((x) => x.t === 'roll' || x.t === 'endTurn' || x.t === 'decline' || x.t === 'drawCard');
+      // D31: An may be asked to pay (tax, rent): the legal 'pay' carries auto-pay's notes.
+      const mine = st.legal.find((x) => x.t === 'roll' || x.t === 'endTurn' || x.t === 'decline' || x.t === 'drawCard' || x.t === 'pay');
       if (mine) hub.handle(a, { type: 'action', action: mine });
       await vi.advanceTimersByTimeAsync(10);
     }
