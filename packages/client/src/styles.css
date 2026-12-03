@@ -95,7 +95,7 @@ footer { text-align: center; margin-top: 24px; }
 /* ---------- game layout */
 .game { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 12px 12px 60px; max-width: 1700px; margin: 0 auto; }
 @media (max-width: 900px) { .game { grid-template-columns: 1fr; padding: 8px 8px 60px; } }
-.board-wrap { min-width: 0; }
+.board-wrap { min-width: 0; container-type: inline-size; }
 .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 12px; align-self: start; height: calc(100vh - 72px); }
 .side-scroll { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; overflow-y: auto; }
 @media (max-width: 900px) { .side { position: static; height: auto; } .side-scroll { overflow: visible; } }
@@ -107,7 +107,11 @@ footer { text-align: center; margin-top: 24px; }
   display: grid; width: 100%; height: calc(100vh - 72px); min-height: 600px; margin: 0 auto;
   grid-template-columns: 1.9fr repeat(9, 1fr) 1.9fr; grid-template-rows: 1.9fr repeat(9, 1fr) 1.9fr;
   position: relative; background: var(--board); border: 3px solid var(--lacquer); border-radius: 14px; padding: 3px; gap: 2px;
-  box-shadow: var(--shadow); font-size: clamp(8px, 0.95vw, 14px);
+  box-shadow: var(--shadow);
+  /* D41: the text follows the real tile size, not the window width. A side-column tile is one row high
+     (board height / 12.8) and needs ~4.3 lines; a top/bottom tile is one column wide (board width / 12.8) and needs
+     ~7 characters a line. So: the smaller of row / 4.3 and column / 7, at most 14px as before. */
+  font-size: clamp(7px, min(calc(max(600px, 100vh - 72px) / 55), calc(100cqi / 90)), 14px);
 }
 @media (max-width: 900px) { .board { font-size: clamp(5px, 1.8vw, 11px); height: auto; min-height: 0; aspect-ratio: 1; } }
 .tile {

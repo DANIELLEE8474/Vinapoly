@@ -429,3 +429,12 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   chứ không đè lên dải màu. Bố cục và cỡ chữ ở kích thước bình thường giữ như cũ.
 (`client styles.css .band / .tile.kind-land / .tile-body`)
 
+**D41. Cỡ chữ trên bàn theo kích thước ô thật.** ⏳ *Chờ PO xem.* Theo PO: chơi ở Full HD thì ô đất quá hẹp, chữ bị mất góc.
+- Nguyên nhân: cỡ chữ của bàn tính theo chiều rộng cửa sổ (`0.95vw`, tối đa 14px). Full HD với scale Windows 125% chỉ
+  còn ~1536×730px trong trình duyệt: mỗi hàng ô cao ~51px mà chữ vẫn ~14px, nên tên 2 dòng + giá không vừa; sau D40
+  phần tràn bị cắt thay vì đè lên chỗ quân cờ.
+- Sửa: cỡ chữ = min(chiều cao 1 hàng / 4,3; chiều rộng 1 cột / 7), trong khoảng 7–14px (chiều rộng lấy từ cột bàn cờ
+  qua đơn vị container `cqi`). Màn lớn vẫn 14px như cũ; Full HD 125% còn ~12px. Bàn vẫn giữ hình chữ nhật đầy màn
+  (không làm vuông như D39 đã hoàn tác). Màn hẹp (≤ 900px) giữ quy tắc cũ.
+(`client styles.css .board / .board-wrap`)
+
