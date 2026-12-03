@@ -437,4 +437,9 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   qua đơn vị container `cqi`). Màn lớn vẫn 14px như cũ; Full HD 125% còn ~12px. Bàn vẫn giữ hình chữ nhật đầy màn
   (không làm vuông như D39 đã hoàn tác). Màn hẹp (≤ 900px) giữ quy tắc cũ.
 (`client styles.css .board / .board-wrap`)
+- **Lần 2 (theo ảnh chụp của PO, bàn cao ~786px):** vẫn còn cắt chữ: chân chữ "g" ở hàng trên ("Hàng Bài", "Nghĩa")
+  vì chữ sát dải màu (0,2em) và dòng khít (1,1); cột trái / phải tên gãy 2–3 dòng vì chỉ còn 60% bề ngang (40% chừa
+  quân cờ), thêm icon + giá thì quá chiều cao ô (~58px). Sửa: khoảng cách chữ – dải màu 0,35–0,4em; dòng tên 1,18,
+  dòng giá 1,15; icon trong ô 1,5 → 1,25em (ô góc giữ nguyên); chừa cho quân cờ: cột bên 40% → 32%, hàng trên / dưới
+  2,9 → 2,6em; không ngắt giữa chữ (`break-word`); cỡ chữ = min(hàng / 4,8; cột / 7,5) (bàn 786px → ~12,7px).
 

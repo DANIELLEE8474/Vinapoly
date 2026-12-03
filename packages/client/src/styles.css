@@ -109,9 +109,10 @@ footer { text-align: center; margin-top: 24px; }
   position: relative; background: var(--board); border: 3px solid var(--lacquer); border-radius: 14px; padding: 3px; gap: 2px;
   box-shadow: var(--shadow);
   /* D41: the text follows the real tile size, not the window width. A side-column tile is one row high
-     (board height / 12.8) and needs ~4.3 lines; a top/bottom tile is one column wide (board width / 12.8) and needs
-     ~7 characters a line. So: the smaller of row / 4.3 and column / 7, at most 14px as before. */
-  font-size: clamp(7px, min(calc(max(600px, 100vh - 72px) / 55), calc(100cqi / 90)), 14px);
+     (board height / 12.8) and must hold an icon or a 2-line name, the price and houses (~4.8em); a top/bottom tile is
+     one column wide (board width / 12.8) and needs ~7.5 characters a line. So: the smaller of row / 4.8 and
+     column / 7.5, at most 14px as before. */
+  font-size: clamp(7px, min(calc(max(600px, 100vh - 72px) / 62), calc(100cqi / 96)), 14px);
 }
 @media (max-width: 900px) { .board { font-size: clamp(5px, 1.8vw, 11px); height: auto; min-height: 0; aspect-ratio: 1; } }
 .tile {
@@ -134,18 +135,19 @@ footer { text-align: center; margin-top: 24px; }
 .side-left .band, .side-right .band { width: 1.3em; }
 .tile-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px; gap: 1px; min-width: 0; min-height: 0; overflow: hidden; }
 /* Text sits by the colour band (the board's inner edge); the outer part of a tile is where tokens stand. */
-.side-bottom .tile-body { justify-content: flex-start; padding-bottom: 2.9em; }
+.side-bottom .tile-body { justify-content: flex-start; padding-bottom: 2.6em; }
 /* Top row mirrors the bottom row: name next to the band, then price, then houses furthest from it. */
-.side-top .tile-body { flex-direction: column-reverse; justify-content: flex-start; padding-top: 2.9em; }
-.side-left .tile-body { align-items: flex-end; text-align: right; padding-left: 40%; }
-.side-right .tile-body { align-items: flex-start; text-align: left; padding-right: 40%; }
-.kind-land.side-bottom .tile-body { padding-top: 0.2em; }
-.kind-land.side-top .tile-body { padding-bottom: 0.2em; }
-.kind-land.side-left .tile-body { padding-right: 0.3em; }
-.kind-land.side-right .tile-body { padding-left: 0.3em; }
-.tname { font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
-.tprice { color: var(--muted); font-size: 0.9em; }
-.glyph { font-size: 1.5em; line-height: 1; color: var(--lacquer); }
+.side-top .tile-body { flex-direction: column-reverse; justify-content: flex-start; padding-top: 2.6em; }
+.side-left .tile-body { align-items: flex-end; text-align: right; padding-left: 32%; }
+.side-right .tile-body { align-items: flex-start; text-align: left; padding-right: 32%; }
+/* Room between the band and the text, enough for Vietnamese accents above and letters like g / y below. */
+.kind-land.side-bottom .tile-body { padding-top: 0.35em; }
+.kind-land.side-top .tile-body { padding-bottom: 0.35em; }
+.kind-land.side-left .tile-body { padding-right: 0.4em; }
+.kind-land.side-right .tile-body { padding-left: 0.4em; }
+.tname { font-weight: 600; line-height: 1.18; overflow-wrap: break-word; }
+.tprice { color: var(--muted); font-size: 0.9em; line-height: 1.15; }
+.glyph { font-size: 1.25em; line-height: 1; color: var(--lacquer); }
 .glyph.big { font-size: 2.6em; }
 .kind-corner { background: var(--gold-soft); }
 .kind-chance .glyph { color: #c4572b; }
