@@ -219,6 +219,8 @@ footer { text-align: center; margin-top: 24px; }
 .card-pop.deck-chest { border-color: #2c6aa8; }
 .card-deck { font-weight: 900; letter-spacing: 0.3em; color: var(--lacquer); }
 .card-pop p { font-size: 1.1em; }
+.card-conds { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 auto 14px; text-align: left; }
+.card-cond { font-size: 1.02em; }
 .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--warn); color: #fff; padding: 8px 16px; border-radius: 10px; z-index: 100; cursor: pointer; box-shadow: var(--shadow); max-width: 90vw; }
 .net-status { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 14px; border-radius: 10px; z-index: 100; }
 

@@ -83,6 +83,35 @@ function useEscape(onEscape: () => void) {
   }, [onEscape]);
 }
 
+/** Card text: the story, then each condition ("Đất có chủ: ...", "Đất trống: ...") on its own line, label in bold. */
+function CardText({ text }: { text: string }) {
+  const [story, ...conds] = text.split('\n');
+  return (
+    <>
+      <p>{story}</p>
+      {conds.length > 0 && (
+        <div className="card-conds">
+          {conds.map((line, i) => {
+            const k = line.indexOf(':');
+            return (
+              <div key={i} className="card-cond">
+                {k > 0 ? (
+                  <>
+                    <b>{line.slice(0, k + 1)}</b>
+                    {line.slice(k + 1)}
+                  </>
+                ) : (
+                  line
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** A drawn card, shown to everyone; closes only with Esc, the X or "Đóng" (GitHub #5). */
 function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
   useEscape(onClose);
@@ -95,7 +124,7 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
           ×
         </button>
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
-        <p>{cardText(card)}</p>
+        <CardText text={cardText(card)} />
         <button className="btn" onClick={onClose}>
           Đóng
         </button>

@@ -186,9 +186,9 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 | 2 | Sếp réo lên công ty gấp. Về ô Bắt đầu, nhận 50. | `moveTo(0)` |
 | 3 | Có hẹn bia hơi với tụi bạn. Tiến tới Hàng Bài; qua Bắt đầu nhận 50. | `moveTo(24)` |
 | 4 | Nợ tiền nhà, bị chủ trọ đuổi. Tiến tới Cầu Giấy; qua Bắt đầu nhận 50. | `moveTo(11)` |
-| 5 | Tết về quê, bị hỏi "bao giờ cưới". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
-| 6 | Bị người yêu đá, đi Đà Lạt "chữa lành". Ra bến xe gần nhất. Có chủ: trả thuê gấp đôi. Chưa có chủ: được mua. | `nearest('station', rent ×2)` |
-| 7 | Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất; có chủ: tung lại, trả 4 × tổng. | `nearest('utility', ×4)` |
+| 5 | Tết về quê, bị hỏi "bao giờ cưới". Ra bến xe gần nhất.<br>Đất có chủ: trả thuê x2.<br>Đất trống: được mua. | `nearest('station', rent ×2)` |
+| 6 | Bị người yêu đá, đi Đà Lạt "chữa lành". Ra bến xe gần nhất.<br>Đất có chủ: trả thuê x2.<br>Đất trống: được mua. | `nearest('station', rent ×2)` |
+| 7 | Tiền điện tháng 6 gấp ba, đi cãi. Tới công ty gần nhất.<br>Đất có chủ: tung lại xúc xắc, trả 4 × tổng.<br>Đất trống: được mua. | `nearest('utility', ×4)` |
 | 8 | Cổ phiếu "lùa gà" lại lời. Nhận 10. | `gain(10)` |
 | 9 | Có anh "làm to" bảo kê. Thẻ Ra tù miễn phí. | `jailFreeCard` |
 | 10 | Quên khóa xe. Lùi 3 ô. | `moveBy(-3)` |
@@ -227,7 +227,7 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 | Bộ | Lời trên thẻ | Hiệu ứng (code) |
 | --- | --- | --- |
 | Cơ hội | Kẹt xe ngã tư Hàng Xanh. Mất 1 lượt. | `skipTurn(1)` |
-| Cơ hội | Đường ngập, xe chết máy. Lùi về bến xe gần nhất phía sau; có chủ thì trả thuê. | `nearestBack('station')` |
+| Cơ hội | Đường ngập, xe chết máy. Lùi về bến xe gần nhất phía sau.<br>Đất có chủ: trả thuê.<br>Đất trống: được mua. | `nearestBack('station')` |
 | Cơ hội | Sốt đất! Chọn 1 ô của bạn: thuê x2 tới lượt kế của bạn. | `landFever(1 round)` |
 | Cơ hội | Livestream xả kho cháy đơn. Nhận 30. | `gain(30)` |
 | Cơ hội | Mua đất dự án ma, cò ôm tiền chạy. Mất 30. | `pay(30)` |

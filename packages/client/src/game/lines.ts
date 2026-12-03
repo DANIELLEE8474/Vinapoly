@@ -9,7 +9,7 @@ export function eventsToLines(events: GameEvent[], name: (id: PlayerId | null) =
   const out: LogLine[] = [];
   for (const e of events) {
     if (e.e === 'card') {
-      out.push({ id: nextId++, text: `${name(e.player)} rút thẻ ${e.deck === 'chance' ? 'Cơ hội' : 'Khí vận'}: “${cardText(e.card)}”`, card: e.card });
+      out.push({ id: nextId++, text: `${name(e.player)} rút thẻ ${e.deck === 'chance' ? 'Cơ hội' : 'Khí vận'}: “${cardText(e.card).replace(/\n/g, ' ')}”`, card: e.card });
       continue;
     }
     const text = describe(e, name);
