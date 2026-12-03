@@ -118,22 +118,27 @@ footer { text-align: center; margin-top: 24px; }
 .tile.selected { outline: 2px solid var(--lacquer); z-index: 2; }
 .tile.mortgaged .tile-body { opacity: 0.45; }
 .tile.mortgaged::after { content: 'TC'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); color: var(--warn); font-weight: 800; border: 1px solid var(--warn); padding: 0 3px; }
-.band { position: absolute; }
-.side-bottom .band { top: 0; left: 0; right: 0; height: 1.3em; }
-.side-top .band { bottom: 0; left: 0; right: 0; height: 1.3em; }
-.side-left .band { right: 0; top: 0; bottom: 0; width: 1.3em; }
-.side-right .band { left: 0; top: 0; bottom: 0; width: 1.3em; }
-.tile-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px; gap: 1px; min-width: 0; }
+.band { flex: none; }
+/* The colour band is a strip in the tile's own layout (on the board's inner edge), not drawn over the tile: the text
+   area is whatever is left and clips at its own edge, so at any zoom or window size the name never runs under the
+   band. Bottom row: band on top; top row: band at the bottom; left column: band on the right; right column: on the left. */
+.tile.kind-land.side-bottom { flex-direction: column; }
+.tile.kind-land.side-top { flex-direction: column-reverse; }
+.tile.kind-land.side-left { flex-direction: row-reverse; }
+.tile.kind-land.side-right { flex-direction: row; }
+.side-bottom .band, .side-top .band { height: 1.3em; }
+.side-left .band, .side-right .band { width: 1.3em; }
+.tile-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px; gap: 1px; min-width: 0; min-height: 0; overflow: hidden; }
 /* Text sits by the colour band (the board's inner edge); the outer part of a tile is where tokens stand. */
 .side-bottom .tile-body { justify-content: flex-start; padding-bottom: 2.9em; }
 /* Top row mirrors the bottom row: name next to the band, then price, then houses furthest from it. */
 .side-top .tile-body { flex-direction: column-reverse; justify-content: flex-start; padding-top: 2.9em; }
 .side-left .tile-body { align-items: flex-end; text-align: right; padding-left: 40%; }
 .side-right .tile-body { align-items: flex-start; text-align: left; padding-right: 40%; }
-.kind-land.side-bottom .tile-body { padding-top: 1.5em; }
-.kind-land.side-top .tile-body { padding-bottom: 1.5em; }
-.kind-land.side-left .tile-body { padding-right: 1.6em; }
-.kind-land.side-right .tile-body { padding-left: 1.6em; }
+.kind-land.side-bottom .tile-body { padding-top: 0.2em; }
+.kind-land.side-top .tile-body { padding-bottom: 0.2em; }
+.kind-land.side-left .tile-body { padding-right: 0.3em; }
+.kind-land.side-right .tile-body { padding-left: 0.3em; }
 .tname { font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
 .tprice { color: var(--muted); font-size: 0.9em; }
 .glyph { font-size: 1.5em; line-height: 1; color: var(--lacquer); }

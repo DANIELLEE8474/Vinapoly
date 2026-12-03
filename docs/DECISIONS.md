@@ -419,3 +419,13 @@ lô đất, icon, và đổi quân cờ thành nhân vật 3D; giờ vẫn hiệ
 (`engine data/landmarks.ts`, `client game/TileArt.tsx`, `Pawn.tsx`, `Board.tsx`, `TileCard.tsx`, `MyHud.tsx`,
 `styles.css`, `client/src/assets/*/README.md`)
 
+**D40. Tên ô đất không bao giờ chạy dưới dải màu.** ⏳ *Chờ PO xem.* Theo PO: khi zoom / đổi cỡ cửa sổ, tên đất bị dải
+màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi hoàn tác theo PO vì nhìn tệ.)
+- Nguyên nhân: dải màu vẽ nổi (`position: absolute`) đè lên ô, chữ tránh nó bằng khoảng đệm tính bằng em; cột trái /
+  phải còn chừa 40% chiều ngang cho quân cờ. Ô hẹp hoặc thấp hơn tổng các khoảng đệm đó (khi zoom, cửa sổ hẹp) thì
+  phần chữ bị đẩy sang và nằm dưới dải màu.
+- Sửa: dải màu thành một phần bố cục của ô (flex: hàng dưới dải ở trên, hàng trên dải ở dưới, cột trái dải bên phải,
+  cột phải dải bên trái). Phần chữ chiếm chỗ còn lại và tự cắt ở mép của nó, nên ô nhỏ cỡ nào chữ cũng chỉ bị cắt bớt
+  chứ không đè lên dải màu. Bố cục và cỡ chữ ở kích thước bình thường giữ như cũ.
+(`client styles.css .band / .tile.kind-land / .tile-body`)
+
