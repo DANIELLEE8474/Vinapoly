@@ -20,7 +20,9 @@ import {
   notesFor,
   roundMoney,
   OWNABLE_TILES,
+  artKey,
   autoNotes,
+  slugify,
   cardText,
   LANDMARKS,
   tileLabel,
@@ -513,6 +515,19 @@ describe('landmark names (D37)', () => {
     expect(tileLabel(39, true)).toBe('Hà Nội');
     expect(tileLabel(39, false)).toBe(BOARD[39].name);
     expect(tileLabel(5, true)).toBe(BOARD[5].name); // stations keep their names
+  });
+
+  it('picture keys (D38): accent-free file names, one per street in each set', () => {
+    expect(slugify('Bến xe Mỹ Đình')).toBe('ben-xe-my-dinh');
+    expect(slugify('Nhà tù / Thăm tù')).toBe('nha-tu-tham-tu');
+    expect(artKey(39, false)).toBe('tiles/dong-khoi');
+    expect(artKey(39, true)).toBe('landmarks/ha-noi');
+    expect(artKey(5, true)).toBe('tiles/ben-xe-my-dinh'); // non-streets share the street-set picture
+    for (const set of [false, true]) {
+      const keys = lands.map((t) => artKey(t, set));
+      expect(new Set(keys).size).toBe(lands.length);
+      for (const k of keys) expect(k).toMatch(/^(tiles|landmarks)\/[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
   });
 
   it('cards that send you to a street name the place instead', () => {

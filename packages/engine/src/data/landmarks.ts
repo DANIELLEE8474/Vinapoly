@@ -52,3 +52,23 @@ export function cardText(id: string, landmarks: boolean): string {
   if (!landmarks || c.effect.k !== 'moveTo' || !LANDMARKS[c.effect.tile]) return c.text;
   return c.text.split(BOARD[c.effect.tile].name).join(LANDMARKS[c.effect.tile].place);
 }
+
+/** "Bến xe Mỹ Đình" -> "ben-xe-my-dinh": file-name-safe, no accents. */
+export function slugify(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Where a tile's picture lives, without the extension (D38): "tiles/<street or tile name>" for the street set and
+ * every non-street tile, "landmarks/<img>" for a street in the landmark set.
+ */
+export function artKey(tile: number, landmarks: boolean): string {
+  const lm = landmarks ? LANDMARKS[tile] : undefined;
+  return lm ? `landmarks/${lm.img}` : `tiles/${slugify(BOARD[tile]?.name ?? String(tile))}`;
+}

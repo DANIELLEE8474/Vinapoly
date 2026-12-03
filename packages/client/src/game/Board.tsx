@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapoly/engine';
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
+import { TileArt } from './TileArt';
+import { Pawn } from './Pawn';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -26,20 +28,6 @@ function hopPath(from: number, to: number, jailed: boolean): number[] {
   const dir = back <= 3 ? -1 : 1; // "Lùi 3 ô" cards walk backwards
   const steps = dir === 1 ? ahead : back;
   return Array.from({ length: steps }, (_, i) => (((from + dir * (i + 1)) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE);
-}
-
-/** A 3D pawn: shadow on the board, then base, body and head shaded from the player's colour. */
-function Pawn({ color, hop }: { color: string; hop: number }) {
-  return (
-    <>
-      <span className="pawn-shadow" />
-      <span key={hop} className={`pawn${hop ? ' hop' : ''}`} style={{ '--c': color } as CSSProperties}>
-        <span className="pawn-base" />
-        <span className="pawn-body" />
-        <span className="pawn-head" />
-      </span>
-    </>
-  );
 }
 
 /** Hop time per tile (ms) and how long the last hop takes to land (matches .pawn.hop in styles.css). */
@@ -148,7 +136,7 @@ function TokenLayer({ players, current, pawns }: { players: PlayerView['players'
             }}
             title={p.id}
           >
-            <Pawn color={playerColor(p.id)} hop={hops[p.id] ?? 0} />
+            <Pawn seat={p.id} color={playerColor(p.id)} hop={hops[p.id] ?? 0} />
           </div>
         );
       })}
@@ -167,9 +155,6 @@ export function cellOf(i: number): { row: number; col: number; side: 'bottom' | 
   if (i === 30) return { row: 1, col: 11, side: 'corner' };
   return { row: i - 29, col: 11, side: 'right' };
 }
-
-const CORNER_GLYPH: Record<string, string> = { go: '➜', jail: '▦', freeParking: '◎', goToJail: '⚑' };
-const KIND_GLYPH: Record<string, string> = { chance: '?', chest: '♦', tax: '$', station: '🚌', utility: '⚡' };
 
 /** Buildings in the owner's colour (same as their pawn). */
 function Houses({ n, color }: { n: number; color: string }) {
@@ -215,11 +200,7 @@ export function Board({
           >
             {t.kind === 'land' && <div className="band" style={{ background: GROUP_COLORS[t.group] }} />}
             <div className="tile-body">
-              {t.kind === 'corner' ? (
-                <span className="glyph big">{CORNER_GLYPH[t.corner]}</span>
-              ) : t.kind !== 'land' ? (
-                <span className="glyph">{KIND_GLYPH[t.kind]}</span>
-              ) : null}
+              <TileArt tile={i} where="board" />
               <span className="tname">{tileName(i)}</span>
               {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
               {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}

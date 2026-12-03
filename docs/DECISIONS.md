@@ -404,3 +404,18 @@ là các tỉnh / thành ở Việt Nam có danh lam thắng cảnh đặc trưn
 (`engine data/landmarks.ts`, `types.ts`, `server protocol.ts`, `client format.ts tileName / cardText`, `Board`,
 `TileCard`, `GameView`, `MyHud`, `TradeDialog`, `lines.ts`, `OptionsEditor`, test `landmark names (D37)`)
 
+**D38. Chỗ chờ hình cho ô, icon và quân cờ.** ⏳ *Chờ PO thêm hình.* Theo PO: làm sẵn chỗ để sau này thêm hình cho các
+lô đất, icon, và đổi quân cờ thành nhân vật 3D; giờ vẫn hiện như cũ, nhưng sau này đổi cho dễ.
+- **Ô và icon:** thả ảnh vào `client/src/assets/tiles/` (bộ tên đường, và mọi ô không phải đất) hoặc
+  `client/src/assets/landmarks/` (ô đất ở bộ danh lam D37), tên file = mã của ô (vd. `dong-khoi.webp`,
+  `ben-xe-my-dinh.png`, `co-hoi.svg`, `ha-long.webp`), build lại là hiện, không sửa code. README trong mỗi thư mục
+  liệt kê đủ mã. Mã sinh từ tên ô bỏ dấu (`engine data/landmarks.ts slugify / artKey`, có test).
+- Hình hiện ở: ô bàn cờ (trên tên, tối đa ~42% chiều cao ô; ô góc vừa khung), banner thẻ ô đất, thẻ đất trong HUD.
+  Chưa có hình: ô đất không thêm gì, ô khác giữ icon cũ (đã gom về `client game/TileArt.tsx`).
+- **Quân cờ:** tách ra `client game/Pawn.tsx` (chỉ lo vẽ; di chuyển, nhảy, đứng chung ô vẫn ở `Board.tsx`). Thả
+  `client/src/assets/pawns/p1..p6.<ext>` hoặc `default.<ext>` (ảnh nền trong suốt, chân ở cạnh dưới) là thay quân
+  CSS bằng hình. Nhân vật 3D thật sau này: sửa riêng `Pawn.tsx` (props `seat`, `color`, `hop`).
+- Đã thử: thả tạm một ảnh `bat-dau.svg` thì build nhận và đưa vào bản build; đã xoá ảnh thử.
+(`engine data/landmarks.ts`, `client game/TileArt.tsx`, `Pawn.tsx`, `Board.tsx`, `TileCard.tsx`, `MyHud.tsx`,
+`styles.css`, `client/src/assets/*/README.md`)
+

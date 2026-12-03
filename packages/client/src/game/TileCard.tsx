@@ -12,6 +12,7 @@ import {
   type PlayerView,
 } from '@vinapoly/engine';
 import { GROUP_COLORS, GROUP_NAMES, landmarksOn, money, playerColor, tileName } from './format';
+import { TileArt } from './TileArt';
 
 /** Details of one tile, with the build / sell / mortgage buttons that are legal right now. */
 export function TileCard({
@@ -46,6 +47,7 @@ export function TileCard({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal tile-card" onClick={(e) => e.stopPropagation()}>
         <div className="tc-head" style={{ background: t.kind === 'land' ? GROUP_COLORS[t.group] : '#3b2a22' }}>
+          <TileArt tile={tile} where="card" />
           <div className="tc-title">{tileName(tile)}</div>
           {landmarksOn() && LANDMARKS[tile] && <div className="tc-sub">{LANDMARKS[tile].sight}</div>}
           {t.kind === 'land' && <div className="tc-sub">Nhóm {GROUP_NAMES[t.group]}</div>}
