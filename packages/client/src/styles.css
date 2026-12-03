@@ -95,7 +95,7 @@ footer { text-align: center; margin-top: 24px; }
 /* ---------- game layout */
 .game { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 12px 12px 60px; max-width: 1700px; margin: 0 auto; }
 @media (max-width: 900px) { .game { grid-template-columns: 1fr; padding: 8px 8px 60px; } }
-.board-wrap { min-width: 0; container-type: inline-size; }
+.board-wrap { min-width: 0; }
 .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 12px; align-self: start; height: calc(100vh - 72px); }
 .side-scroll { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; overflow-y: auto; }
 @media (max-width: 900px) { .side { position: static; height: auto; } .side-scroll { overflow: visible; } }
@@ -103,15 +103,13 @@ footer { text-align: center; margin-top: 24px; }
 
 /* ---------- board */
 .board {
-  /* Always square (D39): the side is whatever fits both the column width and the screen height. Every size inside
-     is in em and the font follows the side, so zooming or resizing scales the whole board without text overlapping. */
-  --bs: min(100cqi, calc(100vh - 72px));
-  display: grid; width: var(--bs); height: var(--bs); margin: 0 auto;
+  /* Fills the screen (not forced square) with a deep outer ring, so tiles have room for both text and tokens. */
+  display: grid; width: 100%; height: calc(100vh - 72px); min-height: 600px; margin: 0 auto;
   grid-template-columns: 1.9fr repeat(9, 1fr) 1.9fr; grid-template-rows: 1.9fr repeat(9, 1fr) 1.9fr;
   position: relative; background: var(--board); border: 3px solid var(--lacquer); border-radius: 14px; padding: 3px; gap: 2px;
-  box-shadow: var(--shadow); font-size: calc(var(--bs) / 62);
+  box-shadow: var(--shadow); font-size: clamp(8px, 0.95vw, 14px);
 }
-@media (max-width: 900px) { .board { --bs: 100cqi; } }
+@media (max-width: 900px) { .board { font-size: clamp(5px, 1.8vw, 11px); height: auto; min-height: 0; aspect-ratio: 1; } }
 .tile {
   position: relative; border: none; background: var(--tile); border-radius: 4px; padding: 0; cursor: pointer;
   display: flex; flex-direction: column; overflow: hidden; text-align: center; min-width: 0; min-height: 0;
@@ -151,7 +149,7 @@ footer { text-align: center; margin-top: 24px; }
 .token.jailed { outline: 2px dashed #222; }
 @keyframes bob { 50% { transform: translateY(-2px); } }
 
-.board-center { grid-row: 2 / 11; grid-column: 2 / 11; padding: 3%; min-height: 0; min-width: 0; display: flex; overflow: auto; }
+.board-center { grid-row: 2 / 11; grid-column: 2 / 11; padding: 3%; min-height: 0; display: flex; }
 .center-inner { flex: 1; display: flex; flex-direction: column; gap: 0.6em; min-height: 0; font-size: max(11px, 1.15em); }
 .brand { text-align: center; font-weight: 800; font-size: 2.1em; color: var(--lacquer); letter-spacing: 0.04em; opacity: 0.9; }
 .brand small { display: block; font-size: 0.4em; letter-spacing: 0.3em; color: var(--muted); }
