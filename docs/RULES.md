@@ -272,7 +272,7 @@ Người còn lại cuối cùng sau khi mọi người khác phá sản là ng�
 
 ## Luật nhà phổ biến ở VN
 
-Khi tạo phòng (online hay chơi chung máy) **chỉ chọn được tiền khởi đầu và hệ số tiền thuê** (DECISIONS D32). Các luật còn lại cố định theo cột Mặc định bên dưới; engine vẫn giữ các cờ này để chạy lại ván cũ và để test.
+Khi tạo phòng (online hay chơi chung máy) **chỉ chọn được tiền khởi đầu, hệ số tiền thuê và cách kết thúc ván** (DECISIONS D32, D33). Các luật còn lại cố định theo cột Mặc định bên dưới; engine vẫn giữ các cờ này để chạy lại ván cũ và để test.
 
 | Flag | Luật | Mặc định |
 | --- | --- | --- |

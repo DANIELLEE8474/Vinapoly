@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { DEFAULT_OPTIONS, DENOMINATIONS, RENT_MULTS, START_BUNDLES, START_CASH_OPTIONS, type GameOptions } from '@vinapoly/engine';
 
 /**
- * Room options (DECISIONS D32): only the starting cash and the rent multiplier. Every other rule is fixed at its
+ * Room options (DECISIONS D32, D33): the starting cash, the rent multiplier and how the game ends. Every other rule is fixed at its
  * default (DEFAULT_OPTIONS: build on visit, pay with notes, play until one player is left, ...).
  */
 export function OptionsEditor({
@@ -15,6 +16,18 @@ export function OptionsEditor({
 }) {
   const startCash = options.startCash ?? DEFAULT_OPTIONS.startCash;
   const set = (k: keyof GameOptions, v: unknown) => onChange({ ...options, [k]: v });
+  const end: EndChoice = options.maxRounds ? 'rounds' : options.endMode === 'firstBankrupt' ? 'firstBankrupt' : 'lastStanding';
+  // The rounds box is typed freely and clamped when it loses focus.
+  const [roundsText, setRoundsText] = useState(String(options.maxRounds ?? MIN_ROUNDS));
+  useEffect(() => {
+    if (options.maxRounds) setRoundsText(String(options.maxRounds));
+  }, [options.maxRounds]);
+  const chooseEnd = (c: EndChoice) =>
+    onChange({
+      ...options,
+      endMode: c === 'firstBankrupt' ? 'firstBankrupt' : 'lastStanding',
+      maxRounds: c === 'rounds' ? clampRounds(Number(roundsText)) : null,
+    });
   return (
     <div className="options">
       <label className="opt">
@@ -40,6 +53,37 @@ export function OptionsEditor({
           ))}
         </select>
       </label>
+      <label className="opt">
+        <span>Kết thúc ván khi</span>
+        <select disabled={disabled} value={end} onChange={(e) => chooseEnd(e.target.value as EndChoice)}>
+          <option value="rounds">Hết số vòng (giàu nhất thắng)</option>
+          <option value="firstBankrupt">Có 1 người phá sản (giàu nhất thắng)</option>
+          <option value="lastStanding">Chỉ còn 1 người</option>
+        </select>
+      </label>
+      {end === 'rounds' && (
+        <label className="opt">
+          <span>Số vòng (ít nhất {MIN_ROUNDS})</span>
+          <input
+            type="number"
+            min={MIN_ROUNDS}
+            max={MAX_ROUNDS}
+            disabled={disabled}
+            value={roundsText}
+            onChange={(e) => setRoundsText(e.target.value)}
+            onBlur={() => {
+              const n = clampRounds(Number(roundsText));
+              setRoundsText(String(n));
+              if (n !== options.maxRounds) set('maxRounds', n);
+            }}
+          />
+        </label>
+      )}
     </div>
   );
 }
+
+type EndChoice = 'rounds' | 'firstBankrupt' | 'lastStanding';
+const MIN_ROUNDS = 30;
+const MAX_ROUNDS = 200;
+const clampRounds = (n: number) => Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, Math.floor(n) || MIN_ROUNDS));

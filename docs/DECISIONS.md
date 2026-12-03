@@ -342,3 +342,12 @@ tạo phòng, những góp ý đều được tính như chế độ mặc đị
   chỉ là giao diện không còn chỗ chọn.
 (`client screens/OptionsEditor.tsx`)
 
+**D33. Chọn cách kết thúc ván khi tạo phòng.** ⏳ *Chờ PO xem.* Theo PO, thêm lại mục "Kết thúc ván khi" với 3 lựa chọn:
+1. **Hết số vòng** (giàu nhất thắng): hiện thêm ô nhập số vòng, **ít nhất 30** (tối đa 200; gõ số ngoài khoảng thì
+   tự đưa về khi rời ô). Engine: `maxRounds = N` (vẫn kết thúc sớm nếu chỉ còn 1 người).
+2. **Có 1 người phá sản** (giàu nhất trong số còn lại thắng): `endMode = 'firstBankrupt'`.
+3. **Chỉ còn 1 người** (mặc định): `endMode = 'lastStanding'`, không giới hạn vòng.
+- Tự chốt: "ván" trong yêu cầu hiểu là **vòng** (mỗi người đi 1 lượt = 1 vòng), đúng cách engine đếm. Giới hạn 30
+  chỉ ở giao diện; server vẫn nhận 1..200 (test server dùng 15 vòng).
+(`client screens/OptionsEditor.tsx`)
+
