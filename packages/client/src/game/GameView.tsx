@@ -189,10 +189,10 @@ const DEBT_REASONS: Record<string, string> = {
   auction: 'tiền đấu giá',
 };
 
-function payTitle(a: Action, name: (id: PlayerId | null) => string): string {
+function payTitle(a: Action, name: (id: PlayerId | null) => string, view: PlayerView): string {
   switch (a.t) {
     case 'buy':
-      return 'Mua đất';
+      return view.phase.k === 'buy' ? `Mua ${tileName(view.phase.tile)}` : 'Mua đất';
     case 'build':
       return `Xây nhà ở ${tileName(a.tile)}`;
     case 'unmortgage':
@@ -569,7 +569,7 @@ export function GameView(props: GameViewProps) {
       {trading && me && <TradeDialog view={view} me={me} name={name} act={act} onClose={() => setTrading(false)} />}
       {paying && mePlayer && (
         <PayDialog
-          title={payTitle(paying, name)}
+          title={payTitle(paying, name, view)}
           amount={actionCost(view as unknown as GameState, paying) ?? 0}
           wallet={mePlayer.notes}
           onPay={(notes) => {

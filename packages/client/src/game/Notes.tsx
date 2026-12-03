@@ -12,7 +12,22 @@ export const NOTE_COLORS: Record<Denomination, string> = {
   10: '#9a7a2c',
 };
 
-function Bill({ d, count, onClick, title, dim }: { d: Denomination; count?: number; onClick?: () => void; title?: string; dim?: boolean }) {
+function Bill({
+  d,
+  count,
+  onClick,
+  title,
+  dim,
+  badge,
+}: {
+  d: Denomination;
+  count?: number;
+  onClick?: () => void;
+  title?: string;
+  dim?: boolean;
+  /** Always show the count (the pay dialog), not only above 1. */
+  badge?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -23,7 +38,7 @@ function Bill({ d, count, onClick, title, dim }: { d: Denomination; count?: numb
       title={title}
     >
       <span className="bill-value">{d}K</span>
-      {count !== undefined && count > 1 && <span className="bill-count">×{count}</span>}
+      {count !== undefined && (badge || count > 1) && <span className={badge ? 'bill-badge' : 'bill-count'}>×{count}</span>}
     </button>
   );
 }
@@ -54,54 +69,75 @@ export function PayDialog({
   const change = (d: Denomination, by: number) => setSel((s) => ({ ...s, [d]: Math.max(0, Math.min(have[d], s[d] + by)) }));
   const status =
     total === 0
-      ? { cls: '', text: 'Bấm vào tờ tiền trong ví để đưa ra.' }
+      ? { cls: '', text: 'Chọn tờ tiền trong ví để trả.' }
       : diff < 0
-        ? { cls: 'warn', text: `Còn thiếu ${money(-diff)}.` }
+        ? { cls: 'warn', text: `✕ Còn thiếu ${money(-diff)}` }
         : diff === 0
-          ? { cls: 'ok', text: 'Vừa đủ.' }
-          : { cls: 'over', text: `Dư ${money(diff)}: bạn sẽ được thối lại ${money(diff)}.` };
+          ? { cls: 'ok', text: '✓ Vừa đủ' }
+          : { cls: 'over', text: `! Dư ${money(diff)}: bạn sẽ được thối lại ${money(diff)}` };
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <div className="modal pay-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h3>{title}</h3>
-        <p className="pay-amount">
-          Cần trả <b>{money(amount)}</b>
-        </p>
-        <div className="pay-label">Ví của bạn</div>
-        <div className="wallet pick">
-          {DENOMINATIONS.map((d) => {
-            const left = have[d] - sel[d];
-            return have[d] > 0 ? (
-              <Bill key={d} d={d} count={left} dim={left === 0} onClick={left > 0 ? () => change(d, 1) : undefined} title={`Đưa 1 tờ ${d}K`} />
-            ) : null;
-          })}
+        <header className="pay-head">
+          <h3>{title}</h3>
+          <div className="pay-due">{money(amount)}</div>
+        </header>
+        <div className="pay-body">
+          <section className="pay-box">
+            <div className="pay-label">Ví của bạn · bấm tờ tiền để đưa ra</div>
+            <div className="wallet pick">
+              {DENOMINATIONS.map((d) => {
+                const left = have[d] - sel[d];
+                return have[d] > 0 ? (
+                  <Bill key={d} d={d} count={left} badge dim={left === 0} onClick={left > 0 ? () => change(d, 1) : undefined} title={`Đưa 1 tờ ${d}K`} />
+                ) : null;
+              })}
+            </div>
+          </section>
+          <section className="pay-box tray">
+            <div className="pay-label">Tiền đưa ra · bấm lại để lấy về</div>
+            <div className="wallet pick">
+              {total === 0 && <span className="muted pay-empty">Chưa chọn tờ nào</span>}
+              {DENOMINATIONS.filter((d) => sel[d] > 0).map((d) => (
+                <Bill key={d} d={d} count={sel[d]} badge onClick={() => change(d, -1)} title={`Lấy lại 1 tờ ${d}K`} />
+              ))}
+            </div>
+          </section>
+          <div className="pay-sum">
+            <div>
+              <span>Cần trả</span>
+              <b>{money(amount)}</b>
+            </div>
+            <div>
+              <span>Đưa ra</span>
+              <b>{money(total)}</b>
+            </div>
+            <div>
+              <span>Thối lại</span>
+              <b>{money(Math.max(0, diff))}</b>
+            </div>
+          </div>
+          <p className={`pay-status ${status.cls}`}>{status.text}</p>
         </div>
-        <div className="pay-label">Tiền đưa ra: {money(total)}</div>
-        <div className="wallet pick given">
-          {total === 0 && <span className="muted">(chưa chọn tờ nào)</span>}
-          {DENOMINATIONS.filter((d) => sel[d] > 0).map((d) => (
-            <Bill key={d} d={d} count={sel[d]} onClick={() => change(d, -1)} title={`Lấy lại 1 tờ ${d}K`} />
-          ))}
-        </div>
-        <p className={`pay-status ${status.cls}`}>{status.text}</p>
-        <div className="btn-row">
-          <button className="btn primary" disabled={diff < 0} onClick={() => onPay(sel)}>
-            Trả {money(total)}
-          </button>
-          <button className="btn" onClick={() => setSel(autoNotes(have, amount) ?? emptyWallet())}>
-            Chọn giúp
-          </button>
+        <footer className="pay-foot">
+          {onAutoPay && (
+            <button className="link-btn" onClick={onAutoPay}>
+              Bật tự động chi tiền
+            </button>
+          )}
+          <span className="pay-spacer" />
           {onCancel && (
             <button className="btn ghost" onClick={onCancel}>
               Huỷ
             </button>
           )}
-        </div>
-        {onAutoPay && (
-          <button className="link-btn" onClick={onAutoPay}>
-            Bật tự động chi tiền (không hỏi nữa)
+          <button className="btn" onClick={() => setSel(autoNotes(have, amount) ?? emptyWallet())}>
+            Chọn giúp
           </button>
-        )}
+          <button className="btn primary" disabled={diff < 0} onClick={() => onPay(sel)}>
+            Trả {money(total)}
+          </button>
+        </footer>
       </div>
     </div>
   );

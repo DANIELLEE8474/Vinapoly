@@ -393,17 +393,35 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .bill.clickable:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.25); }
 .bill.dim { opacity: 0.35; }
 .bill-count { font-weight: 600; font-size: 0.9em; opacity: 0.95; }
-.wallet.pick { gap: 8px; min-height: 2.6em; font-size: 1.25em; }
-.wallet.pick.given { padding: 6px; border: 1px dashed var(--line); border-radius: 8px; }
-.pay-dialog { max-width: 30em; }
-.pay-dialog h3 { margin: 0 0 4px; }
-.pay-amount { margin: 0 0 10px; font-size: 1.1em; }
-.pay-label { margin-top: 8px; font-size: 0.85em; color: var(--muted); }
-.pay-status { margin: 10px 0; font-weight: 600; }
-.pay-status.warn { color: var(--warn); }
-.pay-status.ok { color: #2a8a4a; }
-.pay-status.over { color: #b7791f; }
-.link-btn { margin-top: 8px; background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85em; }
+/* Pay dialog (D31): coloured header with the amount, wallet and tray boxes, a summary row, footer buttons. */
+.pay-dialog { max-width: 32em; overflow: hidden; border: 2px solid var(--gold); }
+.pay-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: linear-gradient(135deg, var(--lacquer), color-mix(in srgb, var(--lacquer) 70%, #000)); color: #fff; }
+.pay-head h3 { margin: 0; font-size: 1.15em; flex: 1; }
+.pay-due { font-size: 1.6em; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.pay-body { padding: 16px 18px 6px; display: flex; flex-direction: column; gap: 12px; }
+.pay-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; background: color-mix(in srgb, var(--gold-soft) 45%, var(--paper)); }
+.pay-box.tray { border-style: dashed; border-width: 2px; background: var(--paper); }
+.pay-label { font-size: 0.8em; color: var(--muted); margin-bottom: 8px; }
+.wallet.pick { gap: 10px; min-height: 2.4em; font-size: 1.2em; align-items: center; margin: 0; }
+.pay-empty { font-size: 0.8em; }
+.bill-badge {
+  position: absolute; top: -0.55em; right: -0.55em; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; border-radius: 999px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-size: 0.62em; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; text-shadow: none;
+}
+.wallet.pick .bill { min-width: 3.6em; height: 2em; border-width: 2px; border-color: color-mix(in srgb, var(--bill) 60%, #000); }
+.pay-sum { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.pay-sum > div { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; gap: 2px; }
+.pay-sum > div + div { border-left: 1px solid var(--line); }
+.pay-sum span { font-size: 0.75em; color: var(--muted); }
+.pay-sum b { font-size: 1.1em; font-variant-numeric: tabular-nums; }
+.pay-status { margin: 0; padding: 7px 12px; border-radius: 8px; font-weight: 700; text-align: center; background: var(--gold-soft); color: var(--muted); }
+.pay-status.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.pay-status.ok { background: color-mix(in srgb, #2a8a4a 14%, transparent); color: #2a8a4a; }
+.pay-status.over { background: color-mix(in srgb, #b7791f 16%, transparent); color: #9a6514; }
+.pay-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 18px 14px; border-top: 1px solid var(--line); margin-top: 10px; }
+.pay-spacer { flex: 1; }
+.link-btn { background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85em; }
 .autopay { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.8em; color: var(--muted); cursor: pointer; }
 
 /* ---------- My HUD (D36): docked at the bottom of the side column (bottom-right corner) */
