@@ -1,4 +1,4 @@
-// Bank notes (DECISIONS D31): the notes in a player's wallet, and the dialog to pick notes for a payment.
+// Bank notes (DECISIONS D31): note colours, and the dialog to pick notes for a payment.
 import { useState, type CSSProperties } from 'react';
 import { DENOMINATIONS, autoNotes, emptyWallet, toWallet, walletTotal, type Denomination, type Wallet } from '@vinapoly/engine';
 import { money } from './format';
@@ -25,20 +25,6 @@ function Bill({ d, count, onClick, title, dim }: { d: Denomination; count?: numb
       <span className="bill-value">{d}K</span>
       {count !== undefined && count > 1 && <span className="bill-count">×{count}</span>}
     </button>
-  );
-}
-
-/** The notes a player holds, largest first; nothing for an empty wallet. */
-export function WalletView({ notes }: { notes: Partial<Wallet> | undefined }) {
-  const w = toWallet(notes ?? {});
-  const held = DENOMINATIONS.filter((d) => w[d] > 0);
-  if (!held.length) return null;
-  return (
-    <div className="wallet" aria-label="Tiền trong ví">
-      {held.map((d) => (
-        <Bill key={d} d={d} count={w[d]} title={`${w[d]} tờ ${d}K`} />
-      ))}
-    </div>
   );
 }
 

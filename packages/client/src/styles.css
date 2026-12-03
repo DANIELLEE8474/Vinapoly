@@ -168,13 +168,15 @@ footer { text-align: center; margin-top: 24px; }
 .log-turn { color: var(--muted); font-weight: 600; margin-top: 4px; }
 
 /* ---------- side panel */
-.pcard { background: var(--paper); border: 1px solid var(--line); border-left: 6px solid; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.pcard { background: var(--paper); border: 1px solid var(--line); border-left: 7px solid; border-radius: 12px; padding: 11px 13px; cursor: pointer; font-size: 1.08em; }
+.pcard .pc-head .token { width: 1.35em; height: 1.35em; }
+.pcard .pc-head b { font-size: 1.08em; }
 .pcard.current { box-shadow: 0 0 0 2px var(--gold); }
 .pcard.me { background: var(--gold-soft); }
 .pcard.out { opacity: 0.5; }
 .pc-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pc-head .cash { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pc-tiles { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; align-items: center; }
+.pc-head .cash { margin-left: auto; font-weight: 800; font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.pc-tiles { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; align-items: center; }
 .mini { flex: none; width: 16px; height: 16px; border-radius: 3px; font-size: 10px; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .mini.mortgaged { opacity: 0.35; }
 .mini[data-group='brown'] { background: #8a5a3b; }

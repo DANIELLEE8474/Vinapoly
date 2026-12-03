@@ -17,7 +17,7 @@ import { Board, usePawnHops } from './Board';
 import { money, playerColor, tileName } from './format';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
-import { PayDialog, WalletView } from './Notes';
+import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
 
 export interface LogLine {
@@ -469,7 +469,6 @@ export function GameView(props: GameViewProps) {
                   {p.bankrupt && <span className="tag">phá sản</span>}
                   <span className="cash">{money(p.cash)}</span>
                 </div>
-                {!p.bankrupt && <WalletView notes={p.notes} />}
 
                 {!p.bankrupt && (
                   <div className="pc-tiles">
