@@ -322,14 +322,15 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   100% { transform: none; }
 }
 
-/* Houses: green walls, a two-tone roof (lit from the left) and a soft shadow. */
+/* Houses and hotels in the owner's colour (--c, like their pawn): walls in that colour, a darker roof,
+   lit from the left, with a soft shadow. */
 .houses { display: flex; gap: 0.12em; align-items: flex-end; filter: drop-shadow(0.06em 0.08em 0.04em rgba(0, 0, 0, 0.4)); }
 .house {
   width: 0.85em; height: 0.9em;
   clip-path: polygon(50% 0, 100% 42%, 100% 100%, 0 100%, 0 42%);
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 50%, rgba(0, 0, 0, 0.2) 50% 100%),
-    linear-gradient(#b5482a 0 42%, #2f9a58 42% 100%);
+    linear-gradient(color-mix(in srgb, var(--c, #2f9a58) 55%, #000) 0 42%, var(--c, #2f9a58) 42% 100%);
 }
 .hotel {
   width: 1.8em; height: 1.15em;
@@ -337,7 +338,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 50%, rgba(0, 0, 0, 0.22) 50% 100%),
     repeating-linear-gradient(90deg, transparent 0 0.22em, rgba(255, 240, 190, 0.85) 0.22em 0.38em, transparent 0.38em 0.5em) 0 0.45em / 100% 0.22em no-repeat,
-    linear-gradient(#7d1d14 0 22%, #c0392b 22% 100%);
+    linear-gradient(color-mix(in srgb, var(--c, #c0392b) 55%, #000) 0 22%, var(--c, #c0392b) 22% 100%);
 }
 
 /* Dice: bevelled cubes that tumble on every roll. */

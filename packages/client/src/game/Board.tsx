@@ -171,11 +171,13 @@ export function cellOf(i: number): { row: number; col: number; side: 'bottom' | 
 const CORNER_GLYPH: Record<string, string> = { go: '➜', jail: '▦', freeParking: '◎', goToJail: '⚑' };
 const KIND_GLYPH: Record<string, string> = { chance: '?', chest: '♦', tax: '$', station: '🚌', utility: '⚡' };
 
-function Houses({ n }: { n: number }) {
+/** Buildings in the owner's colour (same as their pawn). */
+function Houses({ n, color }: { n: number; color: string }) {
   if (!n) return null;
-  if (n === 5) return <div className="houses"><span className="hotel" title="Khách sạn" /></div>;
+  const style = { '--c': color } as CSSProperties;
+  if (n === 5) return <div className="houses" style={style}><span className="hotel" title="Khách sạn" /></div>;
   return (
-    <div className="houses">
+    <div className="houses" style={style}>
       {Array.from({ length: n }, (_, k) => (
         <span key={k} className="house" />
       ))}
@@ -221,7 +223,7 @@ export function Board({
               <span className="tname">{t.name}</span>
               {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
               {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
-              {ps && <Houses n={ps.houses} />}
+              {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}
             </div>
             {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
             {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
