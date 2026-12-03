@@ -42,14 +42,31 @@ function Pawn({ color, hop }: { color: string; hop: number }) {
   );
 }
 
-/** Tokens drawn over the board; each one hops tile by tile to where the game put it. */
-function TokenLayer({ players, current }: { players: PlayerView['players']; current: PlayerId }) {
+/** Hop time per tile (ms) and how long the last hop takes to land (matches .pawn.hop in styles.css). */
+const HOP_MS = 280;
+const HOP_MS_LONG = 150; // card trips across the board go quicker
+const LAND_MS = 260;
+
+export interface PawnHops {
+  /** Tile each pawn is drawn on right now. */
+  shown: Record<PlayerId, number>;
+  /** Hop counter per pawn (restarts the hop animation). */
+  hops: Record<PlayerId, number>;
+  /** Some pawn has not reached the tile the game put it on yet (or is still landing). */
+  moving: boolean;
+}
+
+/** Walks each pawn tile by tile to where the game put it. Lives in GameView so the log and prompts can
+ *  wait until the pawns have landed. */
+export function usePawnHops(players: PlayerView['players']): PawnHops {
   const alive = players.filter((p) => !p.bankrupt);
   const [shown, setShown] = useState<Record<PlayerId, number>>(() => Object.fromEntries(players.map((p) => [p.id, p.pos])));
   const [hops, setHops] = useState<Record<PlayerId, number>>({});
+  const [landing, setLanding] = useState(false);
   const shownRef = useRef(shown);
   shownRef.current = shown;
   const timers = useRef<Record<PlayerId, ReturnType<typeof setInterval>>>({});
+  const landTimer = useRef<ReturnType<typeof setTimeout>>();
   const targets = alive.map((p) => `${p.id}:${p.pos}:${p.inJail ? 1 : 0}`).join(',');
 
   useEffect(() => {
@@ -58,7 +75,9 @@ function TokenLayer({ players, current }: { players: PlayerView['players']; curr
       const path = hopPath(from, p.pos, p.inJail);
       if (!path.length) continue;
       clearInterval(timers.current[p.id]);
-      const ms = path.length > 12 ? 150 : 280; // card trips across the board go quicker
+      clearTimeout(landTimer.current);
+      setLanding(true);
+      const ms = path.length > 12 ? HOP_MS_LONG : HOP_MS;
       let i = 0;
       const tick = () => {
         const tile = path[i++];
@@ -67,13 +86,31 @@ function TokenLayer({ players, current }: { players: PlayerView['players']; curr
         if (i >= path.length) {
           clearInterval(timers.current[p.id]);
           delete timers.current[p.id];
+          clearTimeout(landTimer.current);
+          landTimer.current = setTimeout(() => setLanding(false), reducedMotion() ? 0 : LAND_MS);
         }
       };
       tick();
       if (i < path.length) timers.current[p.id] = setInterval(tick, ms);
     }
   }, [targets]);
-  useEffect(() => () => Object.values(timers.current).forEach((t) => clearInterval(t)), []);
+  useEffect(
+    () => () => {
+      Object.values(timers.current).forEach((t) => clearInterval(t));
+      clearTimeout(landTimer.current);
+    },
+    [],
+  );
+
+  // Checked during render too, so nothing about a move shows in the frame before the first hop starts.
+  const behind = alive.some((p) => (shown[p.id] ?? p.pos) !== p.pos);
+  return { shown, hops, moving: behind || landing };
+}
+
+/** Tokens drawn over the board, at the tiles `usePawnHops` has walked them to. */
+function TokenLayer({ players, current, pawns }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops }) {
+  const alive = players.filter((p) => !p.bankrupt);
+  const { shown, hops } = pawns;
 
   // Tokens sharing a tile stand side by side, up to three a row.
   const byTile = new Map<number, PlayerId[]>();
@@ -150,11 +187,13 @@ export function Board({
   view,
   selected,
   onSelect,
+  pawns,
   children,
 }: {
   view: PlayerView;
   selected: number | null;
   onSelect: (tile: number) => void;
+  pawns: PawnHops;
   children: ReactNode;
 }) {
   const festival = view.festivalTile;
@@ -190,7 +229,7 @@ export function Board({
         );
       })}
       <div className="board-center">{children}</div>
-      <TokenLayer players={view.players} current={view.turn.current} />
+      <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
     </div>
   );
 }

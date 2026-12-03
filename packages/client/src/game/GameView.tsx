@@ -12,7 +12,7 @@ import {
   type PlayerId,
   type PlayerView,
 } from '@vinapoly/engine';
-import { Board } from './Board';
+import { Board, usePawnHops } from './Board';
 import { money, playerColor, tileName } from './format';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
@@ -148,7 +148,13 @@ function Countdown({ deadline }: { deadline: number }) {
 }
 
 export function GameView(props: GameViewProps) {
-  const { view, legal, me, names, act, log, waitingFor } = props;
+  const { view, legal, me, names, act, waitingFor } = props;
+  // Pawns hop tile by tile; what a move caused (log lines, prompts, a drawn card, the buttons) waits until they land.
+  const pawns = usePawnHops(view.players);
+  const moving = pawns.moving;
+  const settledId = useRef(0);
+  if (!moving) settledId.current = props.log[props.log.length - 1]?.id ?? 0;
+  const log = useMemo(() => (moving ? props.log.filter((l) => l.id <= settledId.current) : props.log), [props.log, moving]);
   const [selected, setSelected] = useState<number | null>(null);
   const [trading, setTrading] = useState(false);
   const [bid, setBid] = useState(0);
@@ -198,8 +204,8 @@ export function GameView(props: GameViewProps) {
         <DeckCard
           deck="chest"
           count={view.decks.chest}
-          drawing={ph.k === 'draw' && ph.deck === 'chest'}
-          canDraw={!!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
+          drawing={!moving && ph.k === 'draw' && ph.deck === 'chest'}
+          canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
           onDraw={() => draw && act(draw)}
         />
         <div className="center-mid">
@@ -220,33 +226,32 @@ export function GameView(props: GameViewProps) {
         <DeckCard
           deck="chance"
           count={view.decks.chance}
-          drawing={ph.k === 'draw' && ph.deck === 'chance'}
-          canDraw={!!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
+          drawing={!moving && ph.k === 'draw' && ph.deck === 'chance'}
+          canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
           onDraw={() => draw && act(draw)}
         />
       </div>
 
-      {ph.k === 'draw' && (
+      {!moving && ph.k === 'draw' && (
         <div className="prompt">
           {draw ? (
             <>
-              Bạn được rút thẻ <b>{DECK_LABEL[ph.deck]}</b>: bấm vào bộ thẻ đang sáng để rút.
+              Bạn dừng ở <b>{DECK_LABEL[ph.deck]}</b>: bấm vào thẻ {DECK_LABEL[ph.deck]} đang sáng để rút.
             </>
           ) : (
             <>
-              {name(view.turn.current)} đang rút thẻ <b>{DECK_LABEL[ph.deck]}</b>.
+              {name(view.turn.current)} dừng ở <b>{DECK_LABEL[ph.deck]}</b> và đang rút thẻ.
             </>
           )}
         </div>
       )}
-      {ph.k === 'buy' && (
+      {!moving && ph.k === 'buy' && (
         <div className="prompt">
-          {has('buy') || has('decline') ? 'Mua' : `${name(view.turn.current)} đang cân nhắc mua`} <b>{tileName(ph.tile)}</b>
+          {name(view.turn.current)} dừng ở <b>{tileName(ph.tile)}</b>
           {isOwnable(BOARD[ph.tile]) && <> — giá {money((BOARD[ph.tile] as { price: number }).price)}</>}
-          {has('buy') || has('decline') ? '?' : ''}
         </div>
       )}
-      {ph.k === 'auction' && (
+      {!moving && ph.k === 'auction' && (
         <div className="prompt">
           {ph.seller ? <>{name(ph.seller)} bán </> : 'Đấu giá '}
           <b>{tileName(ph.tile)}</b>: {ph.high ? `${name(ph.high.player)} đang trả ${money(ph.high.amount)}` : 'chưa ai trả'}
@@ -254,25 +259,25 @@ export function GameView(props: GameViewProps) {
           Tới lượt trả giá: <b>{name(ph.active[ph.turn])}</b> · còn lại {ph.active.map(name).join(', ')}
         </div>
       )}
-      {ph.k === 'debt' && view.debts[0] && (
+      {!moving && ph.k === 'debt' && view.debts[0] && (
         <div className="prompt warn">
           {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bấm vào ô đất của mình để bán nhà, thế chấp hoặc
           đem đất ra đấu giá (không ai mua thì ngân hàng chào mua). Hết cách thì tuyên bố phá sản.
         </div>
       )}
-      {ph.k === 'bankOffer' && (
+      {!moving && ph.k === 'bankOffer' && (
         <div className="prompt">
           Không ai mua <b>{tileName(ph.tile)}</b>. Ngân hàng chào mua giá <b>{money(ph.amount)}</b>
           {ph.player !== me && <> — chờ {name(ph.player)} quyết định</>}.
         </div>
       )}
-      {ph.k === 'pickTile' && (
+      {!moving && ph.k === 'pickTile' && (
         <div className="prompt">
           {name(ph.player)}: bấm chọn 1 ô của bạn trên bàn để {ph.reason === 'festival' ? 'mở Lễ hội' : 'gây sốt đất'} (thuê x2).
         </div>
       )}
 
-      <fieldset className="actions" disabled={!!props.busy}>
+      <fieldset className="actions" disabled={!!props.busy || moving} style={moving ? { visibility: 'hidden' } : undefined}>
         {has('roll') && (
           <button className="btn primary" onClick={() => act(has('roll')!)}>
             {mePlayer?.inJail ? 'Thử tung đôi' : 'Tung xúc xắc'}
@@ -380,6 +385,7 @@ export function GameView(props: GameViewProps) {
       <div className="board-wrap">
         <Board
           view={view}
+          pawns={pawns}
           selected={selected}
           onSelect={(t) => {
             const pick = legal.find((a) => a.t === 'pickTile' && a.tile === t);
