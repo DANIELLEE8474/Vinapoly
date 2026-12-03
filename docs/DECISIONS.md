@@ -419,3 +419,14 @@ lô đất, icon, và đổi quân cờ thành nhân vật 3D; giờ vẫn hiệ
 (`engine data/landmarks.ts`, `client game/TileArt.tsx`, `Pawn.tsx`, `Board.tsx`, `TileCard.tsx`, `MyHud.tsx`,
 `styles.css`, `client/src/assets/*/README.md`)
 
+**D39. Bàn cờ luôn vuông, chữ co giãn theo bàn.** ⏳ *Chờ PO xem.* Theo PO: zoom in / out thì bàn vẫn co giãn nhưng giữ
+khung vuông để chữ không bị đè.
+- Cạnh bàn = min(chiều rộng cột bàn cờ, chiều cao màn hình − 72px) (`--bs`, dùng đơn vị container `cqi`); màn hình hẹp
+  (≤ 900px) thì bằng chiều rộng cột. Trước đây bàn rộng hết cột và cao hết màn hình (không vuông), cỡ chữ theo chiều
+  rộng cửa sổ nên tỉ lệ ô / chữ thay đổi khi zoom hoặc đổi cửa sổ.
+- Cỡ chữ của bàn = cạnh / 62 (≈ cỡ cũ ở màn 1400×900). Mọi thứ trong bàn (tên ô, giá, nhà, quân cờ, hình ô) tính bằng
+  em nên giữ đúng tỉ lệ ở mọi mức zoom.
+- Phần giữa bàn (lời nhắc, nút, xúc xắc) vẫn tối thiểu 11px cho dễ đọc; bàn nhỏ quá thì phần giữa cuộn được thay vì
+  tràn lên các ô.
+(`client styles.css .board / .board-wrap / .board-center`)
+
