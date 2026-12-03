@@ -169,7 +169,7 @@ footer { text-align: center; margin-top: 24px; }
 .banner .dot, .dot { width: 0.8em; height: 0.8em; border-radius: 50%; display: inline-block; }
 .countdown { font-variant-numeric: tabular-nums; color: var(--muted); }
 .countdown.hurry { color: var(--warn); }
-.dice { display: flex; justify-content: center; gap: 10px; }
+.dice { display: flex; justify-content: center; gap: 14px; }
 .prompt { text-align: center; background: var(--paper); border-radius: 10px; padding: 6px 10px; border: 1px solid var(--line); }
 .prompt.warn { border-color: var(--warn); }
 .actions { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -358,7 +358,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
 /* Dice: bevelled cubes that tumble on every roll. */
 .die {
-  width: 2.6em; height: 2.6em; border-radius: 9px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 4px;
+  width: 3.4em; height: 3.4em; border-radius: 11px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 4px;
   background: radial-gradient(circle at 30% 25%, #fff, #f1ebe0 60%, #d9cfbf);
   border: 1px solid #cbbfa9;
   box-shadow: inset -0.18em -0.22em 0 rgba(0, 0, 0, 0.12), inset 0.1em 0.12em 0 rgba(255, 255, 255, 0.9), 0.15em 0.25em 0.4em rgba(0, 0, 0, 0.3);
