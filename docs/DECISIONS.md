@@ -270,3 +270,20 @@ log là được".
   Chưa có nút xoá log: xoá file trong `data/logs/` nếu cần.
 (`server/src/hub.ts closeRoom / armEmpty / startFromLog / listLogs`, `store.ts LogStore`, `main.ts /api/logs`,
 `client Home / Online`, `docs/PROTOCOL.md`)
+
+## Xây nhà (03/12/2026)
+
+**D30. Dừng ở đất mình thì xây, mặc định bật.** ⏳ *Chờ PO chơi thử.* Theo PO: "lần này mua đất, lần sau đi đến
+đất đó, có quyền xây nhà và cứ thế nâng cấp từ từ", không cần sở hữu trọn nhóm màu như luật cổ điển.
+- Luật nhà `buildOnVisit` (tạo phòng có ô bật/tắt), **mặc định bật** vì PO chơi kiểu này. Tắt = luật cổ điển.
+  Phòng/log lưu trước D30 không có khoá này nên chạy lại theo luật cổ điển, không đổi kết quả.
+- Dừng ở ô đất (land) của mình, bằng xúc xắc hay thẻ di chuyển → được xây **1 cấp** trên đúng ô đó, trong lượt
+  đó, trước lần tung tiếp theo. Tự chốt: 1 cấp mỗi lần dừng (kể cả lên khách sạn); lượt vừa mua thì chưa xây;
+  bến xe / công ty không xây; ô thế chấp không xây (chuộc trước rồi xây trong cùng lần dừng thì được).
+- Không xây đều, không bán đều. Thế chấp, giao dịch, bán đất trả nợ chỉ cần ô đó không có nhà (luật cổ điển đòi
+  cả nhóm trống). Thuê x2 khi trọn nhóm, đất trống vẫn giữ.
+- Giao diện: dừng ở đất mình thì thanh hành động hiện nút "Xây nhà thứ N ở <ô> (−giá)". Bot (mức thường) tự xây
+  khi đủ tiền dự phòng.
+(`engine types.ts buildOnVisit / turn.visitBuild`, `resolve.ts land`, `actions.ts roll / build / sell`,
+`helpers.ts tileIsBare`, `server protocol.ts`, `client OptionsEditor / GameView / Online`, `fuzz`, test
+`build on visit (D30)`)

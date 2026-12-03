@@ -27,6 +27,10 @@ export interface GameOptions {
   endMode: EndMode;
   /** Every rent (land, stations, utilities) is multiplied by this (DECISIONS D24). One of RENT_MULTS. */
   rentMult: number;
+  /** Kiểu chơi online VN (DECISIONS D30): stopping on your own street lets you build one level there
+   *  (no colour group needed, no even building). Off = classic: build anywhere in a full colour group.
+   *  Rooms saved before D30 lack the key and replay as classic. */
+  buildOnVisit?: boolean;
 }
 
 export type EndMode = 'lastStanding' | 'firstBankrupt';
@@ -43,6 +47,7 @@ export const DEFAULT_OPTIONS: GameOptions = {
   maxRounds: null,
   endMode: 'lastStanding',
   rentMult: 2,
+  buildOnVisit: true,
 };
 
 /** Allowed values for `rentMult`. */
@@ -158,6 +163,8 @@ export interface TurnState {
   lastDice: [number, number] | null;
   /** Trade offers the current player made this turn (bots offer at most one per turn). */
   offers: number;
+  /** buildOnVisit: the own street just landed on, where one level may be built until the next roll / turn end. */
+  visitBuild?: number;
 }
 
 export interface LogEntry {

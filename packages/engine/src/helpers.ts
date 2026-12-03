@@ -49,8 +49,10 @@ export const groupHasBuildings = (s: GameState, group: ColorGroup): boolean =>
 export const groupHasMortgage = (s: GameState, group: ColorGroup): boolean =>
   GROUP_TILES[group].some((t) => s.props[t].mortgaged);
 
-/** A tile may change owner (trade) or be mortgaged only when its colour group has no buildings. */
+/** A tile may change owner (trade) or be mortgaged only when its colour group has no buildings
+ *  (buildOnVisit: only when the tile itself has none, since groups are not built evenly). */
 export function tileIsBare(s: GameState, tile: number): boolean {
+  if (s.init.options.buildOnVisit) return s.props[tile].houses === 0;
   const g = groupOf(tile);
   return g ? !groupHasBuildings(s, g) : true;
 }

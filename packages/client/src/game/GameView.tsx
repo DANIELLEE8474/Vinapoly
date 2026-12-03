@@ -327,6 +327,16 @@ export function GameView(props: GameViewProps) {
             Phá sản
           </button>
         )}
+        {view.init.options.buildOnVisit && has('build') && (() => {
+          const b = has('build') as Extract<Action, { t: 'build' }>;
+          const t = BOARD[b.tile];
+          const cost = t.kind === 'land' ? t.houseCost : 0;
+          return (
+            <button className="btn primary" onClick={() => act(b)}>
+              {view.props[b.tile]?.houses === 4 ? 'Nâng lên khách sạn' : `Xây nhà thứ ${(view.props[b.tile]?.houses ?? 0) + 1}`} ở {tileName(b.tile)} (−{money(cost)})
+            </button>
+          );
+        })()}
         {has('endTurn') && (
           <button className="btn primary" onClick={() => act(has('endTurn')!)}>
             Kết thúc lượt

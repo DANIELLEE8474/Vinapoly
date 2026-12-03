@@ -135,6 +135,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const sum = dice[0] + dice[1];
       s.turn.rolled = true;
       s.turn.lastDice = dice;
+      delete s.turn.visitBuild;
       ctx.emit({ e: 'rolled', player: p.id, dice, doubles });
       s.phase = { k: 'resolving' };
       if (p.inJail) {
@@ -319,11 +320,18 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (e) return e;
       const tile = BOARD[a.tile];
       if (tile.kind !== 'land') return err('NOT_LAND', 'Only streets take houses.');
-      if (!ownsGroup(s, a.player, tile.group)) return err('NO_MONOPOLY', 'You need the whole colour group.');
-      if (groupHasMortgage(s, tile.group)) return err('MORTGAGED', 'Lift every mortgage in the group first.');
       const h = s.props[a.tile].houses;
-      if (h >= 5) return err('MAXED', 'This tile already has a hotel.');
-      if (h !== Math.min(...groupHouses(s, a.tile))) return err('UNEVEN', 'Build evenly across the group.');
+      if (s.init.options.buildOnVisit) {
+        // D30: one level on the street you just stopped on; the group does not matter.
+        if (s.turn.visitBuild !== a.tile) return err('NOT_VISITED', 'Build only on your street you just landed on, once per stop.');
+        if (s.props[a.tile].mortgaged) return err('MORTGAGED', 'Lift the mortgage first.');
+        if (h >= 5) return err('MAXED', 'This tile already has a hotel.');
+      } else {
+        if (!ownsGroup(s, a.player, tile.group)) return err('NO_MONOPOLY', 'You need the whole colour group.');
+        if (groupHasMortgage(s, tile.group)) return err('MORTGAGED', 'Lift every mortgage in the group first.');
+        if (h >= 5) return err('MAXED', 'This tile already has a hotel.');
+        if (h !== Math.min(...groupHouses(s, a.tile))) return err('UNEVEN', 'Build evenly across the group.');
+      }
       if (h === 4 && s.bank.hotels < 1) return err('NO_HOTELS', 'The bank has no hotels left.');
       if (h < 4 && s.bank.houses < 1) return err('NO_HOUSES', 'The bank has no houses left.');
       if (player(s, a.player).cash < tile.houseCost) return err('NO_CASH', 'Not enough cash.');
@@ -341,6 +349,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       } else s.bank.houses--;
       ps.houses++;
       ctx.emit({ e: 'built', player: a.player, tile: a.tile, houses: ps.houses });
+      delete s.turn.visitBuild; // D30: one level per stop (unused when buildOnVisit is off)
     },
   },
 
@@ -350,7 +359,8 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (e) return e;
       const h = s.props[a.tile].houses;
       if (h === 0) return err('NO_BUILDINGS', 'Nothing to sell here.');
-      if (h !== Math.max(...groupHouses(s, a.tile))) return err('UNEVEN', 'Sell evenly across the group.');
+      if (!s.init.options.buildOnVisit && h !== Math.max(...groupHouses(s, a.tile)))
+        return err('UNEVEN', 'Sell evenly across the group.');
       return null;
     },
     apply(ctx, a) {

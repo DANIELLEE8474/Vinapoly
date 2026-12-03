@@ -1,6 +1,7 @@
 import { DEFAULT_OPTIONS, DENOMINATIONS, ECONOMY, RENT_MULTS, START_BUNDLES, START_CASH_OPTIONS, type GameOptions } from '@vinapoly/engine';
 
 const FLAGS: Array<[keyof GameOptions, string, string]> = [
+  ['buildOnVisit', 'Dừng ở đất mình thì xây', 'Mỗi lần dừng ở đất của mình được xây thêm 1 nhà (đủ 4 nhà thì lên khách sạn), không cần trọn nhóm màu. Tắt = luật cổ điển: trọn nhóm mới xây, xây đều.'],
   ['freeParkingPot', 'Hũ tiền Bãi đậu xe', 'Thuế/phạt dồn vào hũ, ai dừng ở Bãi đậu xe ăn hết'],
   ['doubleOnGo', `Dừng đúng Bắt đầu nhận ${2 * ECONOMY.salary}K`, `Thay vì ${ECONOMY.salary}K`],
   ['auction', 'Đấu giá', 'Ô bị từ chối mua được đem ra đấu giá cho mọi người'],
@@ -70,7 +71,7 @@ export function OptionsEditor({
       </label>
       {FLAGS.map(([k, label, hint]) => (
         <label key={k} className="opt check" title={hint}>
-          <input type="checkbox" disabled={disabled} checked={!!options[k]} onChange={(e) => set(k, e.target.checked)} />
+          <input type="checkbox" disabled={disabled} checked={!!(options[k] ?? DEFAULT_OPTIONS[k])} onChange={(e) => set(k, e.target.checked)} />
           <span>
             {label}
             <small>{hint}</small>

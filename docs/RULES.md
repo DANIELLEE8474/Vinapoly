@@ -134,6 +134,14 @@ Dừng ở ô chưa có chủ: mua theo giá in hoặc bỏ qua; bỏ qua thì �
 
 ## Xây nhà & khách sạn
 
+**Mặc định (luật nhà `buildOnVisit`, DECISIONS D30): dừng ở đất mình thì xây.** Mỗi lần dừng ở ô đất của mình
+(không phải bến xe, công ty) được xây thêm **1 cấp** trên đúng ô đó: trả giá nhà, 1 → 4 nhà, lần thứ 5 lên khách sạn.
+Không cần trọn nhóm màu, không phải xây đều. Lượt vừa mua thì chưa xây; quyền xây hết khi tung xúc xắc tiếp hoặc
+hết lượt. Ô đang thế chấp không xây được. Bán nhà cũng không phải bán đều; chỉ thế chấp / giao dịch / bán đất được
+ô không có nhà. Giới hạn 32 nhà / 12 khách sạn của ngân hàng vẫn giữ.
+
+Tắt `buildOnVisit` thì chơi luật cổ điển bên dưới.
+
 Chỉ được xây khi sở hữu trọn một nhóm màu và không ô nào trong nhóm đang thế chấp.
 
 - **Xây đều:** chênh lệch số nhà giữa các ô cùng nhóm tối đa 1. Muốn có nhà thứ 2 ở ô A thì mọi ô trong nhóm phải có ít nhất 1 nhà.
@@ -264,6 +272,7 @@ Mặc định tất cả tắt để ra đúng luật chuẩn; cho chủ phòng 
 | `doubleOnGo` | Dừng đúng ô Bắt đầu nhận 100 thay vì 50 | Tắt |
 | `auction` | Từ chối mua thì ô được đem ra đấu giá cho mọi người | Tắt |
 | `noRentInJail` | Chủ đất đang ở tù không thu thuê | Tắt |
+| `buildOnVisit` | Kiểu online VN: dừng ở đất mình thì xây thêm 1 cấp, không cần trọn nhóm (xem mục Xây nhà) | **Bật** |
 | `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bãi đậu xe) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |
 | `rentMult` | Hệ số tiền thuê: x1 (đúng bảng) · x1,5 · x2 · x3, áp cho đất, bến xe, công ty | x2 |
 | `startCash` | Tiền khởi đầu: 380K (1 tờ mỗi mệnh giá) hoặc 760K (2 tờ mỗi mệnh giá), xem D28 | 380 |

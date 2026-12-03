@@ -87,6 +87,7 @@ const OPTION_KEYS: Partial<Record<keyof GameOptions, 'boolean' | 'number' | 'rou
   doubleOnGo: 'boolean',
   auction: 'boolean',
   noRentInJail: 'boolean',
+  buildOnVisit: 'boolean',
   vnExpansion: 'boolean',
   maxRounds: 'rounds',
   endMode: 'endMode',

@@ -257,7 +257,11 @@ function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
         s.phase = { k: 'buy', tile: me.pos };
         return;
       }
-      if (ps.owner === me.id || ps.mortgaged) return;
+      if (ps.owner === me.id) {
+        if (s.init.options.buildOnVisit && tile.kind === 'land') s.turn.visitBuild = me.pos;
+        return;
+      }
+      if (ps.mortgaged) return;
       const owner = player(s, ps.owner);
       if (s.init.options.noRentInJail && owner.inJail) return;
       let dice = s.turn.lastDice ? s.turn.lastDice[0] + s.turn.lastDice[1] : 0;

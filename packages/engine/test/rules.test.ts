@@ -345,6 +345,65 @@ describe('building', () => {
   });
 });
 
+describe('build on visit (D30)', () => {
+  const visit = () => game({ options: { buildOnVisit: true } });
+  const build = (tile: number): Action => ({ t: 'build', player: 'p1', tile });
+  const cost = (tile: number) => (BOARD[tile] as { houseCost: number }).houseCost;
+
+  it('is the default for new games', () => {
+    expect(createGame({ seed: 'x', playerCount: 2 }).init.options.buildOnVisit).toBe(true);
+  });
+
+  it('stopping on your own street builds one level there, without the colour group', () => {
+    let s = landOn(own(visit(), 'p1', [6]), 'p1', 6).s;
+    expect(s.phase.k).toBe('postRoll');
+    expect(getLegalActions(s, 'p1')).toContainEqual(build(6));
+    s = act(s, build(6)).s;
+    expect(s.props[6].houses).toBe(1);
+    expect(cash(s, 'p1')).toBe(1500 - cost(6));
+    reject(s, build(6), 'NOT_VISITED'); // one level per stop
+  });
+
+  it('only on the street you stopped on, never right after buying it', () => {
+    reject(afterRoll(own(visit(), 'p1', [6])), build(6), 'NOT_VISITED');
+    const s = landOn(own(visit(), 'p1', [1, 6]), 'p1', 6).s;
+    reject(s, build(1), 'NOT_VISITED');
+    const bought = act(landOn(visit(), 'p1', 6).s, { t: 'buy', player: 'p1' }).s;
+    reject(bought, build(6), 'NOT_VISITED');
+  });
+
+  it('the permission ends with the next roll and with the turn', () => {
+    const s = landOn(own(visit(), 'p1', [6]), 'p1', 6).s;
+    expect(act(s, { t: 'endTurn', player: 'p1' }).s.turn.visitBuild).toBeUndefined();
+    const again = mod(s, (d) => {
+      d.turn.extraRoll = true;
+      d.turn.doublesCount = 1;
+    });
+    const rolled = roll(again, 'p1', 1, 2).s;
+    expect(rolled.turn.visitBuild).toBeUndefined();
+  });
+
+  it('the fifth stop turns 4 houses into a hotel', () => {
+    let s = landOn(own(visit(), 'p1', [6], 4), 'p1', 6).s;
+    s = act(s, build(6)).s;
+    expect(s.props[6].houses).toBe(5);
+    expect(s.bank).toEqual({ houses: 36, hotels: 11 });
+    reject(landOn(s, 'p1', 6).s, build(6), 'MAXED');
+  });
+
+  it('no even rule: sell any house, mortgage a bare street next to built ones', () => {
+    const s = mod(afterRoll(own(visit(), 'p1', [6, 8, 9])), (d) => (d.props[6].houses = 2));
+    expect(validateAction(s, { t: 'sell', player: 'p1', tile: 6 }).ok).toBe(true);
+    expect(validateAction(s, { t: 'mortgage', player: 'p1', tile: 8 }).ok).toBe(true);
+    reject(s, { t: 'mortgage', player: 'p1', tile: 6 }, 'HAS_BUILDINGS');
+  });
+
+  it('a mortgaged street cannot be built on', () => {
+    const s = landOn(mod(own(visit(), 'p1', [6]), (d) => (d.props[6].mortgaged = true)), 'p1', 6).s;
+    reject(s, build(6), 'MORTGAGED');
+  });
+});
+
 describe('mortgages', () => {
   it('pays half, costs half + 10% to lift, blocked by buildings in the group', () => {
     let s = own(afterRoll(game()), 'p1', [39, 37]);

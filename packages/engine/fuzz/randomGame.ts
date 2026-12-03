@@ -38,7 +38,8 @@ export function checkInvariants(s: GameState): void {
     if (ps.owner && s.players.find((p) => p.id === ps.owner)?.bankrupt) fail(`bankrupt owns ${t}`);
     const tile = BOARD[t];
     if (ps.houses && tile.kind !== 'land') fail(`building on ${t}`);
-    if (ps.houses && tile.kind === 'land') {
+    // Classic rules only: with buildOnVisit (D30) a street is built on its own, whatever its group.
+    if (ps.houses && tile.kind === 'land' && !s.init.options.buildOnVisit) {
       const g = GROUP_TILES[tile.group];
       if (!g.every((x) => s.props[x].owner === ps.owner)) fail(`building without group on ${t}`);
       if (g.some((x) => s.props[x].mortgaged)) fail(`building in mortgaged group ${t}`);
@@ -104,6 +105,7 @@ export function playGame(seed: number, maxSteps = 6000): { state: GameState; ste
     rentMult: [1, 1.5, 2, 3][rand(4)],
     endMode: rand(4) === 0 ? 'firstBankrupt' : 'lastStanding',
     startCash: START_CASH_OPTIONS[rand(START_CASH_OPTIONS.length)],
+    buildOnVisit: rand(2) === 0,
   };
   if (rand(3) === 0) options.festival = true;
   else if (rand(2) === 0) options.freeParkingPot = true;

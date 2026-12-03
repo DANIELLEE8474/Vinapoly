@@ -2,8 +2,9 @@ import { ECONOMY, applyAction, createGame, type Action, type CreateGameOptions, 
 
 export function game(opts: Partial<CreateGameOptions> = {}): GameState {
   // Tests use the printed rent table (rentMult 1) unless they ask otherwise.
+  // Tests use the classic group-building rules unless they ask for buildOnVisit (D30).
   // Tests start everyone on 1.500K (not the 380K default) so cash checks read as "1500 + change".
-  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts, options: { rentMult: 1, startCash: 1500, ...opts.options } });
+  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts, options: { rentMult: 1, startCash: 1500, buildOnVisit: false, ...opts.options } });
 }
 
 /** Copy of `s` changed by `f` (tests set up positions, owners, cash, decks directly). */
