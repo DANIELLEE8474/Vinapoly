@@ -38,7 +38,7 @@ test('a game against the computer', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
   await page.getByRole('button', { name: 'Chơi với máy' }).click();
-  await page.getByPlaceholder('VD: Tuấn').fill('An');
+  await page.getByLabel('Tên của bạn').fill('An');
   await page.screenshot({ path: shots('home-local') });
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await expect(page.locator('.board')).toBeVisible();
@@ -72,14 +72,14 @@ test('online: two players and a bot in one room', async ({ browser }) => {
   for (const p of [a, b]) p.on('pageerror', (e) => errors.push(String(e)));
 
   await a.goto('/');
-  await a.getByPlaceholder('VD: Tuấn').fill('An');
+  await a.getByLabel('Tên của bạn').fill('An');
   await a.getByRole('button', { name: 'Tạo phòng mới' }).click();
   const code = (await a.locator('.code').textContent())!.trim();
   expect(code).toMatch(/^[A-Z0-9]{5}$/);
   await a.getByRole('button', { name: '+ Bot' }).click();
 
   await b.goto(`/?room=${code}`);
-  await b.getByPlaceholder('VD: Tuấn').fill('Bình');
+  await b.getByLabel('Tên của bạn').fill('Bình');
   await b.getByRole('button', { name: 'Vào phòng' }).click();
   await expect(b.locator('.seats li', { hasText: 'Bình' })).toBeVisible();
   await b.getByRole('button', { name: 'Sẵn sàng' }).click();
@@ -98,7 +98,7 @@ test('online: two players and a bot in one room', async ({ browser }) => {
 
   // Reload: the same seat comes back.
   await b.reload();
-  await b.getByPlaceholder('VD: Tuấn').fill('Bình');
+  await b.getByLabel('Tên của bạn').fill('Bình');
   await b.getByRole('button', { name: 'Vào phòng' }).click();
   await expect(b.locator('.pcard.me')).toContainText('Bình');
   await a.screenshot({ path: shots('online-game') });

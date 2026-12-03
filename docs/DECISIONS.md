@@ -362,3 +362,13 @@ D34 có ô chọn số máy, PO bảo bỏ).
 - Test e2e đổi theo (bấm "Chơi với máy", nhập tên) và biết trả tiền trong hộp chọn tờ (D31: "Chọn giúp" rồi "Trả").
 (`client screens/Home.tsx`, `LocalGame.tsx`, `e2e tests/play.spec.ts`)
 
+**D35. Không bắt nhập tên: để trống thì thành "Shark N".** ⏳ *Chờ PO xem.* Theo PO: bỏ gợi ý "VD: Tuấn", ô tên để
+trống; không nhập vẫn cho vào game, tên là "Shark 1 / 2 / 3 / 4…" theo số người để trống. (Bản đầu bốc ngẫu nhiên
+Shark Hưng / Bình / Phú / Linh; PO đổi sang đánh số.)
+- Áp dụng cho cả tab online (tạo phòng, vào phòng, chơi tiếp ván đã lưu) và tab Chơi với máy. Nút không còn bị
+  khoá khi chưa có tên.
+- **Online:** client gửi tên trống; server (`hub.ts hello / createRoom / joinRoom`) đặt "Shark N" với N nhỏ nhất
+  chưa ai dùng trong phòng, lúc tạo hoặc vào phòng. Kết nối lại vẫn giữ tên đó. Tên trống không còn bị
+  `BAD_NAME`.
+- **Chơi với máy:** chỉ có 1 người nên là "Shark 1" (hoặc số kế tiếp nếu đã có bot tên "Shark 1").
+(`server hub.ts`, `client screens/Home.tsx`, `e2e tests/play.spec.ts`, test server "empty names")

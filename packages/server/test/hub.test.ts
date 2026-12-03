@@ -87,6 +87,23 @@ describe('hub', () => {
     hub.shutdown();
   });
 
+  it('empty names become Shark 1, Shark 2... in the room, and stay when hello repeats (D35)', () => {
+    const hub = new Hub({ log: quiet });
+    const a = join(hub, '');
+    expect(a.last('error')).toBeUndefined();
+    hub.handle(a, { type: 'createRoom', settings: { maxPlayers: 4, turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'An');
+    hub.handle(b, { type: 'joinRoom', code });
+    const c = join(hub, '   ');
+    hub.handle(c, { type: 'joinRoom', code });
+    expect(a.last('room')!.players.map((p) => p.name)).toEqual(['Shark 1', 'An', 'Shark 2']);
+    // The client re-sends hello with the empty name on every reconnect: the room keeps "Shark 2".
+    hub.handle(c, { type: 'hello', name: '' });
+    expect(a.last('room')!.players.map((p) => p.name)).toEqual(['Shark 1', 'An', 'Shark 2']);
+    hub.shutdown();
+  });
+
   it('a reconnect with the same token gets the seat back; the old socket is closed', () => {
     const hub = new Hub({ log: quiet });
     const a = join(hub, 'An');

@@ -46,7 +46,12 @@ interface Session {
   hash: string;
   name: string;
   room: string | null;
+  /** D35: the player left the name empty; they become "Shark N" (first free N) in the room they enter. */
+  autoName?: boolean;
 }
+
+/** D35: name for a player who left theirs empty. */
+const AUTO_NAME = 'Shark';
 
 interface Member {
   name: string;
@@ -401,8 +406,12 @@ export class Hub {
   }
 
   private hello(conn: Conn, ses: Session, msg: Extract<ClientMsg, { type: 'hello' }>): void {
-    const name = cleanName(msg.name);
+    // D35: an empty name is allowed; the room gives the player a "Shark N" name.
+    const auto = typeof msg.name === 'string' && !msg.name.trim();
+    const name = auto ? AUTO_NAME : cleanName(msg.name);
     if (!name) return this.err(conn, 'BAD_NAME', 'A name is 1-24 characters.');
+    if (auto) ses.autoName = true;
+    else delete ses.autoName;
     if (!ses.token) {
       ses.token = typeof msg.token === 'string' && TOKEN_RE.test(msg.token) ? msg.token : newToken();
       ses.hash = sha(ses.token);
@@ -413,8 +422,9 @@ export class Hub {
     for (const r of this.rooms.values()) {
       const m = r.members.find((x) => x.tokenHash === ses.hash);
       if (!m) continue;
-      // A rename that clashes with someone else in the room keeps the old name (GitHub #1).
-      if (nameTaken(name, r.members.filter((x) => x !== m).map((x) => x.name))) {
+      // A rename that clashes with someone else in the room keeps the old name (GitHub #1); so does an empty name.
+      if (auto) ses.name = m.name;
+      else if (nameTaken(name, r.members.filter((x) => x !== m).map((x) => x.name))) {
         ses.name = m.name;
         this.err(conn, 'NAME_TAKEN', 'Someone in this room already has that name.');
       } else m.name = name;
@@ -479,6 +489,7 @@ export class Hub {
       resume,
     };
     this.rooms.set(code, r);
+    if (ses.autoName) ses.name = freeName(AUTO_NAME, []);
     const m: Member = { name: ses.name, tokenHash: ses.hash, conn: null, ready: false, seat: null, disconnectedAt: null };
     r.members.push(m);
     this.o.log(`[room ${code}] created`);
@@ -493,6 +504,7 @@ export class Hub {
     if (mine) return this.attach(conn, ses, r, mine);
     if (r.state) return this.err(conn, 'ROOM_STARTED', 'This game has already started.');
     if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
+    if (ses.autoName) ses.name = freeName(AUTO_NAME, r.members.map((x) => x.name));
     // Names are unique in a room, ignoring case: "PlayerA" and "playera" clash (GitHub #1).
     if (nameTaken(ses.name, r.members.map((x) => x.name)))
       return this.err(conn, 'NAME_TAKEN', 'Someone in this room already has that name.');

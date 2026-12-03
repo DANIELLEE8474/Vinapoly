@@ -25,14 +25,15 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
       .then((l: LogInfo[]) => setLogs(Array.isArray(l) ? l.filter((x) => !x.finished) : []))
       .catch(() => setLogs([]));
   }, []);
-  const okName = name.trim().length > 0;
+  // D35: an empty name is fine. Online, the server names the player "Shark N" in the room; here it is "Shark 1".
+  const myName = (taken: string[] = []) => name.trim() || freeName('Shark', taken); // online sends '' and the server names the player
   const localNames = [name, ...bots];
   // GitHub #1: no two players or bots with the same name, ignoring case.
   const dupes = new Set(
     localNames.flatMap((n, i) => (n.trim() && localNames.some((m, k) => k !== i && nameKey(m) === nameKey(n)) ? [i] : [])),
   );
   const localPlayers = (): LocalSetup['players'] => [
-    { name: name.trim(), bot: false },
+    { name: myName(bots), bot: false },
     ...bots.map((b) => ({ name: b.trim(), bot: true })),
   ];
 
@@ -59,10 +60,10 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
         <div className="panel">
           <label className="field">
             Tên của bạn
-            <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="VD: Tuấn" />
+            <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="btn-row">
-            <button className="btn primary" disabled={!okName} onClick={() => onChoose({ k: 'online', name: name.trim(), join: null })}>
+            <button className="btn primary" onClick={() => onChoose({ k: 'online', name: name.trim(), join: null })}>
               Tạo phòng mới
             </button>
           </div>
@@ -75,7 +76,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
             />
             <button
               className="btn"
-              disabled={!okName || code.trim().length !== 5}
+              disabled={code.trim().length !== 5}
               onClick={() => onChoose({ k: 'online', name: name.trim(), join: code.trim() })}
             >
               Vào phòng
@@ -93,7 +94,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
                       <b>{new Date(l.savedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</b> · vòng {l.round} ·{' '}
                       {l.players.map((p) => p.name).join(', ')}
                     </span>
-                    <button className="btn small" disabled={!okName} onClick={() => onChoose({ k: 'online', name: name.trim(), join: null, fromLog: l.id })}>
+                    <button className="btn small" onClick={() => onChoose({ k: 'online', name: name.trim(), join: null, fromLog: l.id })}>
                       Chơi tiếp
                     </button>
                   </li>
@@ -118,7 +119,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
               <input
                 value={name}
                 maxLength={24}
-                placeholder="VD: Tuấn"
+                aria-label="Tên của bạn"
                 className={dupes.has(0) ? 'invalid' : undefined}
                 aria-invalid={dupes.has(0)}
                 onChange={(e) => setName(e.target.value)}
@@ -155,7 +156,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           <div className="btn-row">
             <button
               className="btn primary"
-              disabled={!okName || bots.some((b) => !b.trim()) || dupes.size > 0}
+              disabled={bots.some((b) => !b.trim()) || dupes.size > 0}
               onClick={() => onChoose({ k: 'local', setup: { players: localPlayers(), options } })}
             >
               Bắt đầu
