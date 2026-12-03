@@ -45,6 +45,9 @@ export function chooseAction(
 
   if (ph.k === 'draw') return has('drawCard')[0] ?? legal[0];
 
+  // D31: bots pay with auto-pay's notes (the legal action carries them).
+  if (ph.k === 'pay') return has('pay')[0] ?? null;
+
   if (ph.k === 'bankOffer') return has('acceptBankOffer')[0] ?? legal[0];
 
   if (ph.k === 'debt') {

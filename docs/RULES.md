@@ -14,6 +14,14 @@ Không có rule book "Monopoly Việt Nam" chính thức nào của Hasbro để
 
 **Đơn vị tiền:** nghìn đồng, hiển thị dạng `380K`. Có 5 mệnh giá: **200K, 100K, 50K, 20K, 10K** (DECISIONS D28). Tờ nhỏ nhất là 10K nên **mọi khoản tiền trong game đều chia hết cho 10K**: giá, tiền thuê, thuế, phạt, thẻ, thế chấp, lãi, đấu giá, giao dịch. Khoản nào tính theo tỉ lệ (thuê x1,5, thế chấp 50%, lãi 10%, bán nhà 50%) thì **làm tròn lên 10K**.
 
+**Ví tiền và trả bằng từng tờ** (luật nhà `chooseNotes`, mặc định bật, DECISIONS D31): mỗi người cầm tiền theo
+từng tờ (vốn 380K = 1 tờ mỗi mệnh giá). Mỗi lần chi (mua đất, xây nhà, chuộc đất, nộp phạt, trả thuê, thuế, thẻ,
+lãi, tiền đấu giá) người chơi tự chọn tờ trong ví: thiếu thì không trả được, dư thì được thối lại. **Người nhận
+thối** bằng tờ trong ví của họ; không có tờ phù hợp thì ngân hàng đổi lẻ giúp. Tiền nhận từ ngân hàng (lương,
+thẻ, thế chấp, bán nhà...) là ít tờ nhất. Trong ván, mỗi người có thể bật **Tự động chi tiền**: hệ thống chọn tờ
+giúp (đưa dư ít nhất, rồi ít tờ nhất). Bot và người hết giờ lượt cũng chi tự động. Tiền trong giao dịch giữa
+người chơi luôn chuyển tự động.
+
 ## Thành phần & thiết lập ván
 
 Mỗi người nhận một xấp tiền gồm mỗi mệnh giá một tờ: 200K + 100K + 50K + 20K + 10K = **380K** và đứng tại ô Bắt đầu; người tung tổng 2 xúc xắc cao nhất đi trước, sau đó đi theo chiều kim đồng hồ.
@@ -272,6 +280,7 @@ Mặc định tất cả tắt để ra đúng luật chuẩn; cho chủ phòng 
 | `doubleOnGo` | Dừng đúng ô Bắt đầu nhận 100 thay vì 50 | Tắt |
 | `auction` | Từ chối mua thì ô được đem ra đấu giá cho mọi người | Tắt |
 | `noRentInJail` | Chủ đất đang ở tù không thu thuê | Tắt |
+| `chooseNotes` | Trả tiền bằng từng tờ, tự chọn tờ trong ví (xem Đơn vị tiền) | **Bật** |
 | `buildOnVisit` | Kiểu online VN: dừng ở đất mình thì xây thêm 1 cấp, không cần trọn nhóm (xem mục Xây nhà) | **Bật** |
 | `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bãi đậu xe) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |
 | `rentMult` | Hệ số tiền thuê: x1 (đúng bảng) · x1,5 · x2 · x3, áp cho đất, bến xe, công ty | x2 |

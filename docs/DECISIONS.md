@@ -239,8 +239,7 @@ cho hợp lý với số vốn đó. (Bản đầu của D28 giữ vốn 1.500K 
 *Nhật ký phát triển / việc còn lại để làm tiếp hoặc review:*
 - [x] Thuê ô trống đều 10K và công ty thuê thấp: đã tăng (xem "Tăng tiền thuê" ở trên).
 - [ ] PO chơi thử bảng thuê mới; nếu ván kết thúc quá nhanh thì đổi mặc định sang x1,5.
-- [ ] Giao diện chưa hiện tiền dưới dạng từng tờ (ví tiền, trả tiền bằng tờ, thối tiền). Hiện chỉ có phần chọn vốn
-  ở màn hình tạo ván ghi rõ xấp tiền. Hàm `notesFor()` đã có sẵn để làm phần này.
+- [x] Hiện tiền dưới dạng từng tờ (ví tiền, trả tiền bằng tờ, thối tiền): làm ở D31.
 - [ ] Phòng online lưu trước bản này: `startCash` cũ (1.500 / 2.000 / 2.500) không còn hợp lệ ở server, phát lại
   với bảng giá mới sẽ cho số tiền khác. Nên xoá `data/rooms/` cũ khi cập nhật. Từ D29 phòng không còn
   người chơi thật sẽ tự đóng và chuyển sang `data/logs/`.
@@ -287,3 +286,45 @@ log là được".
 (`engine types.ts buildOnVisit / turn.visitBuild`, `resolve.ts land`, `actions.ts roll / build / sell`,
 `helpers.ts tileIsBare`, `server protocol.ts`, `client OptionsEditor / GameView / Online`, `fuzz`, test
 `build on visit (D30)`)
+
+## Ví tiền (03/12/2026)
+
+**D31. Tiền theo từng tờ, tự chọn tờ khi chi, có tự động chi.** ⏳ *Chờ PO chơi thử.* Theo PO: vẽ tờ tiền theo
+mệnh giá ở HUD, mỗi lần chi người chơi tự chọn tờ, kiểm tra thiếu / đủ / dư; có nút tự động chi trong ván.
+PO chốt: **người nhận thối**; dư thì cảnh báo nhưng vẫn cho trả; tiền nhận từ ngân hàng là ít tờ nhất; tự động chi
+mặc định tắt.
+- **Engine:** mỗi người có ví `notes` (số tờ mỗi mệnh giá), luôn cộng lại bằng `cash` (fuzz kiểm tra sau mỗi
+  bước). Mọi khoản thu/chi đi qua `gain()` (ngân hàng trả, ít tờ nhất) và `spend()` (đưa tờ, nhận thối).
+  Luật nhà `chooseNotes` mặc định bật; phòng/log lưu trước D31 không có khoá này nên mọi khoản tự trả (chạy lại
+  không đổi kết quả; ví được dựng lại = ít tờ nhất của số tiền).
+- **Khoản người chơi tự bấm** (mua đất, xây nhà, chuộc đất, nộp phạt ra tù): action mang theo `notes`. Thiếu
+  `notes` khi đang tự chọn tờ → `CHOOSE_NOTES`; tờ không có trong ví → `NOT_YOUR_NOTES`; chưa đủ →
+  `NOT_ENOUGH_NOTES`.
+- **Khoản bị thu** (thuê, thuế, thẻ, sửa nhà, trả mỗi người, lãi, phạt bắt buộc, tiền thắng đấu giá): ván dừng ở
+  bước mới **`pay`**, chờ người nợ gửi `pay { notes }`. Nợ vượt tiền mặt vẫn đi bước `debt` như cũ; gom đủ tiền
+  rồi thì sang `pay`. Tiền thắng đấu giá đất của người đang nợ được xếp lên đầu hàng nợ (người bán đang chờ khoản
+  này để trả nợ).
+- **Thối tiền:** người nhận lấy các tờ người trả đưa, rồi thối lại đúng phần dư bằng ít tờ nhất trong ví mình.
+  Không ghép được đúng số thì ngân hàng đổi lẻ: tách 1 tờ lớn hơn số thối thành (số thối + phần còn lại), không có
+  thì tách tờ nhỏ nhất xuống một bậc, lặp lại. Trả cho ngân hàng / hũ: ngân hàng thối ít tờ nhất. Trả mỗi người
+  chơi: ngân hàng thu rồi trả từng người.
+- **Tự động chi** (`setAutoPay`, công tắc "Tự động chi tiền" trong thẻ người chơi của mình, hoặc nút trong hộp trả
+  tiền): chọn tờ đưa dư ít nhất, rồi ít tờ nhất (`autoNotes`). Bật lúc đang được hỏi trả thì trả ngay. Bot và
+  server khi hết giờ lượt (`timeoutAction`) dùng đúng cách chọn này. Action hợp lệ do `getLegalActions` trả về
+  luôn kèm sẵn `notes` của tự động chi; giao diện thay bằng tờ người chơi chọn.
+- **Tự chốt:** tiền trong giao dịch giữa người chơi chuyển tự động (không có bước chọn tờ); thối tiền và đổi lẻ
+  hiện thành dòng log ("X đưa 50K, Y thối lại 20K", "Ngân hàng đổi tiền lẻ cho Y").
+- **Giao diện:** thẻ người chơi hiện tổng tiền và các tờ đang có (mệnh giá × số tờ). Hộp trả tiền: bấm tờ trong ví
+  để đưa ra, bấm lại để lấy về; báo "Còn thiếu" (không cho trả), "Vừa đủ", hoặc "Dư X: sẽ được thối lại X" (vẫn cho
+  trả); nút "Chọn giúp" điền sẵn lựa chọn của tự động chi. Màu tờ tiền là bảng màu riêng của game.
+
+*Việc còn lại:*
+- [ ] **Hiển thị Nợ ở HUD:** hiện chỉ có dòng nhắc ở giữa bàn khi đang ở bước `debt` ("X nợ 50K..."), thẻ người chơi
+  chưa hiện khoản nợ. Làm sau theo yêu cầu PO.
+- [ ] Giao dịch giữa người chơi chưa cho chọn tờ.
+- [ ] PO chơi thử: số tờ trong ví có thể nhiều dần (tiền thối, đổi lẻ); nếu rối mắt thì cân nhắc gom tờ nhỏ.
+(`engine data/money.ts Wallet / autoNotes / exactNotes`, `resolve.ts gain / spend / charge / walletOf`,
+`actions.ts notesError / actionCost / pay / setAutoPay`, `engine.ts getLegalActions / waitingFor`, `bot.ts`,
+`server hub.ts timeoutAction / protocol.ts`, `client game/Notes.tsx / GameView / format / OptionsEditor / Online`,
+fuzz, test `paying with notes (D31)`)
+

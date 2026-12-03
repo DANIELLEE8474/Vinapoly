@@ -4,6 +4,7 @@ import {
   CARD_BY_ID,
   ECONOMY,
   OWNABLE_TILES,
+  actionCost,
   isOwnable,
   netWorth,
   type Action,
@@ -16,6 +17,7 @@ import { Board, usePawnHops } from './Board';
 import { money, playerColor, tileName } from './format';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
+import { PayDialog, WalletView } from './Notes';
 
 export interface LogLine {
   id: number;
@@ -147,8 +149,39 @@ function Countdown({ deadline }: { deadline: number }) {
   return <span className={`countdown${left <= 10 ? ' hurry' : ''}`}>⏱ {left}s</span>;
 }
 
+const DEBT_REASONS: Record<string, string> = {
+  rent: 'tiền thuê',
+  tax: 'thuế',
+  card: 'theo thẻ',
+  repairs: 'sửa nhà',
+  jailFine: 'phạt ra tù',
+  interest: 'lãi đất thế chấp',
+  auction: 'tiền đấu giá',
+};
+
+function payTitle(a: Action, name: (id: PlayerId | null) => string): string {
+  switch (a.t) {
+    case 'buy':
+      return 'Mua đất';
+    case 'build':
+      return `Xây nhà ở ${tileName(a.tile)}`;
+    case 'unmortgage':
+      return `Chuộc ${tileName(a.tile)}`;
+    case 'payJailFine':
+      return 'Nộp phạt ra tù';
+    default:
+      return name(a.player);
+  }
+}
+
+function debtTitle(d: PlayerView['debts'][number], name: (id: PlayerId | null) => string): string {
+  const why = DEBT_REASONS[d.reason] ?? d.reason;
+  if (d.payees) return `Trả mỗi người chơi (${why})`;
+  return d.creditor ? `Trả ${why} cho ${name(d.creditor)}` : `Trả ${why} cho ngân hàng`;
+}
+
 export function GameView(props: GameViewProps) {
-  const { view, legal, me, names, act, waitingFor } = props;
+  const { view, legal, me, names, waitingFor } = props;
   // Pawns hop tile by tile; what a move caused (log lines, prompts, a drawn card, the buttons) waits until they land.
   const pawns = usePawnHops(view.players);
   const moving = pawns.moving;
@@ -162,6 +195,18 @@ export function GameView(props: GameViewProps) {
   const has = (t: Action['t']) => legal.find((a) => a.t === t);
   const ph = view.phase;
   const mePlayer = view.players.find((p) => p.id === me);
+  // D31: a player who picks notes chooses them before buying, building, lifting a mortgage or paying the fine,
+  // and when the game asks them to pay (phase 'pay'). Auto-pay sends the notes the legal action already carries.
+  const picksNotes = !!view.init.options.chooseNotes && !!mePlayer && !mePlayer.autoPay;
+  const [paying, setPaying] = useState<Action | null>(null);
+  const act = (a: Action) => {
+    if (picksNotes && a.player === me && (a.t === 'buy' || a.t === 'build' || a.t === 'unmortgage' || a.t === 'payJailFine')) {
+      setPaying(a);
+      return;
+    }
+    props.act(a);
+  };
+  const setAutoPay = (on: boolean) => me && props.act({ t: 'setAutoPay', player: me, on });
   const lastCard = useMemo(() => [...log].reverse().find((l) => l.card), [log]);
   const [shownCard, setShownCard] = useState<number | null>(null);
   useEffect(() => {
@@ -263,6 +308,11 @@ export function GameView(props: GameViewProps) {
         <div className="prompt warn">
           {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bấm vào ô đất của mình để bán nhà, thế chấp hoặc
           đem đất ra đấu giá (không ai mua thì ngân hàng chào mua). Hết cách thì tuyên bố phá sản.
+        </div>
+      )}
+      {!moving && ph.k === 'pay' && view.debts[0] && view.debts[0].debtor !== me && (
+        <div className="prompt">
+          {name(view.debts[0].debtor)} đang đếm tiền trả {money(view.debts[0].amount)}…
         </div>
       )}
       {!moving && ph.k === 'bankOffer' && (
@@ -418,6 +468,12 @@ export function GameView(props: GameViewProps) {
                   {p.bankrupt && <span className="tag">phá sản</span>}
                   <span className="cash">{money(p.cash)}</span>
                 </div>
+                {!p.bankrupt && <WalletView notes={p.notes} />}
+                {p.id === me && !p.bankrupt && view.init.options.chooseNotes && (
+                  <label className="autopay" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={!!p.autoPay} onChange={(e) => setAutoPay(e.target.checked)} /> Tự động chi tiền
+                  </label>
+                )}
                 {!p.bankrupt && (
                   <div className="pc-tiles">
                     {tiles.map((t) => (
@@ -484,6 +540,28 @@ export function GameView(props: GameViewProps) {
         <TileCard tile={selected} view={view} legal={legal} act={act} name={name} onClose={() => setSelected(null)} />
       )}
       {trading && me && <TradeDialog view={view} me={me} name={name} act={act} onClose={() => setTrading(false)} />}
+      {paying && mePlayer && (
+        <PayDialog
+          title={payTitle(paying, name)}
+          amount={actionCost(view as unknown as GameState, paying) ?? 0}
+          wallet={mePlayer.notes}
+          onPay={(notes) => {
+            props.act({ ...paying, notes } as Action);
+            setPaying(null);
+          }}
+          onCancel={() => setPaying(null)}
+        />
+      )}
+      {!moving && ph.k === 'pay' && view.debts[0]?.debtor === me && mePlayer && (
+        <PayDialog
+          key={`${view.log.length}`}
+          title={debtTitle(view.debts[0], name)}
+          amount={view.debts[0].amount}
+          wallet={mePlayer.notes}
+          onPay={(notes) => props.act({ t: 'pay', player: me!, notes })}
+          onAutoPay={() => setAutoPay(true)}
+        />
+      )}
       {lastCard?.card && shownCard === lastCard.id && <CardPopup card={lastCard.card} onClose={() => setShownCard(null)} />}
     </div>
   );

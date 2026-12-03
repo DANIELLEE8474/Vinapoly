@@ -1,9 +1,9 @@
 // Validation and application of every action type.
 import { BOARD, ECONOMY, GROUP_TILES, houseRefund, isOwnable, mortgageValue, unmortgageCost, interestOn } from './data/board';
-import { MONEY_UNIT, isMoney } from './data/money';
+import { MONEY_UNIT, hasNotes, isMoney, isWallet, walletTotal } from './data/money';
 import { CARD_BY_ID } from './data/cards';
 import { groupHasMortgage, groupOf, isAlive, ownsGroup, player, tileIsBare, type Ctx } from './helpers';
-import { charge, checkAuctionEnd, drawCard, goBankrupt, sendToJail, settle, startNextTurn, startSale } from './resolve';
+import { charge, checkAuctionEnd, drawCard, emitChange, gain, goBankrupt, payFirstDebt, picksNotes, sendToJail, settle, spend, startNextTurn, startSale, walletOf } from './resolve';
 import { rollDie } from './rng';
 import type { Action, ActionType, GameState, PlayerId, TradeSide } from './types';
 
@@ -22,6 +22,43 @@ interface ActionDef<T extends ActionType> {
 }
 
 const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
+
+/**
+ * Notes offered for a payment of `amount` (D31). Without notes: fine on auto-pay, refused for a player who
+ * picks notes. With notes: they must be the payer's and add up to at least the amount (change comes back).
+ */
+function notesError(s: GameState, id: PlayerId, notes: unknown, amount: number): ActionError | null {
+  if (notes === undefined) return picksNotes(s, id) ? err('CHOOSE_NOTES', 'Pick the notes to pay with.') : null;
+  if (!isWallet(notes)) return err('BAD_NOTES', 'Malformed notes.');
+  if (!hasNotes(walletOf(player(s, id)), notes)) return err('NOT_YOUR_NOTES', 'You do not hold those notes.');
+  if (walletTotal(notes) < amount) return err('NOT_ENOUGH_NOTES', 'Those notes do not cover the amount.');
+  return null;
+}
+
+const unmortgagePrice = (s: GameState, tile: number): number =>
+  s.props[tile]?.liftAtPar ? mortgageValue(tile) : unmortgageCost(tile);
+
+/** What a paying action costs right now (D31: the notes offered must cover it), or null for other actions. */
+export function actionCost(s: GameState, a: Action): number | null {
+  switch (a.t) {
+    case 'buy': {
+      const tile = s.phase.k === 'buy' ? BOARD[s.phase.tile] : null;
+      return tile && isOwnable(tile) ? tile.price : null;
+    }
+    case 'build': {
+      const tile = isTile(a.tile) ? BOARD[a.tile] : null;
+      return tile?.kind === 'land' ? tile.houseCost : null;
+    }
+    case 'unmortgage':
+      return isTile(a.tile) && isOwnable(BOARD[a.tile]) ? unmortgagePrice(s, a.tile) : null;
+    case 'payJailFine':
+      return ECONOMY.jailFine;
+    case 'pay':
+      return s.debts[0]?.amount ?? null;
+    default:
+      return null;
+  }
+}
 const isTile = (x: unknown): x is number => isInt(x) && x >= 0 && x < BOARD.length;
 
 function needCurrent(s: GameState, id: PlayerId, ...phases: GameState['phase']['k'][]): ActionError | null {
@@ -90,8 +127,8 @@ function transferSide(ctx: Ctx, from: PlayerId, to: PlayerId, side: TradeSide): 
   const s = ctx.s;
   const a = player(s, from);
   const b = player(s, to);
-  a.cash -= side.cash;
-  b.cash += side.cash;
+  // D31: cash in a trade changes hands automatically (auto-pay's notes, change from the receiver).
+  emitChange(ctx, from, to, spend(s, from, side.cash, to));
   for (const t of side.tiles) {
     s.props[t].owner = to;
     if (s.props[t].mortgaged) s.props[t].liftAtPar = true;
@@ -175,11 +212,11 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const p = player(s, a.player);
       if (!p.inJail) return err('NOT_IN_JAIL', 'You are not in jail.');
       if (p.cash < ECONOMY.jailFine) return err('NO_CASH', 'Not enough cash for the fine.');
-      return null;
+      return notesError(s, a.player, a.notes, ECONOMY.jailFine);
     },
     apply(ctx, a) {
       const p = player(ctx.s, a.player);
-      charge(ctx, { debtor: p.id, amount: ECONOMY.jailFine, creditor: null, toPot: true, reason: 'jailFine' });
+      charge(ctx, { debtor: p.id, amount: ECONOMY.jailFine, creditor: null, toPot: true, reason: 'jailFine' }, a.notes ?? 'auto');
       p.inJail = false;
       p.jailTurns = 0;
       ctx.emit({ e: 'leftJail', player: p.id, how: 'fine' });
@@ -211,8 +248,9 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (e) return e;
       if (s.phase.k !== 'buy') return e;
       const tile = BOARD[s.phase.tile];
-      if (isOwnable(tile) && player(s, a.player).cash < tile.price) return err('NO_CASH', 'Not enough cash.');
-      return null;
+      if (!isOwnable(tile)) return null;
+      if (player(s, a.player).cash < tile.price) return err('NO_CASH', 'Not enough cash.');
+      return notesError(s, a.player, a.notes, tile.price);
     },
     apply(ctx, a) {
       const s = ctx.s;
@@ -220,9 +258,10 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const tileNo = s.phase.tile;
       const tile = BOARD[tileNo];
       if (!isOwnable(tile)) return;
-      player(s, a.player).cash -= tile.price;
+      const h = spend(s, a.player, tile.price, null, a.notes);
       s.props[tileNo].owner = a.player;
       ctx.emit({ e: 'bought', player: a.player, tile: tileNo, price: tile.price });
+      emitChange(ctx, a.player, null, h);
       s.phase = { k: 'resolving' };
       settle(ctx);
     },
@@ -335,20 +374,21 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (h === 4 && s.bank.hotels < 1) return err('NO_HOTELS', 'The bank has no hotels left.');
       if (h < 4 && s.bank.houses < 1) return err('NO_HOUSES', 'The bank has no houses left.');
       if (player(s, a.player).cash < tile.houseCost) return err('NO_CASH', 'Not enough cash.');
-      return null;
+      return notesError(s, a.player, a.notes, tile.houseCost);
     },
     apply(ctx, a) {
       const s = ctx.s;
       const tile = BOARD[a.tile];
       if (tile.kind !== 'land') return;
       const ps = s.props[a.tile];
-      player(s, a.player).cash -= tile.houseCost;
+      const h = spend(s, a.player, tile.houseCost, null, a.notes);
       if (ps.houses === 4) {
         s.bank.hotels--;
         s.bank.houses += 4;
       } else s.bank.houses--;
       ps.houses++;
       ctx.emit({ e: 'built', player: a.player, tile: a.tile, houses: ps.houses });
+      emitChange(ctx, a.player, null, h);
       delete s.turn.visitBuild; // D30: one level per stop (unused when buildOnVisit is off)
     },
   },
@@ -382,7 +422,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
         ps.houses--;
         refund = half;
       }
-      player(s, a.player).cash += refund;
+      gain(s, a.player, refund);
       ctx.emit({ e: 'sold', player: a.player, tile: a.tile, houses: ps.houses, refund });
       settle(ctx);
     },
@@ -401,7 +441,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const amount = mortgageValue(a.tile);
       ps.mortgaged = true;
       delete ps.liftAtPar;
-      player(ctx.s, a.player).cash += amount;
+      gain(ctx.s, a.player, amount);
       ctx.emit({ e: 'mortgaged', player: a.player, tile: a.tile, amount });
       settle(ctx);
     },
@@ -414,17 +454,18 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       if (e) return e;
       const ps = s.props[a.tile];
       if (!ps.mortgaged) return err('NOT_MORTGAGED', 'Not mortgaged.');
-      const cost = ps.liftAtPar ? mortgageValue(a.tile) : unmortgageCost(a.tile);
+      const cost = unmortgagePrice(s, a.tile);
       if (player(s, a.player).cash < cost) return err('NO_CASH', 'Not enough cash.');
-      return null;
+      return notesError(s, a.player, a.notes, cost);
     },
     apply(ctx, a) {
       const ps = ctx.s.props[a.tile];
-      const amount = ps.liftAtPar ? mortgageValue(a.tile) : unmortgageCost(a.tile);
-      player(ctx.s, a.player).cash -= amount;
+      const amount = unmortgagePrice(ctx.s, a.tile);
+      const h = spend(ctx.s, a.player, amount, null, a.notes);
       ps.mortgaged = false;
       delete ps.liftAtPar;
       ctx.emit({ e: 'unmortgaged', player: a.player, tile: a.tile, amount });
+      emitChange(ctx, a.player, null, h);
     },
   },
 
@@ -505,7 +546,7 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const s = ctx.s;
       if (s.phase.k !== 'bankOffer') return;
       const { tile, amount } = s.phase;
-      player(s, a.player).cash += amount;
+      gain(s, a.player, amount);
       s.props[tile] = { owner: null, houses: 0, mortgaged: false };
       if (s.fever?.tile === tile) s.fever = null;
       ctx.emit({ e: 'soldToBank', player: a.player, tile, amount });
@@ -536,6 +577,38 @@ export const ACTIONS: { [T in ActionType]: ActionDef<T> } = {
       const d = ctx.s.debts[0];
       goBankrupt(ctx, a.player, d.payees ? null : d.creditor);
       settle(ctx);
+    },
+  },
+
+  /** D31: the debtor pays debts[0] with the notes they picked. */
+  pay: {
+    validate(s, a) {
+      if (s.phase.k !== 'pay' || s.debts[0]?.debtor !== a.player) return err('WRONG_PHASE', 'Nothing for you to pay now.');
+      if (a.notes === undefined) return err('CHOOSE_NOTES', 'Pick the notes to pay with.');
+      return notesError(s, a.player, a.notes, s.debts[0].amount);
+    },
+    apply(ctx, a) {
+      ctx.s.phase = { k: 'resolving' };
+      payFirstDebt(ctx, a.notes);
+      settle(ctx);
+    },
+  },
+
+  /** D31: switch auto-pay on or off, any time; switching it on while asked to pay pays at once. */
+  setAutoPay: {
+    validate(_s, a) {
+      return typeof a.on === 'boolean' ? null : err('BAD_ACTION', 'on must be true or false.');
+    },
+    apply(ctx, a) {
+      const s = ctx.s;
+      const p = player(s, a.player);
+      if (a.on) p.autoPay = true;
+      else delete p.autoPay;
+      ctx.emit({ e: 'autoPay', player: a.player, on: a.on });
+      if (a.on && s.phase.k === 'pay' && s.debts[0]?.debtor === a.player) {
+        s.phase = { k: 'resolving' };
+        settle(ctx);
+      }
     },
   },
 

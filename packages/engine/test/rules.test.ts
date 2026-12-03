@@ -20,6 +20,9 @@ import {
   notesFor,
   roundMoney,
   OWNABLE_TILES,
+  autoNotes,
+  toWallet,
+  walletTotal,
   validateAction,
   waitingFor,
   type Action,
@@ -357,7 +360,7 @@ describe('build on visit (D30)', () => {
   it('stopping on your own street builds one level there, without the colour group', () => {
     let s = landOn(own(visit(), 'p1', [6]), 'p1', 6).s;
     expect(s.phase.k).toBe('postRoll');
-    expect(getLegalActions(s, 'p1')).toContainEqual(build(6));
+    expect(getLegalActions(s, 'p1').some((a) => a.t === 'build' && a.tile === 6)).toBe(true);
     s = act(s, build(6)).s;
     expect(s.props[6].houses).toBe(1);
     expect(cash(s, 'p1')).toBe(1500 - cost(6));
@@ -401,6 +404,92 @@ describe('build on visit (D30)', () => {
   it('a mortgaged street cannot be built on', () => {
     const s = landOn(mod(own(visit(), 'p1', [6]), (d) => (d.props[6].mortgaged = true)), 'p1', 6).s;
     reject(s, build(6), 'MORTGAGED');
+  });
+});
+
+describe('paying with notes (D31)', () => {
+  // 380K start: one note of each value. Tile 1 costs 20K, tile 6 costs 30K and rents for 10K bare.
+  const notesGame = () => game({ options: { chooseNotes: true, startCash: 380 } });
+  const notes = (s: GameState, id: string) => toWallet(pl(s, id).notes);
+  const consistent = (s: GameState) => {
+    for (const p of s.players) expect(walletTotal(p.notes)).toBe(p.cash);
+  };
+
+  it('starts every player with the dealt bundle, and auto-pay off', () => {
+    const s = createGame({ seed: 'x', playerCount: 2 });
+    expect(s.init.options.chooseNotes).toBe(true);
+    expect(toWallet(s.players[0].notes)).toEqual({ 200: 1, 100: 1, 50: 1, 20: 1, 10: 1 });
+    expect(s.players[0].autoPay).toBeUndefined();
+  });
+
+  it('auto-pay picks the least overpayment, then the fewest notes', () => {
+    const w = { 200: 1, 100: 1, 50: 1, 20: 1, 10: 1 };
+    expect(autoNotes(w, 30)).toEqual({ 200: 0, 100: 0, 50: 0, 20: 1, 10: 1 });
+    expect(autoNotes(w, 40)).toEqual({ 200: 0, 100: 0, 50: 1, 20: 0, 10: 0 }); // 50 (10 over) beats nothing exact
+    expect(autoNotes({ 200: 1, 100: 0, 50: 0, 20: 0, 10: 0 }, 10)).toEqual({ 200: 1, 100: 0, 50: 0, 20: 0, 10: 0 });
+    expect(autoNotes({ 200: 0, 100: 0, 50: 0, 20: 0, 10: 2 }, 30)).toBeNull();
+  });
+
+  it('buying needs notes that cover the price; the bank gives change in the fewest notes', () => {
+    const s = landOn(notesGame(), 'p1', 1).s;
+    reject(s, { t: 'buy', player: 'p1' }, 'CHOOSE_NOTES');
+    reject(s, { t: 'buy', player: 'p1', notes: { 10: 1 } }, 'NOT_ENOUGH_NOTES');
+    reject(s, { t: 'buy', player: 'p1', notes: { 50: 2 } }, 'NOT_YOUR_NOTES');
+    reject(s, { t: 'buy', player: 'p1', notes: { 7: 1 } as never }, 'BAD_NOTES');
+    const r = act(s, { t: 'buy', player: 'p1', notes: { 50: 1 } });
+    expect(cash(r.s, 'p1')).toBe(360);
+    expect(notes(r.s, 'p1')).toEqual({ 200: 1, 100: 1, 50: 0, 20: 2, 10: 2 }); // 50 in, 30 change = 20 + 10
+    expect(r.ev).toContainEqual({ e: 'change', from: 'p1', to: null, given: 50, change: 30 });
+    consistent(r.s);
+  });
+
+  it('rent waits for the payer to pick notes; the owner gives the change', () => {
+    const s = landOn(own(notesGame(), 'p2', [6]), 'p1', 6).s;
+    expect(s.phase.k).toBe('pay');
+    expect(waitingFor(s)).toBe('p1');
+    expect(getLegalActions(s, 'p1').map((a) => a.t)).toEqual(['pay']);
+    reject(s, { t: 'endTurn', player: 'p1' }, 'WRONG_PHASE');
+    const r = act(s, { t: 'pay', player: 'p1', notes: { 20: 1 } });
+    expect(r.s.phase.k).toBe('postRoll');
+    expect([cash(r.s, 'p1'), cash(r.s, 'p2')]).toEqual([370, 390]);
+    expect(notes(r.s, 'p2')).toEqual({ 200: 1, 100: 1, 50: 1, 20: 2, 10: 0 }); // got the 20, gave back its 10
+    expect(notes(r.s, 'p1')).toEqual({ 200: 1, 100: 1, 50: 1, 20: 0, 10: 2 });
+    consistent(r.s);
+  });
+
+  it('when the owner lacks the right notes, the bank breaks theirs first', () => {
+    const noSmall = mod(notesGame(), (d) => {
+      d.players[1].notes = { 200: 1, 100: 1, 50: 1, 20: 0, 10: 0 };
+      d.players[1].cash = 350;
+    });
+    const s = landOn(own(noSmall, 'p2', [6]), 'p1', 6).s;
+    const r = act(s, { t: 'pay', player: 'p1', notes: { 50: 1 } }); // 10 rent, 40 change: p2 has no 20s or 10s
+    expect(r.ev).toContainEqual({ e: 'exchanged', player: 'p2' });
+    expect(r.ev).toContainEqual({ e: 'change', from: 'p1', to: 'p2', given: 50, change: 40 });
+    expect([cash(r.s, 'p1'), cash(r.s, 'p2')]).toEqual([370, 360]);
+    consistent(r.s);
+  });
+
+  it('auto-pay: switching it on pays at once, and later payments skip the pay step', () => {
+    const s = landOn(own(notesGame(), 'p2', [6]), 'p1', 6).s;
+    const r = act(s, { t: 'setAutoPay', player: 'p1', on: true }).s;
+    expect(r.phase.k).toBe('postRoll');
+    expect(cash(r, 'p1')).toBe(370);
+    expect(pl(r, 'p1').autoPay).toBe(true);
+    const later = landOn(r, 'p1', 6).s;
+    expect(later.phase.k).toBe('postRoll');
+    expect(cash(later, 'p1')).toBe(360);
+    // No notes needed on auto-pay.
+    const buying = landOn(r, 'p1', 1).s;
+    expect(validateAction(buying, { t: 'buy', player: 'p1' }).ok).toBe(true);
+    expect(act(r, { t: 'setAutoPay', player: 'p1', on: false }).s.players[0].autoPay).toBeUndefined();
+  });
+
+  it('bots pay with the notes the legal action carries', () => {
+    const s = landOn(own(notesGame(), 'p2', [6]), 'p1', 6).s;
+    const a = chooseAction(getPlayerView(s, 'p1'), 'p1', getLegalActions(s, 'p1'));
+    expect(a?.t).toBe('pay');
+    expect(validateAction(s, a!).ok).toBe(true);
   });
 });
 

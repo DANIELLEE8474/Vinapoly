@@ -14,6 +14,7 @@ import {
   seedRng,
   randInt,
   waitingFor,
+  walletTotal,
   type Action,
   type GameState,
   type GameOptions,
@@ -52,6 +53,9 @@ export function checkInvariants(s: GameState): void {
   for (const p of s.players) {
     if (p.cash < 0) fail(`${p.id} cash ${p.cash}`);
     if (p.cash % 10 !== 0) fail(`${p.id} cash ${p.cash} is not whole 10K notes`);
+    // D31: the notes always add up to the cash, never negative.
+    if (walletTotal(p.notes) !== p.cash) fail(`${p.id} notes ${JSON.stringify(p.notes)} != cash ${p.cash}`);
+    if (Object.values(p.notes).some((n) => n < 0)) fail(`${p.id} negative notes`);
     if (p.pos < 0 || p.pos > 39) fail(`${p.id} pos ${p.pos}`);
     if (p.bankrupt && (p.cash || p.jailCards.length)) fail(`${p.id} bankrupt with assets`);
   }
@@ -66,7 +70,14 @@ export function checkInvariants(s: GameState): void {
     if (p.bankrupt || p.cash >= d.amount) fail('debt phase but payable');
   }
   if (s.phase.k === 'auction' && !s.phase.active.length) fail('empty auction');
-  if (!s.winner && s.players.find((p) => p.id === s.turn.current)?.bankrupt && s.phase.k !== 'debt' && s.phase.k !== 'auction')
+  if (s.phase.k === 'pay') {
+    // D31: someone still in the game, able to pay, picks notes.
+    const d = s.debts[0];
+    const p = d && s.players.find((x) => x.id === d.debtor);
+    if (!p || p.bankrupt || p.cash < d.amount || p.autoPay || !s.init.options.chooseNotes) fail('bad pay phase');
+  }
+  // A bankrupt current player's turn can still wait on others: debts, auctions, or someone paying (D31).
+  if (!s.winner && s.players.find((p) => p.id === s.turn.current)?.bankrupt && !['debt', 'auction', 'pay'].includes(s.phase.k))
     fail('current player is bankrupt');
 }
 
@@ -106,6 +117,7 @@ export function playGame(seed: number, maxSteps = 6000): { state: GameState; ste
     endMode: rand(4) === 0 ? 'firstBankrupt' : 'lastStanding',
     startCash: START_CASH_OPTIONS[rand(START_CASH_OPTIONS.length)],
     buildOnVisit: rand(2) === 0,
+    chooseNotes: rand(2) === 0,
   };
   if (rand(3) === 0) options.festival = true;
   else if (rand(2) === 0) options.freeParkingPot = true;

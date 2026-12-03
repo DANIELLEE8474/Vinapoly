@@ -110,6 +110,8 @@ export function timeoutAction(s: GameState, id: PlayerId): Action | null {
       return find('decline') ?? null;
     case 'draw':
       return find('drawCard') ?? null;
+    case 'pay':
+      return find('pay') ?? null; // D31: auto-pay's notes
     case 'pickTile':
       return find('pickTile') ?? null;
     case 'bankOffer':

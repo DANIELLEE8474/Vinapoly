@@ -38,6 +38,7 @@ const REASONS: Record<string, string> = {
   repairs: 'sửa nhà',
   jailFine: 'phạt ra tù',
   interest: 'lãi 10% đất thế chấp',
+  auction: 'đấu giá',
 };
 
 /** One Vietnamese log line per event; `name` maps seat ids to display names. */
@@ -78,6 +79,12 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'paid':
       if (e.from === 'bank') return `${name(e.to)} nhận ${money(e.amount)} (${REASONS[e.reason] ?? e.reason}).`;
       return `${name(e.from)} trả ${money(e.amount)} cho ${e.to ? name(e.to) : 'ngân hàng'} (${REASONS[e.reason] ?? e.reason}).`;
+    case 'change':
+      return `${name(e.from)} đưa ${money(e.given)}, ${e.to ? name(e.to) : 'ngân hàng'} thối lại ${money(e.change)}.`;
+    case 'exchanged':
+      return `Ngân hàng đổi tiền lẻ cho ${name(e.player)} để thối tiền.`;
+    case 'autoPay':
+      return `${name(e.player)} ${e.on ? 'bật' : 'tắt'} tự động chi tiền.`;
     case 'potTaken':
       return `${name(e.player)} ăn hũ Bãi đậu xe: ${money(e.amount)}!`;
     case 'card':

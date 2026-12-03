@@ -1,5 +1,6 @@
 // Plain-JSON game state, actions and events. Everything here must survive JSON.stringify/parse.
 import type { DeckId } from './data/cards';
+import type { Wallet } from './data/money';
 
 export type PlayerId = string; // 'p1'..'p6'
 export type RngState = [number, number, number, number];
@@ -31,6 +32,9 @@ export interface GameOptions {
    *  (no colour group needed, no even building). Off = classic: build anywhere in a full colour group.
    *  Rooms saved before D30 lack the key and replay as classic. */
   buildOnVisit?: boolean;
+  /** Players pay with notes they pick from their wallet (DECISIONS D31); a player can switch on auto-pay.
+   *  Off (rooms saved before D31) = every payment is made automatically. */
+  chooseNotes?: boolean;
 }
 
 export type EndMode = 'lastStanding' | 'firstBankrupt';
@@ -48,6 +52,7 @@ export const DEFAULT_OPTIONS: GameOptions = {
   endMode: 'lastStanding',
   rentMult: 2,
   buildOnVisit: true,
+  chooseNotes: true,
 };
 
 /** Allowed values for `rentMult`. */
@@ -65,6 +70,10 @@ export interface GameInit {
 export interface PlayerState {
   id: PlayerId;
   cash: number;
+  /** The notes making up `cash` (D31). Always sums to `cash`; states saved before D31 get it on first use. */
+  notes: Wallet;
+  /** Pay automatically instead of picking notes (D31). */
+  autoPay?: boolean;
   pos: number;
   inJail: boolean;
   /** Failed doubles attempts in jail during this stay (0..2). */
@@ -135,6 +144,8 @@ export type Phase =
   | { k: 'bankOffer'; player: PlayerId; tile: number; amount: number }
   /** debts[0] cannot be paid in cash: the debtor sells, mortgages, trades or goes bankrupt. */
   | { k: 'debt' }
+  /** debts[0] can be paid: its debtor picks the notes (D31). */
+  | { k: 'pay' }
   | { k: 'pickTile'; player: PlayerId; reason: 'fever' | 'festival' }
   /** After moving: manage, roll again on doubles, or end the turn. */
   | { k: 'postRoll' }
@@ -202,9 +213,9 @@ type A<T extends string, X = object> = { t: T; player: PlayerId } & X;
 
 export type Action =
   | A<'roll', { dice?: [number, number] }>
-  | A<'payJailFine'>
+  | A<'payJailFine', { notes?: Partial<Wallet> }>
   | A<'useJailCard'>
-  | A<'buy'>
+  | A<'buy', { notes?: Partial<Wallet> }>
   | A<'decline'>
   | A<'drawCard'>
   | A<'bid', { amount: number }>
@@ -213,10 +224,12 @@ export type Action =
   | A<'acceptBankOffer'>
   | A<'declineBankOffer'>
   | A<'pickTile', { tile: number }>
-  | A<'build', { tile: number }>
+  | A<'build', { tile: number; notes?: Partial<Wallet> }>
   | A<'sell', { tile: number }>
   | A<'mortgage', { tile: number }>
-  | A<'unmortgage', { tile: number }>
+  | A<'unmortgage', { tile: number; notes?: Partial<Wallet> }>
+  | A<'pay', { notes: Partial<Wallet> }>
+  | A<'setAutoPay', { on: boolean }>
   | A<'offerTrade', { to: PlayerId; give: TradeSide; get: TradeSide }>
   | A<'acceptTrade'>
   | A<'rejectTrade'>
@@ -245,6 +258,11 @@ export type GameEvent =
   | { e: 'soldToBank'; player: PlayerId; tile: number; amount: number }
   | { e: 'keptLand'; player: PlayerId; tile: number }
   | { e: 'paid'; from: PlayerId; to: PlayerId | null; amount: number; reason: string }
+  /** D31: `from` handed over `given` for a payment of `given - change`; `to` (null = bank) gave `change` back. */
+  | { e: 'change'; from: PlayerId; to: PlayerId | null; given: number; change: number }
+  /** D31: the bank broke `player`'s notes into smaller ones so they could give change. */
+  | { e: 'exchanged'; player: PlayerId }
+  | { e: 'autoPay'; player: PlayerId; on: boolean }
   | { e: 'potTaken'; player: PlayerId; amount: number }
   | { e: 'card'; player: PlayerId; deck: DeckId; card: string }
   | { e: 'jailed'; player: PlayerId; reason: 'tile' | 'card' | 'doubles' }

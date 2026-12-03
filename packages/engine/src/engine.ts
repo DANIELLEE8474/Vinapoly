@@ -1,10 +1,11 @@
 // Public engine API. Pure: inputs are never mutated, randomness only from state.rng, no Date / Math.random / I/O.
-import { ACTIONS } from './actions';
+import { ACTIONS, actionCost } from './actions';
 import { BOARD, ECONOMY, OWNABLE_TILES, isOwnable } from './data/board';
 import { deckCards } from './data/cards';
-import { MONEY_UNIT } from './data/money';
+import { MONEY_UNIT, START_BUNDLES, autoNotes, toWallet, walletFor } from './data/money';
 import type { Ctx } from './helpers';
 import { player } from './helpers';
+import { walletOf } from './resolve';
 import { randInt, seedRng, shuffle } from './rng';
 import { DEFAULT_OPTIONS, RENT_MULTS, type Action, type GameEvent, type GameInit, type GameOptions, type GameState, type PlayerId, type Validation } from './types';
 
@@ -71,6 +72,8 @@ export function createGame(opts: CreateGameOptions): GameState {
     players: ids.map((id) => ({
       id,
       cash: options.startCash,
+      // D28/D31: the dealt bundle of notes (any other amount: the fewest notes).
+      notes: START_BUNDLES[options.startCash] ? toWallet(START_BUNDLES[options.startCash]) : walletFor(options.startCash),
       pos: 0,
       inJail: false,
       jailTurns: 0,
@@ -138,10 +141,17 @@ export function replay(init: GameInit, actions: Action[]): GameState {
 export function getLegalActions(state: GameState, id: PlayerId): Action[] {
   if (state.winner) return [];
   const out: Action[] = [];
+  const me = state.players.find((p) => p.id === id);
+  // D31: paying actions come with auto-pay's notes; a player who picks notes replaces them in the UI.
   const tryA = (a: Action) => {
+    const cost = me ? actionCost(state, a) : null;
+    if (cost !== null && me) {
+      const notes = autoNotes(walletOf(me), cost);
+      if (notes) a = { ...a, notes } as Action;
+    }
     if (validateAction(state, a).ok) out.push(a);
   };
-  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'drawCard', 'pass', 'acceptBankOffer', 'declineBankOffer', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
+  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'decline', 'pay', 'drawCard', 'pass', 'acceptBankOffer', 'declineBankOffer', 'acceptTrade', 'rejectTrade', 'cancelTrade', 'declareBankruptcy', 'endTurn'] as const)
     tryA({ t, player: id } as Action);
   const ph = state.phase;
   if (ph.k === 'auction' && ph.active[ph.turn] === id) {
@@ -166,7 +176,7 @@ export function waitingFor(s: Pick<GameState, 'winner' | 'phase' | 'debts' | 'tu
   if (s.winner) return null;
   const ph = s.phase;
   if (ph.k === 'auction') return ph.active[ph.turn] ?? null;
-  if (ph.k === 'debt') return s.debts[0]?.debtor ?? null;
+  if (ph.k === 'debt' || ph.k === 'pay') return s.debts[0]?.debtor ?? null;
   if (ph.k === 'pickTile' || ph.k === 'bankOffer') return ph.player;
   return s.turn.current;
 }

@@ -361,3 +361,32 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .token3d { transition: none; }
   .pawn.hop, .die, .token3d.current .pawn-shadow { animation: none; }
 }
+
+/* ---------- Bank notes (D31): wallets in the player cards and the pay dialog */
+.wallet { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bill {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  min-width: 3.2em; height: 1.7em; padding: 0 5px; border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 3px;
+  background:
+    radial-gradient(circle at 78% 50%, rgba(255, 255, 255, 0.35) 0 0.45em, transparent 0.5em),
+    linear-gradient(135deg, var(--bill), color-mix(in srgb, var(--bill) 70%, #000));
+  color: #fff; font: 700 0.78em/1 system-ui, sans-serif; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+.bill:disabled { cursor: default; opacity: 1; }
+.bill.clickable { cursor: pointer; }
+.bill.clickable:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.25); }
+.bill.dim { opacity: 0.35; }
+.bill-count { font-weight: 600; font-size: 0.9em; opacity: 0.95; }
+.wallet.pick { gap: 8px; min-height: 2.6em; font-size: 1.25em; }
+.wallet.pick.given { padding: 6px; border: 1px dashed var(--line); border-radius: 8px; }
+.pay-dialog { max-width: 30em; }
+.pay-dialog h3 { margin: 0 0 4px; }
+.pay-amount { margin: 0 0 10px; font-size: 1.1em; }
+.pay-label { margin-top: 8px; font-size: 0.85em; color: var(--muted); }
+.pay-status { margin: 10px 0; font-weight: 600; }
+.pay-status.warn { color: var(--warn); }
+.pay-status.ok { color: #2a8a4a; }
+.pay-status.over { color: #b7791f; }
+.link-btn { margin-top: 8px; background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85em; }
+.autopay { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.8em; color: var(--muted); cursor: pointer; }

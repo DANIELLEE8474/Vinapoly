@@ -4,7 +4,7 @@
 // settle() runs until a player must decide (buy, draw, auction, pickTile, debt) or nothing is left; then
 // the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
 import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_MULT, UTILITY_TILES, bankBuyPrice, houseRefund, interestOn, isOwnable } from './data/board';
-import { roundMoney } from './data/money';
+import { addNotes, autoNotes, exactNotes, hasNotes, removeNotes, roundMoney, toWallet, walletFor, walletTotal, type Wallet } from './data/money';
 import { CARD_BY_ID, type DeckId } from './data/cards';
 import {
   alivePlayers,
@@ -20,42 +20,150 @@ import {
   type Ctx,
 } from './helpers';
 import { rollDie } from './rng';
-import type { Debt, EndReason, GameState, PlayerId, Task } from './types';
+import type { Debt, EndReason, GameState, PlayerId, PlayerState, Task } from './types';
 
-// ---------------------------------------------------------------- money
+// ---------------------------------------------------------------- money (wallets: DECISIONS D31)
+//
+// Every change to a player's cash goes through gain() / spend() so their notes always add up to it.
 
-function credit(ctx: Ctx, to: PlayerId | null, amount: number, toPot: boolean): void {
-  if (amount <= 0) return;
-  if (to !== null && isAlive(ctx.s, to)) player(ctx.s, to).cash += amount;
-  else if (toPot && ctx.s.init.options.freeParkingPot) ctx.s.pot += amount;
+/** The player's notes, read-only: rebuilt as the fewest notes when missing or out of step with `cash`
+ *  (states saved before D31, tests that set cash directly). */
+export function walletOf(p: PlayerState): Wallet {
+  return p.notes && walletTotal(p.notes) === p.cash ? toWallet(p.notes) : walletFor(p.cash);
 }
 
-function payDebtNow(ctx: Ctx, d: Debt): void {
-  player(ctx.s, d.debtor).cash -= d.amount;
+/** The player's own wallet object, repaired first like walletOf(); for code that changes it. */
+function wallet(p: PlayerState): Wallet {
+  p.notes = walletOf(p);
+  return p.notes;
+}
+
+/** Picks notes by hand (vs auto-pay): the room uses notes (D31) and the player has not switched auto-pay on. */
+export const picksNotes = (s: GameState, id: PlayerId): boolean => !!s.init.options.chooseNotes && !player(s, id).autoPay;
+
+/** The bank pays `amount` to a player, in the fewest notes. */
+export function gain(s: GameState, id: PlayerId, amount: number): void {
+  if (amount <= 0) return;
+  const p = player(s, id);
+  addNotes(wallet(p), walletFor(amount));
+  p.cash += amount;
+}
+
+/** One step smaller for each note (the bank breaking a note so someone can give change). */
+const BREAK: Record<number, Partial<Wallet>> = { 200: { 100: 2 }, 100: { 50: 2 }, 50: { 20: 2, 10: 1 }, 20: { 10: 2 } };
+
+/** Break notes in `w` until it can make exactly `amount` (w holds at least that much). */
+function breakFor(w: Wallet, amount: number): void {
+  for (let guard = 0; guard < 100 && !exactNotes(w, amount); guard++) {
+    // Best: one note bigger than the change, split into the change + the rest. Else split the smallest note.
+    const big = ([10, 20, 50, 100, 200] as const).find((d) => d > amount && w[d] > 0);
+    if (big) {
+      w[big]--;
+      addNotes(w, walletFor(amount));
+      addNotes(w, walletFor(big - amount));
+      return;
+    }
+    const small = ([20, 50, 100, 200] as const).find((d) => w[d] > 0);
+    if (!small) return;
+    w[small]--;
+    addNotes(w, BREAK[small]);
+  }
+}
+
+export interface Handed {
+  given: number;
+  change: number;
+  exchanged: PlayerId | null;
+}
+
+/**
+ * `from` pays `amount` to `to` (a player; null = the bank or pot) with `notes` (default: auto-pay's pick).
+ * The receiver gives the change from their own notes; the bank breaks theirs first if needed (D31).
+ */
+export function spend(s: GameState, from: PlayerId, amount: number, to: PlayerId | null, notes?: Partial<Wallet>): Handed {
+  if (amount <= 0) return { given: 0, change: 0, exchanged: null };
+  const p = player(s, from);
+  const w = wallet(p);
+  const given = notes && hasNotes(w, notes) && walletTotal(notes) >= amount ? toWallet(notes) : autoNotes(w, amount);
+  if (!given) throw new Error(`spend: ${from} cannot pay ${amount}`);
+  const change = walletTotal(given) - amount;
+  const r = to !== null && to !== from && isAlive(s, to) ? player(s, to) : null;
+  let exchanged: PlayerId | null = null;
+  if (r) {
+    const rw = wallet(r);
+    removeNotes(w, given);
+    p.cash -= amount;
+    addNotes(rw, given);
+    r.cash += amount;
+    if (change > 0) {
+      if (!exactNotes(rw, change)) {
+        breakFor(rw, change);
+        exchanged = r.id;
+      }
+      const back = exactNotes(rw, change)!;
+      removeNotes(rw, back);
+      addNotes(w, back);
+    }
+  } else {
+    removeNotes(w, given);
+    p.cash -= amount;
+    addNotes(w, walletFor(change));
+  }
+  return { given: walletTotal(given), change, exchanged };
+}
+
+/** Log lines for a payment that needed change. */
+export function emitChange(ctx: Ctx, from: PlayerId, to: PlayerId | null, h: Handed): void {
+  if (h.exchanged) ctx.emit({ e: 'exchanged', player: h.exchanged });
+  if (h.change > 0) ctx.emit({ e: 'change', from, to, given: h.given, change: h.change });
+}
+
+function payDebtNow(ctx: Ctx, d: Debt, notes?: Partial<Wallet>): void {
+  const s = ctx.s;
   if (d.payees) {
+    // "Pay each player": the bank collects (and gives change), then pays each of them.
+    const h = spend(s, d.debtor, d.amount, null, notes);
     for (const p of d.payees) {
-      credit(ctx, p.player, p.amount, false);
+      if (isAlive(s, p.player)) gain(s, p.player, p.amount);
       ctx.emit({ e: 'paid', from: d.debtor, to: p.player, amount: p.amount, reason: d.reason });
     }
+    emitChange(ctx, d.debtor, null, h);
     return;
   }
-  credit(ctx, d.creditor, d.amount, !!d.toPot);
+  const to = d.creditor !== null && isAlive(s, d.creditor) ? d.creditor : null;
+  const h = spend(s, d.debtor, d.amount, to, notes);
+  if (to === null && d.toPot && s.init.options.freeParkingPot) s.pot += d.amount;
   ctx.emit({ e: 'paid', from: d.debtor, to: d.creditor, amount: d.amount, reason: d.reason });
+  emitChange(ctx, d.debtor, to, h);
 }
 
-/** Charge now if the cash is there (and nothing older is pending for that player), else queue a debt. */
-export function charge(ctx: Ctx, d: Debt): void {
+/**
+ * Charge now if the cash is there (and nothing older is pending for that player), else queue a debt.
+ * A player who picks notes (D31) gets the 'pay' step instead, unless `notes` are given ('auto': pay now).
+ * `first`: queue ahead of older debts (an auction winner paying a seller who is waiting for that money).
+ */
+export function charge(ctx: Ctx, d: Debt, notes?: Partial<Wallet> | 'auto', first = false): void {
   if (d.amount <= 0) return;
-  const p = player(ctx.s, d.debtor);
-  if (p.cash >= d.amount && !ctx.s.debts.some((x) => x.debtor === d.debtor)) payDebtNow(ctx, d);
+  const s = ctx.s;
+  const p = player(s, d.debtor);
+  const pending = s.debts.some((x) => x.debtor === d.debtor);
+  if (p.cash >= d.amount && !pending && (notes !== undefined || !picksNotes(s, d.debtor)))
+    payDebtNow(ctx, d, notes === 'auto' ? undefined : notes);
   else {
-    ctx.s.debts.push(d);
-    ctx.emit({ e: 'debt', debtor: d.debtor, amount: d.amount, creditor: d.creditor });
+    if (first) s.debts.unshift(d);
+    else s.debts.push(d);
+    if (p.cash < d.amount) ctx.emit({ e: 'debt', debtor: d.debtor, amount: d.amount, creditor: d.creditor });
   }
+}
+
+/** Pay debts[0] with the debtor's chosen notes (the 'pay' step). */
+export function payFirstDebt(ctx: Ctx, notes?: Partial<Wallet>): void {
+  const d = ctx.s.debts.shift();
+  if (d) payDebtNow(ctx, d, notes);
 }
 
 export function receive(ctx: Ctx, id: PlayerId, amount: number, reason: string): void {
-  player(ctx.s, id).cash += amount;
+  gain(ctx.s, id, amount);
   ctx.emit({ e: 'paid', from: 'bank', to: id, amount, reason });
 }
 
@@ -70,7 +178,7 @@ export function settle(ctx: Ctx): void {
     }
     // The picker traded away their last tile while choosing: nothing left to pick, skip it.
     if (s.phase.k === 'pickTile' && !ownedTiles(s, s.phase.player).length) s.phase = { k: 'resolving' };
-    if (s.phase.k !== 'resolving' && s.phase.k !== 'debt') return;
+    if (s.phase.k !== 'resolving' && s.phase.k !== 'debt' && s.phase.k !== 'pay') return;
 
     if (s.debts.length) {
       const d = s.debts[0];
@@ -79,6 +187,10 @@ export function settle(ctx: Ctx): void {
         continue;
       }
       if (player(s, d.debtor).cash >= d.amount) {
+        if (picksNotes(s, d.debtor)) {
+          s.phase = { k: 'pay' };
+          return;
+        }
         s.debts.shift();
         payDebtNow(ctx, d);
         s.phase = { k: 'resolving' };
@@ -158,17 +270,16 @@ export function checkAuctionEnd(ctx: Ctx): void {
   } else if (ph.high && ph.active.length === 1 && ph.active[0] === ph.high.player) {
     const { player: winner, amount } = ph.high;
     const ps = s.props[ph.tile];
-    player(s, winner).cash -= amount;
+    const { tile, seller } = ph;
     ps.owner = winner;
-    if (ph.seller) {
-      player(s, ph.seller).cash += amount;
-      ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount, seller: ph.seller });
-      if (ps.mortgaged) {
-        ps.liftAtPar = true;
-        s.phase = { k: 'resolving' };
-        charge(ctx, { debtor: winner, amount: interestOn(ph.tile), creditor: null, reason: 'interest' });
-      }
-    } else ctx.emit({ e: 'auctionWon', player: winner, tile: ph.tile, amount });
+    s.phase = { k: 'resolving' };
+    ctx.emit(seller ? { e: 'auctionWon', player: winner, tile, amount, seller } : { e: 'auctionWon', player: winner, tile, amount });
+    // D31: the winner pays like any other payment; ahead of a seller's debt, since that waits for this money.
+    charge(ctx, { debtor: winner, amount, creditor: seller ?? null, reason: 'auction' }, undefined, !!seller);
+    if (seller && ps.mortgaged) {
+      ps.liftAtPar = true;
+      charge(ctx, { debtor: winner, amount: interestOn(tile), creditor: null, reason: 'interest' });
+    }
   } else return;
   s.phase = { k: 'resolving' };
   settle(ctx);
@@ -214,7 +325,7 @@ function runTask(ctx: Ctx, task: Task): void {
 function paySalary(ctx: Ctx, landedOn: number): void {
   const exact = landedOn === 0 && ctx.s.init.options.doubleOnGo;
   ctx.emit({ e: 'salary', player: ctx.s.turn.current, amount: exact ? 2 * ECONOMY.salary : ECONOMY.salary });
-  player(ctx.s, ctx.s.turn.current).cash += exact ? 2 * ECONOMY.salary : ECONOMY.salary;
+  gain(ctx.s, ctx.s.turn.current, exact ? 2 * ECONOMY.salary : ECONOMY.salary);
 }
 
 export function sendToJail(ctx: Ctx, id: PlayerId, reason: 'tile' | 'card' | 'doubles'): void {
@@ -287,7 +398,7 @@ function landFreeParking(ctx: Ctx): void {
   }
   if (s.init.options.freeParkingPot && s.pot > 0) {
     ctx.emit({ e: 'potTaken', player: id, amount: s.pot });
-    player(s, id).cash += s.pot;
+    gain(s, id, s.pot);
     s.pot = 0;
   }
 }
@@ -379,7 +490,7 @@ function liquidateBuildings(s: GameState, id: PlayerId): void {
     const tile = BOARD[t];
     const ps = s.props[t];
     if (tile.kind !== 'land' || ps.houses === 0) continue;
-    player(s, id).cash += houseRefund(tile.houseCost) * ps.houses;
+    gain(s, id, houseRefund(tile.houseCost) * ps.houses);
     if (ps.houses === 5) s.bank.hotels++;
     else s.bank.houses += ps.houses;
     ps.houses = 0;
@@ -394,6 +505,7 @@ export function goBankrupt(ctx: Ctx, debtor: PlayerId, creditor: PlayerId | null
   const heir = creditor !== null && isAlive(s, creditor) ? creditor : null;
   if (heir) {
     const h = player(s, heir);
+    addNotes(wallet(h), wallet(p)); // the heir takes the very notes
     h.cash += p.cash;
     h.jailCards.push(...p.jailCards);
     let fees = 0;
@@ -414,6 +526,7 @@ export function goBankrupt(ctx: Ctx, debtor: PlayerId, creditor: PlayerId | null
     }
   }
   p.cash = 0;
+  p.notes = walletFor(0);
   p.jailCards = [];
   p.bankrupt = true;
   p.inJail = false;
