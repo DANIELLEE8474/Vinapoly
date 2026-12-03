@@ -281,7 +281,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
 /* ---------- 3D pieces: pawns that hop tile by tile, houses, hotels, dice */
 .token-layer { position: absolute; inset: 3px; pointer-events: none; z-index: 3; }
-.token3d { position: absolute; width: 0; height: 0; transition: left 0.16s ease-out, top 0.16s ease-out; }
+.token3d { position: absolute; width: 0; height: 0; transition: left 0.24s ease-out, top 0.24s ease-out; }
 .pawn-shadow {
   position: absolute; left: -0.85em; width: 1.7em; top: -0.32em; height: 0.64em; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
@@ -313,7 +313,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   background: radial-gradient(circle at 34% 30%, #fff 0, var(--light) 18%, var(--c) 52%, var(--dark) 100%);
 }
 .token3d.jailed .pawn { filter: grayscale(0.5) drop-shadow(0.08em 0.1em 0.06em rgba(0, 0, 0, 0.35)); }
-.pawn.hop { animation: pawn-hop 0.18s ease-out; }
+.pawn.hop { animation: pawn-hop 0.26s ease-out; }
 @keyframes pawn-hop {
   0% { transform: translateY(0) scaleY(0.9); }
   45% { transform: translateY(-1.2em) scaleY(1.04); }

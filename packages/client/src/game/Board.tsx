@@ -58,7 +58,7 @@ function TokenLayer({ players, current }: { players: PlayerView['players']; curr
       const path = hopPath(from, p.pos, p.inJail);
       if (!path.length) continue;
       clearInterval(timers.current[p.id]);
-      const ms = path.length > 12 ? 90 : 180; // card trips across the board go quicker
+      const ms = path.length > 12 ? 150 : 280; // card trips across the board go quicker
       let i = 0;
       const tick = () => {
         const tile = path[i++];

@@ -230,19 +230,20 @@ export function GameView(props: GameViewProps) {
         <div className="prompt">
           {draw ? (
             <>
-              Bạn dừng ở <b>{DECK_LABEL[ph.deck]}</b>: bấm vào thẻ {DECK_LABEL[ph.deck]} đang sáng để rút.
+              Bạn được rút thẻ <b>{DECK_LABEL[ph.deck]}</b>: bấm vào bộ thẻ đang sáng để rút.
             </>
           ) : (
             <>
-              {name(view.turn.current)} dừng ở <b>{DECK_LABEL[ph.deck]}</b> và đang rút thẻ.
+              {name(view.turn.current)} đang rút thẻ <b>{DECK_LABEL[ph.deck]}</b>.
             </>
           )}
         </div>
       )}
       {ph.k === 'buy' && (
         <div className="prompt">
-          {name(view.turn.current)} dừng ở <b>{tileName(ph.tile)}</b>
+          {has('buy') || has('decline') ? 'Mua' : `${name(view.turn.current)} đang cân nhắc mua`} <b>{tileName(ph.tile)}</b>
           {isOwnable(BOARD[ph.tile]) && <> — giá {money((BOARD[ph.tile] as { price: number }).price)}</>}
+          {has('buy') || has('decline') ? '?' : ''}
         </div>
       )}
       {ph.k === 'auction' && (

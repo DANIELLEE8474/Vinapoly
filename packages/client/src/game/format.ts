@@ -50,7 +50,7 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'rolled':
       return `${name(e.player)} tung ${e.dice[0]} + ${e.dice[1]} = ${e.dice[0] + e.dice[1]}${e.doubles && e.purpose !== 'utility' ? ' (đôi!)' : ''}${e.purpose === 'utility' ? ' để tính tiền công ty' : ''}.`;
     case 'moved':
-      return `${name(e.player)} tới ${tileName(e.to)}.`;
+      return null; // players follow their pawn on the board; no "X tới <ô>" line
     case 'salary':
       return `${name(e.player)} qua Bắt đầu, nhận ${money(e.amount)}.`;
     case 'bought':
