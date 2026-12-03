@@ -328,3 +328,17 @@ mặc định tắt.
 `server hub.ts timeoutAction / protocol.ts`, `client game/Notes.tsx / GameView / format / OptionsEditor / Online`,
 fuzz, test `paying with notes (D31)`)
 
+## Tạo phòng gọn lại (03/12/2026)
+
+**D32. Tạo phòng chỉ chọn tiền khởi đầu và hệ số tiền thuê.** ⏳ *Chờ PO xem.* Theo PO: "giảm thiểu các option khi
+tạo phòng, những góp ý đều được tính như chế độ mặc định, chỉ cho phép chọn tiền vốn ban đầu và hệ số thuê".
+- Màn hình tạo ván (chơi chung máy) và sảnh chờ online chỉ còn **Tiền khởi đầu** (380K / 760K) và **Hệ số tiền
+  thuê** (x1 / x1,5 / x2 / x3). Bỏ khỏi giao diện: kết thúc ván khi, ván ngắn, và mọi luật nhà bật/tắt.
+- Các luật đó cố định theo `DEFAULT_OPTIONS`: dừng ở đất mình thì xây (D30) và trả bằng từng tờ (D31) bật; hũ tiền,
+  nhận gấp đôi ở Bắt đầu, đấu giá, ở tù không thu thuê, bộ thẻ mở rộng tắt; chơi tới khi còn 1 người, không giới
+  hạn vòng.
+- Tự chốt: sảnh online vẫn giữ **Số người** và **Giây mỗi lượt** (thiết lập phòng, không phải luật chơi). Server
+  vẫn nhận các khoá luật cũ (test server dùng `maxRounds` cho ván bot ngắn; ván lưu trước đó chơi tiếp đúng luật cũ),
+  chỉ là giao diện không còn chỗ chọn.
+(`client screens/OptionsEditor.tsx`)
+

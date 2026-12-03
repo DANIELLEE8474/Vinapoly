@@ -270,9 +270,9 @@ Người còn lại cuối cùng sau khi mọi người khác phá sản là ng�
 
 **Ván ngắn (tuỳ chọn, nên có cho online):** đặt giới hạn thời gian hoặc số vòng. Hết giờ thì tính tài sản: tiền mặt + giá in của đất (ô thế chấp tính 50%) + giá xây nhà/khách sạn. Người giàu nhất thắng.
 
-## Luật nhà phổ biến ở VN (bật/tắt khi tạo phòng)
+## Luật nhà phổ biến ở VN
 
-Mặc định tất cả tắt để ra đúng luật chuẩn; cho chủ phòng bật từng cái.
+Khi tạo phòng (online hay chơi chung máy) **chỉ chọn được tiền khởi đầu và hệ số tiền thuê** (DECISIONS D32). Các luật còn lại cố định theo cột Mặc định bên dưới; engine vẫn giữ các cờ này để chạy lại ván cũ và để test.
 
 | Flag | Luật | Mặc định |
 | --- | --- | --- |
