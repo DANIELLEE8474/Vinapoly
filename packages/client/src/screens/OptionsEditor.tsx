@@ -1,8 +1,8 @@
-import { DEFAULT_OPTIONS, DENOMINATIONS, RENT_MULTS, START_BUNDLES, START_CASH_OPTIONS, type GameOptions } from '@vinapoly/engine';
+import { DEFAULT_OPTIONS, DENOMINATIONS, ECONOMY, RENT_MULTS, START_BUNDLES, START_CASH_OPTIONS, type GameOptions } from '@vinapoly/engine';
 
 const FLAGS: Array<[keyof GameOptions, string, string]> = [
   ['freeParkingPot', 'Hũ tiền Bãi đậu xe', 'Thuế/phạt dồn vào hũ, ai dừng ở Bãi đậu xe ăn hết'],
-  ['doubleOnGo', 'Dừng đúng Bắt đầu nhận 400', 'Thay vì 200'],
+  ['doubleOnGo', `Dừng đúng Bắt đầu nhận ${2 * ECONOMY.salary}K`, `Thay vì ${ECONOMY.salary}K`],
   ['auction', 'Đấu giá', 'Ô bị từ chối mua được đem ra đấu giá cho mọi người'],
   ['noRentInJail', 'Ở tù không thu thuê', 'Chủ đất đang ở tù không thu tiền thuê'],
   ['vnExpansion', 'Bộ thẻ mở rộng Việt Nam', 'Thêm thẻ: mất lượt, lì xì, mừng đỗ đại học…'],

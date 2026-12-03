@@ -5,6 +5,7 @@ import {
   CARDS,
   GROUP_TILES,
   OWNABLE_TILES,
+  START_CASH_OPTIONS,
   applyAction,
   chooseAction,
   createGame,
@@ -102,7 +103,7 @@ export function playGame(seed: number, maxSteps = 6000): { state: GameState; ste
     maxRounds: rand(3) === 0 ? null : 20 + rand(40),
     rentMult: [1, 1.5, 2, 3][rand(4)],
     endMode: rand(4) === 0 ? 'firstBankrupt' : 'lastStanding',
-    startCash: [1500, 2000, 2500][rand(3)],
+    startCash: START_CASH_OPTIONS[rand(START_CASH_OPTIONS.length)],
   };
   if (rand(3) === 0) options.festival = true;
   else if (rand(2) === 0) options.freeParkingPot = true;

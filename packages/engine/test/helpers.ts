@@ -1,8 +1,9 @@
-import { applyAction, createGame, type Action, type CreateGameOptions, type GameEvent, type GameState } from '../src';
+import { ECONOMY, applyAction, createGame, type Action, type CreateGameOptions, type GameEvent, type GameState } from '../src';
 
 export function game(opts: Partial<CreateGameOptions> = {}): GameState {
   // Tests use the printed rent table (rentMult 1) unless they ask otherwise.
-  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts, options: { rentMult: 1, ...opts.options } });
+  // Tests start everyone on 1.500K (not the 380K default) so cash checks read as "1500 + change".
+  return createGame({ seed: 'test', playerCount: 2, firstPlayer: 'p1', allowChosenDice: true, ...opts, options: { rentMult: 1, startCash: 1500, ...opts.options } });
 }
 
 /** Copy of `s` changed by `f` (tests set up positions, owners, cash, decks directly). */
@@ -48,7 +49,7 @@ export function landOn(s: GameState, id: string, tile: number): Step {
 /** Like landOn, but stops at the 'draw' phase on a card tile. */
 export function landOnly(s: GameState, id: string, tile: number): Step {
   const start = (tile - 3 + 40) % 40;
-  const salary = start > tile ? 200 : 0;
+  const salary = start > tile ? ECONOMY.salary : 0;
   const prepared = mod(s, (d) => {
     const p = d.players.find((x) => x.id === id)!;
     p.pos = start;

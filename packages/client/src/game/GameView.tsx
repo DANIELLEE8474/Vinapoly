@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BOARD,
   CARD_BY_ID,
+  ECONOMY,
   OWNABLE_TILES,
   isOwnable,
   netWorth,
@@ -278,7 +279,7 @@ export function GameView(props: GameViewProps) {
         )}
         {has('payJailFine') && (
           <button className="btn" onClick={() => act(has('payJailFine')!)}>
-            Nộp phạt 50K
+            Nộp phạt {money(ECONOMY.jailFine)}
           </button>
         )}
         {has('useJailCard') && (

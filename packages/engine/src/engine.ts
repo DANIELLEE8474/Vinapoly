@@ -2,7 +2,7 @@
 import { ACTIONS } from './actions';
 import { BOARD, ECONOMY, OWNABLE_TILES, isOwnable } from './data/board';
 import { deckCards } from './data/cards';
-import { MONEY_UNIT, START_CASH_OPTIONS } from './data/money';
+import { MONEY_UNIT } from './data/money';
 import type { Ctx } from './helpers';
 import { player } from './helpers';
 import { randInt, seedRng, shuffle } from './rng';
@@ -46,8 +46,9 @@ export function createGame(opts: CreateGameOptions): GameState {
   if (options.festival && options.freeParkingPot)
     throw new Error('festival and freeParkingPot both use the Free Parking tile: pick one');
   if (!RENT_MULTS.includes(options.rentMult)) throw new Error(`rentMult must be one of ${RENT_MULTS.join(', ')}`);
-  // D28: starting cash is the total of a fixed bundle of notes.
-  if (!START_CASH_OPTIONS.includes(options.startCash)) throw new Error(`startCash must be one of ${START_CASH_OPTIONS.join(', ')}`);
+  // D28: rooms and the UI offer only the note bundles (START_CASH_OPTIONS); the engine takes any whole 10K amount.
+  if (!Number.isInteger(options.startCash) || options.startCash < MONEY_UNIT || options.startCash % MONEY_UNIT !== 0)
+    throw new Error(`startCash must be a positive multiple of ${MONEY_UNIT}`);
   if (options.maxRounds !== null && (!Number.isInteger(options.maxRounds) || options.maxRounds < 1))
     throw new Error('maxRounds must be a positive integer or null');
 

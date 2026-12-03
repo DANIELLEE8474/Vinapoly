@@ -33,7 +33,7 @@ export type EndMode = 'lastStanding' | 'firstBankrupt';
 export type EndReason = EndMode | 'maxRounds';
 
 export const DEFAULT_OPTIONS: GameOptions = {
-  startCash: 1500,
+  startCash: 380,
   freeParkingPot: false,
   doubleOnGo: false,
   auction: false,

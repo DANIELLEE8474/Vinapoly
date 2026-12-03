@@ -11,7 +11,7 @@ const GROUP_BONUS = 1.2;
 /** How much a bot minds a partner completing a group (a threat, but not as bad as its own gain is good). */
 const THREAT = 0.5;
 /** Minimum gain before a bot says yes. */
-const MARGIN = { easy: 60, normal: 20 } as const;
+const MARGIN = { easy: 10, normal: 5 } as const; // D28: sized for a 380K start
 
 type Owners = Record<number, PlayerId | null>;
 

@@ -10,11 +10,11 @@ export const MONEY_UNIT = 10;
 
 export type Bundle = Readonly<Record<Denomination, number>>;
 
-/** The notes each player is dealt at the start; starting cash is their total. Keyed by that total. */
+/** The notes each player is dealt at the start; starting cash is their total. Keyed by that total.
+ *  PO (D28): one note of each value, 380K. A longer game deals two of each. */
 export const START_BUNDLES: Readonly<Record<number, Bundle>> = {
-  1500: { 200: 4, 100: 3, 50: 4, 20: 5, 10: 10 },
-  2000: { 200: 6, 100: 4, 50: 4, 20: 5, 10: 10 },
-  2500: { 200: 8, 100: 5, 50: 4, 20: 5, 10: 10 },
+  380: { 200: 1, 100: 1, 50: 1, 20: 1, 10: 1 },
+  760: { 200: 2, 100: 2, 50: 2, 20: 2, 10: 2 },
 };
 
 export const bundleTotal = (b: Bundle): number => DENOMINATIONS.reduce((sum, d) => sum + d * b[d], 0);

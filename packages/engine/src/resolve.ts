@@ -3,7 +3,7 @@
 // Flow: an action sets phase 'resolving' and queues tasks in state.todo, then calls settle().
 // settle() runs until a player must decide (buy, draw, auction, pickTile, debt) or nothing is left; then
 // the current player gets 'postRoll' (or, if they went bankrupt, the next turn starts).
-import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_TILES, bankBuyPrice, houseRefund, interestOn, isOwnable } from './data/board';
+import { BOARD, BOARD_SIZE, ECONOMY, JAIL, STATION_TILES, UTILITY_MULT, UTILITY_TILES, bankBuyPrice, houseRefund, interestOn, isOwnable } from './data/board';
 import { roundMoney } from './data/money';
 import { CARD_BY_ID, type DeckId } from './data/cards';
 import {
@@ -266,7 +266,7 @@ function land(ctx: Ctx, task: Extract<Task, { k: 'land' }>): void {
         const d: [number, number] = [rollDie(s.rng), rollDie(s.rng)];
         ctx.emit({ e: 'rolled', player: me.id, dice: d, doubles: d[0] === d[1], purpose: 'utility' });
         dice = d[0] + d[1];
-        utilMult = 10;
+        utilMult = UTILITY_MULT[2]; // card: as if the owner had both companies
       }
       const rent = roundMoney(baseRent(s, me.pos, dice, utilMult) * (task.rentMult ?? 1) * rentBoost(s, me.pos));
       charge(ctx, { debtor: me.id, amount: rent, creditor: owner.id, reason: 'rent' });

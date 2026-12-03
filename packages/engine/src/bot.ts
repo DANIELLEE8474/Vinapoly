@@ -34,7 +34,7 @@ export function chooseAction(
   const me = v.players.find((p) => p.id === id);
   if (!me) return null;
   const has = <T extends Action['t']>(t: T) => legal.filter((a): a is Extract<Action, { t: T }> => a.t === t);
-  const reserve = level === 'easy' ? 50 : 150;
+  const reserve = level === 'easy' ? 10 : 40; // D28: thresholds sized for a 380K start
   const ph = v.phase;
 
   // Offers made to us: take the good ones (DECISIONS D18).
@@ -84,7 +84,7 @@ export function chooseAction(
     const card = has('useJailCard')[0];
     if (card) return card;
     const fine = has('payJailFine')[0];
-    if (fine && me.cash > 400 && rand() < 0.7) return fine;
+    if (fine && me.cash > 100 && rand() < 0.7) return fine;
   }
 
   if (level === 'normal') {
@@ -96,10 +96,10 @@ export function chooseAction(
     const builds = has('build').sort((a, b) => a.tile - b.tile);
     const b = builds.find((x) => {
       const t = BOARD[x.tile];
-      return t.kind === 'land' && me.cash - t.houseCost >= reserve + 100;
+      return t.kind === 'land' && me.cash - t.houseCost >= reserve + 30;
     });
     if (b) return b;
-    const lift = has('unmortgage').find((x) => me.cash - mortgageValue(x.tile) * 1.1 >= reserve + 300);
+    const lift = has('unmortgage').find((x) => me.cash - mortgageValue(x.tile) * 1.1 >= reserve + 80);
     if (lift) return lift;
   }
 

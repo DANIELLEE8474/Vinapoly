@@ -1,5 +1,6 @@
 // The 40-tile board, data-driven (docs/RULES.md "Bàn cờ 40 ô"). Rename tiles freely; do not change
-// the numbers without a playtest. Every amount is a multiple of the 10K note (data/money.ts, DECISIONS D28).
+// the numbers without a playtest. Every amount is a multiple of the 10K note and the economy is sized for a
+// 380K start, one note of each value (data/money.ts, DECISIONS D28).
 import { roundMoney } from './money';
 
 export type ColorGroup =
@@ -36,45 +37,45 @@ const land = (name: string, group: ColorGroup, price: number, rent: number[], ho
 
 export const BOARD: readonly Tile[] = [
   { kind: 'corner', name: 'Bắt đầu', corner: 'go' },
-  land('Đê La Thành', 'brown', 60, [10, 20, 30, 90, 160, 250], 50),
+  land('Đê La Thành', 'brown', 20, [10, 20, 30, 40, 50, 60], 10),
   { kind: 'chest', name: 'Khí vận' },
-  land('Kim Mã', 'brown', 60, [10, 20, 60, 180, 320, 450], 50),
-  { kind: 'tax', name: 'Thuế thu nhập', amount: 200 },
-  { kind: 'station', name: 'Bến xe Mỹ Đình', price: 200 },
-  land('Giải Phóng', 'lightBlue', 100, [10, 30, 90, 270, 400, 550], 50),
+  land('Kim Mã', 'brown', 20, [10, 20, 30, 50, 80, 110], 10),
+  { kind: 'tax', name: 'Thuế thu nhập', amount: 50 },
+  { kind: 'station', name: 'Bến xe Mỹ Đình', price: 50 },
+  land('Giải Phóng', 'lightBlue', 30, [10, 20, 30, 70, 100, 140], 10),
   { kind: 'chance', name: 'Cơ hội' },
-  land('Láng', 'lightBlue', 100, [10, 30, 90, 270, 400, 550], 50),
-  land('Nguyễn Trãi', 'lightBlue', 120, [10, 40, 100, 300, 450, 600], 50),
+  land('Láng', 'lightBlue', 30, [10, 20, 30, 70, 100, 140], 10),
+  land('Nguyễn Trãi', 'lightBlue', 40, [10, 20, 30, 80, 110, 150], 10),
   { kind: 'corner', name: 'Nhà tù / Thăm tù', corner: 'jail' },
-  land('Cầu Giấy', 'pink', 140, [10, 50, 150, 450, 630, 750], 100),
-  { kind: 'utility', name: 'Công ty Điện lực', price: 150 },
-  land('Xuân Thủy', 'pink', 140, [10, 50, 150, 450, 630, 750], 100),
-  land('Phạm Hùng', 'pink', 160, [20, 60, 180, 500, 700, 900], 100),
-  { kind: 'station', name: 'Ga Hà Nội', price: 200 },
-  land('Kim Liên', 'orange', 180, [20, 70, 200, 550, 750, 950], 100),
+  land('Cầu Giấy', 'pink', 40, [10, 20, 40, 110, 160, 190], 20),
+  { kind: 'utility', name: 'Công ty Điện lực', price: 40 },
+  land('Xuân Thủy', 'pink', 40, [10, 20, 40, 110, 160, 190], 20),
+  land('Phạm Hùng', 'pink', 50, [10, 20, 50, 130, 180, 230], 20),
+  { kind: 'station', name: 'Ga Hà Nội', price: 50 },
+  land('Kim Liên', 'orange', 50, [10, 20, 50, 140, 190, 240], 20),
   { kind: 'chest', name: 'Khí vận' },
-  land('Bà Triệu', 'orange', 180, [20, 70, 200, 550, 750, 950], 100),
-  land('Hai Bà Trưng', 'orange', 200, [20, 80, 220, 600, 800, 1000], 100),
+  land('Bà Triệu', 'orange', 50, [10, 20, 50, 140, 190, 240], 20),
+  land('Hai Bà Trưng', 'orange', 60, [10, 20, 60, 150, 200, 250], 20),
   { kind: 'corner', name: 'Bãi đậu xe miễn phí', corner: 'freeParking' },
-  land('Lý Thường Kiệt', 'red', 220, [20, 90, 250, 700, 880, 1050], 150),
+  land('Lý Thường Kiệt', 'red', 60, [10, 20, 60, 180, 220, 260], 30),
   { kind: 'chance', name: 'Cơ hội' },
-  land('Tràng Tiền', 'red', 220, [20, 90, 250, 700, 880, 1050], 150),
-  land('Hàng Bài', 'red', 240, [20, 100, 300, 750, 930, 1100], 150),
-  { kind: 'station', name: 'Ga Sài Gòn', price: 200 },
-  land('Nam Kỳ Khởi Nghĩa', 'yellow', 260, [30, 110, 330, 800, 980, 1150], 150),
-  land('Lê Lợi', 'yellow', 260, [30, 110, 330, 800, 980, 1150], 150),
-  { kind: 'utility', name: 'Công ty Cấp nước', price: 150 },
-  land('Lê Duẩn', 'yellow', 280, [30, 120, 360, 850, 1030, 1200], 150),
+  land('Tràng Tiền', 'red', 60, [10, 20, 60, 180, 220, 260], 30),
+  land('Hàng Bài', 'red', 70, [10, 30, 80, 190, 230, 280], 30),
+  { kind: 'station', name: 'Ga Sài Gòn', price: 50 },
+  land('Nam Kỳ Khởi Nghĩa', 'yellow', 70, [10, 30, 80, 200, 240, 290], 30),
+  land('Lê Lợi', 'yellow', 70, [10, 30, 80, 200, 240, 290], 30),
+  { kind: 'utility', name: 'Công ty Cấp nước', price: 40 },
+  land('Lê Duẩn', 'yellow', 80, [10, 30, 90, 210, 260, 300], 30),
   { kind: 'corner', name: 'Vào tù', corner: 'goToJail' },
-  land('Hàm Nghi', 'green', 300, [30, 130, 390, 900, 1100, 1280], 200),
-  land('Pasteur', 'green', 300, [30, 130, 390, 900, 1100, 1280], 200),
+  land('Hàm Nghi', 'green', 80, [10, 30, 100, 230, 280, 320], 40),
+  land('Pasteur', 'green', 80, [10, 30, 100, 230, 280, 320], 40),
   { kind: 'chest', name: 'Khí vận' },
-  land('Tôn Đức Thắng', 'green', 320, [30, 150, 450, 1000, 1200, 1400], 200),
-  { kind: 'station', name: 'Bến xe Miền Đông', price: 200 },
+  land('Tôn Đức Thắng', 'green', 90, [10, 40, 110, 250, 300, 350], 40),
+  { kind: 'station', name: 'Bến xe Miền Đông', price: 50 },
   { kind: 'chance', name: 'Cơ hội' },
-  land('Nguyễn Huệ', 'darkBlue', 350, [40, 180, 500, 1100, 1300, 1500], 200),
-  { kind: 'tax', name: 'Thuế xa xỉ', amount: 100 },
-  land('Đồng Khởi', 'darkBlue', 400, [50, 200, 600, 1400, 1700, 2000], 200),
+  land('Nguyễn Huệ', 'darkBlue', 90, [10, 40, 130, 280, 330, 380], 40),
+  { kind: 'tax', name: 'Thuế xa xỉ', amount: 20 },
+  land('Đồng Khởi', 'darkBlue', 100, [10, 50, 150, 350, 430, 500], 40),
 ];
 
 export const BOARD_SIZE = 40;
@@ -84,13 +85,13 @@ export const FREE_PARKING = 20;
 export const GO_TO_JAIL = 30;
 
 /** Rent for 1, 2, 3, 4 stations with the same owner. */
-export const STATION_RENT = [0, 30, 50, 100, 200] as const;
+export const STATION_RENT = [0, 10, 20, 30, 50] as const;
 /** Utility rent = multiplier × dice total; index = utilities owned. */
-export const UTILITY_MULT = [0, 4, 10] as const;
+export const UTILITY_MULT = [0, 1, 3] as const;
 
 export const ECONOMY = {
-  salary: 200,
-  jailFine: 50,
+  salary: 50,
+  jailFine: 10,
   bankHouses: 32,
   bankHotels: 12,
   /** Interest added to the mortgage value when lifting a mortgage, and the fee paid by a new owner. */
@@ -114,7 +115,7 @@ export const GROUP_TILES: Readonly<Record<ColorGroup, readonly number[]>> = (() 
 export const STATION_TILES = BOARD.map((t, i) => (t.kind === 'station' ? i : -1)).filter((i) => i >= 0);
 export const UTILITY_TILES = BOARD.map((t, i) => (t.kind === 'utility' ? i : -1)).filter((i) => i >= 0);
 
-/** Half the printed price, rounded up to 10K (utilities 150 -> 80, Nguyễn Huệ 350 -> 180). */
+/** Half the printed price, rounded up to 10K (Kim Mã 20 -> 10, Phạm Hùng 50 -> 30). */
 export const mortgageValue = (tile: number): number => {
   const t = BOARD[tile];
   if (!isOwnable(t)) throw new Error(`tile ${tile} is not ownable`);

@@ -1,6 +1,8 @@
 import {
   BOARD,
+  ECONOMY,
   STATION_RENT,
+  UTILITY_MULT,
   mortgageValue,
   roundMoney,
   unmortgageCost,
@@ -63,14 +65,14 @@ export function TileCard({
           {t.kind === 'station' && (
             <p>Thuê theo số bến cùng chủ: {STATION_RENT.slice(1).map(rent).join(' · ')}</p>
           )}
-          {t.kind === 'utility' && <p>Thuê = {4 * mult} × tổng xúc xắc (có 1 công ty), {10 * mult} × tổng (có cả 2).</p>}
+          {t.kind === 'utility' && <p>Thuê = {UTILITY_MULT[1] * mult} × tổng xúc xắc (có 1 công ty), {UTILITY_MULT[2] * mult} × tổng (có cả 2), làm tròn lên 10K.</p>}
           {t.kind === 'tax' && <p>Nộp {money(t.amount)} cho ngân hàng.</p>}
           {(t.kind === 'chance' || t.kind === 'chest') && <p>Rút một thẻ {t.name} và làm theo.</p>}
           {t.kind === 'corner' && (
             <p>
               {
                 {
-                  go: 'Đi qua hoặc dừng ở đây nhận 200K.',
+                  go: `Đi qua hoặc dừng ở đây nhận ${money(ECONOMY.salary)}.`,
                   jail: 'Dừng ở đây bằng xúc xắc thì chỉ là thăm tù.',
                   freeParking: view.init.options.festival
                     ? 'Lễ hội: chọn 1 ô của bạn, tiền thuê x2 cho tới lễ hội kế.'
