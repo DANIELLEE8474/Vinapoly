@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f0cf"/><stop offset="0.62" stop-color="#a8cf8f"/><stop offset="1" stop-color="#3f8455"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="313" cy="66" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 238 Q 100 220 200 234 T 400 224 L400 300 L0 300 Z" fill="#9bc47c"/>
+      <rect x="157.76" y="188" width="84.48" height="28" fill="#f3e6cc"/><path d="M134 214 Q 167 208.4 157.76 198 L 242.24 198 Q 233 208.4 266 214 Z" fill="url(#roof)"/><path d="M143.24 176 Q 171.62 170.75 163.6736 161 L 236.3264 161 Q 228.38 170.75 256.76 176 Z" fill="url(#roof)"/><rect x="165.44" y="150" width="69.12" height="28" fill="#f3e6cc"/><path d="M146 176 Q 173 170.4 165.44 160 L 234.56 160 Q 227 170.4 254 176 Z" fill="url(#roof)"/><path d="M153.56 138 Q 176.78 132.75 170.2784 123 L 229.7216 123 Q 223.22 132.75 246.44 138 Z" fill="url(#roof)"/><rect x="173.12" y="112" width="53.76" height="28" fill="#f3e6cc"/><path d="M158 138 Q 179 132.4 173.12 122 L 226.88 122 Q 221 132.4 242 138 Z" fill="url(#roof)"/><path d="M163.88 100 Q 181.94 94.75 176.8832 85 L 223.1168 85 Q 218.06 94.75 236.12 100 Z" fill="url(#roof)"/><rect x="180.8" y="74" width="38.4" height="28" fill="#f3e6cc"/><path d="M170 100 Q 185 94.4 180.8 84 L 219.2 84 Q 215 94.4 230 100 Z" fill="url(#roof)"/><path d="M174.2 62 Q 187.1 56.75 183.488 47 L 216.512 47 Q 212.9 56.75 225.8 62 Z" fill="url(#roof)"/>
+      <path d="M200 58 L200 34" stroke="url(#gold)" stroke-width="6"/><circle cx="200" cy="30" r="6" fill="url(#gold)"/>
+      <rect x="55" y="204.4" width="6" height="33.599999999999994" rx="3" fill="#7a5230"/><circle cx="58" cy="192.4" r="24" fill="#3f8455"/><circle cx="43.6" cy="204.4" r="16.799999999999997" fill="#3f8455" opacity="0.85"/><rect x="341" y="207.2" width="6" height="30.799999999999997" rx="3" fill="#7a5230"/><circle cx="344" cy="196.2" r="22" fill="#3f7a52"/><circle cx="330.8" cy="207.2" r="15.399999999999999" fill="#3f7a52" opacity="0.85"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

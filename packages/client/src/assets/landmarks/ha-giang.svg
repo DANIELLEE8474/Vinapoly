@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3bd"/><stop offset="0.62" stop-color="#f7b47c"/><stop offset="1" stop-color="#e0704a"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="328" cy="69" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 244 Q 100 226 200 240 T 400 230 L400 300 L0 300 Z" fill="#9bc47c"/>
+      <path d="M150 246 L168 116 L232 116 L250 246 Z" fill="url(#stone)"/>
+      <rect x="150" y="128" width="100" height="6" fill="#a2947c"/><rect x="166" y="162" width="68" height="6" fill="#a2947c"/><rect x="182" y="196" width="36" height="6" fill="#a2947c"/>
+      <rect x="160" y="96" width="80" height="24" rx="4" fill="#8a7a64"/>
+      <rect x="196" y="44" width="5" height="54" fill="#5a4a3c"/>
+      <path d="M201 46 L262 58 L201 78 Z" fill="#c0392b"/><circle cx="231" cy="60" r="6" fill="#ffd66b"/>
+      <rect x="67" y="214.4" width="6" height="33.599999999999994" rx="3" fill="#7a5230"/><circle cx="70" cy="202.4" r="24" fill="#3f8455"/><circle cx="55.6" cy="214.4" r="16.799999999999997" fill="#3f8455" opacity="0.85"/><rect x="329" y="217.2" width="6" height="30.799999999999997" rx="3" fill="#7a5230"/><circle cx="332" cy="206.2" r="22" fill="#357a4d"/><circle cx="318.8" cy="217.2" r="15.399999999999999" fill="#357a4d" opacity="0.85"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

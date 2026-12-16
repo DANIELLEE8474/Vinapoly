@@ -3,6 +3,10 @@
 Cờ tỷ phú phố phường Việt Nam cho 2–6 người, chơi online với bạn bè hoặc chơi chung một máy (có bot).
 Luật: `docs/RULES.md` (rule book). Những chỗ rule book để mở đã được chốt trong `docs/DECISIONS.md`.
 
+Trải nghiệm bàn chơi (P0): xúc xắc 3D lăn trong khay (three.js, tự mô phỏng vật lý; có fallback 2D), âm thanh
+tổng hợp bằng Web Audio, chat + emoji reaction nổi trên bàn, nút "Luật chơi" sinh số liệu từ luật đang chơi, hình
+minh họa 36 ô đất + 22 danh lam, font EB Garamond / Cinzel.
+
 ## Chạy
 
 Cần Node 20+ (https://nodejs.org) và pnpm 9. Lần đầu sau khi clone:
@@ -32,7 +36,7 @@ Xóa `.local/` bất cứ lúc nào để dọn sạch (lần `pnpm install` sau
 Các lệnh khác:
 
 ```bash
-pnpm test                          # unit test engine + server
+pnpm test                          # unit test engine + server + client
 pnpm typecheck
 pnpm fuzz                          # 200 ván ngẫu nhiên, kiểm tra bất biến + replay (~2 phút)
 pnpm build                         # build client vào packages/client/dist
@@ -53,8 +57,9 @@ packages/engine   luật chơi thuần (không UI, không mạng, không Date/Ma
   src/resolve.ts  vòng xử lý: di chuyển, ô, thẻ, nợ, phá sản, chuyển lượt
   src/view.ts     bản nhìn cho client (giấu seed, RNG, thứ tự bài)
 packages/server   phòng, ghế, token vào lại, bot, đồng hồ lượt, lưu ván (data/rooms), WebSocket
-packages/client   React + Vite: trang chủ, sảnh chờ, bàn cờ, chơi với máy
+packages/client   React + Vite: trang chủ, sảnh chờ, bàn cờ, chơi với máy, xúc xắc 3D, âm thanh, emoji reaction
 packages/e2e      Playwright (ảnh chụp ở docs/qa/)
+tools/            gen-tile-art.mjs (sinh SVG cho ô đất / danh lam vào client/src/assets/)
 docs/             RULES.md, DECISIONS.md, PROTOCOL.md
 ```
 

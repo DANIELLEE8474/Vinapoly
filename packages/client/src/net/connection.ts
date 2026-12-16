@@ -40,6 +40,7 @@ export type ServerMsg =
   | { type: 'state'; view: PlayerView; legal: Action[]; seq: number; deadline: number | null; waitingFor: string | null }
   | { type: 'events'; events: GameEvent[]; seq: number }
   | { type: 'chat'; from: string; text: string; at: number }
+  | { type: 'react'; from: string; seat: string | null; emoji: string; at: number }
   | { type: 'left' }
   | { type: 'error'; code: string; message: string };
 

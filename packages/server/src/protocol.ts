@@ -39,6 +39,7 @@ export type ClientMsg =
   | { type: 'startGame' }
   | { type: 'action'; action: Action }
   | { type: 'chat'; text: string }
+  | { type: 'react'; emoji: string }
   | { type: 'requestState' };
 
 export type ServerMsg =
@@ -57,6 +58,8 @@ export type ServerMsg =
   | { type: 'state'; view: PlayerView; legal: Action[]; seq: number; deadline: number | null; waitingFor: string | null }
   | { type: 'events'; events: GameEvent[]; seq: number }
   | { type: 'chat'; from: string; text: string; at: number }
+  /** An emoji reaction from a player, floated over the board by every client. */
+  | { type: 'react'; from: string; seat: string | null; emoji: string; at: number }
   | { type: 'left' }
   | { type: 'error'; code: string; message: string };
 
@@ -79,6 +82,12 @@ export interface ResumeInfo {
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 export const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
+
+/** Quick reactions a player may send (client emoji bar); anything else is refused. */
+export const REACTIONS = ['👍', '😂', '😮', '😢', '😡', '🎉', '🔥', '🤔', '❤️', '👏'] as const;
+/** Chat + reactions: at most this many in the window below. */
+export const CHAT_LIMIT = 5;
+export const CHAT_WINDOW_MS = 10_000;
 
 // D11: 'festival' is switched off for now, so a room cannot ask for it.
 const OPTION_KEYS: Partial<Record<keyof GameOptions, 'boolean' | 'number' | 'rounds' | 'endMode' | 'rentMult'>> = {

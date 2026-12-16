@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef2"/><stop offset="0.62" stop-color="#7fc6d9"/><stop offset="1" stop-color="#2e7f9e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="315" cy="66" r="30" fill="#fff3c4" opacity="0.9"/>
+<rect x="0" y="206" width="400" height="94" fill="url(#water)"/>
+<path d="M20 222 q 18 -8 36 0 M120 234 q 18 -8 36 0 M240 220 q 18 -8 36 0 M310 242 q 18 -8 36 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M60 300 L120 204 L240 210 L270 300Z" fill="#7a8a6a"/>
+      <path d="M166 210 L180 96 L214 96 L228 210 Z" fill="#f3efe4"/>
+      <path d="M171 164 L223 164 L226 140 L168 140 Z M174 122 L220 122 L217 108 L177 108 Z" fill="#c0392b"/>
+      <rect x="176" y="76" width="42" height="22" rx="4" fill="#2f3a4a"/><rect x="182" y="80" width="30" height="14" fill="#ffe9a8"/>
+      <path d="M176 76 L197 58 L218 76 Z" fill="#8e1b1b"/>
+      <path d="M160 84 L48 54 M234 84 L348 54" stroke="#fff3c4" stroke-width="4" opacity="0.6" stroke-linecap="round"/>
+      <path d="M284 112 q 6 -6 12 0 q 6 -6 12 0 M310 126 q 5 -5 10 0 q 5 -5 10 0" stroke="#4a3a2a" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

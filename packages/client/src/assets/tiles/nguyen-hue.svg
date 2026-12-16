@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf1cf"/><stop offset="0.62" stop-color="#f6d488"/><stop offset="1" stop-color="#d99a3e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="313" cy="64" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 206 Q 100 188 200 202 T 400 192 L400 300 L0 300 Z" fill="#e8d8b8"/>
+      <rect x="0" y="206" width="400" height="94" fill="#d9c7a2"/>
+      <path d="M30 206 L54 206 L44 240 L40 240Z" fill="#9bc47c"/><circle cx="42" cy="196" r="16" fill="url(#gold)"/><path d="M122 206 L146 206 L136 240 L132 240Z" fill="#9bc47c"/><circle cx="134" cy="196" r="16" fill="url(#gold)"/><path d="M214 206 L238 206 L228 240 L224 240Z" fill="#9bc47c"/><circle cx="226" cy="196" r="16" fill="url(#gold)"/><path d="M306 206 L330 206 L320 240 L316 240Z" fill="#9bc47c"/><circle cx="318" cy="196" r="16" fill="url(#gold)"/>
+      <ellipse cx="200" cy="236" rx="86" ry="28" fill="#bfe6ee" stroke="#e9e1d0" stroke-width="8"/>
+      <path d="M200 236 Q 180 190 200 168 Q 220 190 200 236Z" fill="#7fc6d9" opacity="0.85"/>
+      <path d="M200 170 Q 178 196 156 200 M200 170 Q 222 196 244 200" stroke="#dff4f7" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="200" cy="162" r="8" fill="url(#gold)"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

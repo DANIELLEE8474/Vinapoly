@@ -19,9 +19,12 @@ import {
   type PlayerId,
 } from '@vinapoly/engine';
 import {
+  CHAT_LIMIT,
+  CHAT_WINDOW_MS,
   CODE_ALPHABET,
   CODE_RE,
   DEFAULT_SETTINGS,
+  REACTIONS,
   TOKEN_RE,
   cleanName,
   mergeSettings,
@@ -48,6 +51,8 @@ interface Session {
   room: string | null;
   /** D35: the player left the name empty; they become "Shark N" (first free N) in the room they enter. */
   autoName?: boolean;
+  /** Times of the latest chat lines / reactions, for the rate limit. */
+  talk?: number[];
 }
 
 /** D35: name for a player who left theirs empty. */
@@ -381,9 +386,19 @@ export class Hub {
         return this.action(conn, ses, msg.action);
       case 'chat': {
         const r = ses.room ? this.rooms.get(ses.room) : undefined;
-        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 300) : '';
+        const text = typeof msg.text === 'string' ? msg.text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 300) : '';
         if (!r || !text) return this.err(conn, 'BAD_CHAT', 'Nothing to send.');
+        if (!this.allowTalk(ses)) return this.err(conn, 'CHAT_RATE', 'Slow down.');
         for (const x of r.members) x.conn?.send({ type: 'chat', from: ses.name, text, at: this.o.now() });
+        return;
+      }
+      case 'react': {
+        const r = ses.room ? this.rooms.get(ses.room) : undefined;
+        const emoji = typeof msg.emoji === 'string' ? msg.emoji : '';
+        if (!r || !(REACTIONS as readonly string[]).includes(emoji)) return this.err(conn, 'BAD_REACT', 'Unknown reaction.');
+        if (!this.allowTalk(ses)) return this.err(conn, 'CHAT_RATE', 'Slow down.');
+        const m = r.members.find((x) => x.conn === conn);
+        for (const x of r.members) x.conn?.send({ type: 'react', from: ses.name, seat: m?.seat ?? null, emoji, at: this.o.now() });
         return;
       }
       case 'requestState': {
@@ -403,6 +418,15 @@ export class Hub {
 
   private err(conn: Conn, code: string, message: string): void {
     conn.send({ type: 'error', code, message });
+  }
+
+  /** Chat and reactions share a small rate limit per session (CHAT_LIMIT per CHAT_WINDOW_MS). */
+  private allowTalk(ses: Session): boolean {
+    const now = this.o.now();
+    ses.talk = (ses.talk ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
+    if (ses.talk.length >= CHAT_LIMIT) return false;
+    ses.talk.push(now);
+    return true;
   }
 
   private hello(conn: Conn, ses: Session, msg: Extract<ClientMsg, { type: 'hello' }>): void {

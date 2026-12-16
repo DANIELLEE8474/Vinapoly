@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef2"/><stop offset="0.62" stop-color="#7fc6d9"/><stop offset="1" stop-color="#2e7f9e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="335" cy="68" r="30" fill="#fff3c4" opacity="0.9"/>
+<rect x="0" y="190" width="400" height="110" fill="url(#water)"/>
+<path d="M20 206 q 18 -8 36 0 M120 218 q 18 -8 36 0 M240 204 q 18 -8 36 0 M310 226 q 18 -8 36 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M10 190 Q 19.199999999999996 131.2 44.5 106 Q 83.6 129.52 102 190 Z" fill="#4f7f72"/><path d="M33 190 Q 42.2 139.6 56 129.52 Q 74.4 148 79 190 Z" fill="#3d6b60" opacity="0.7"/><path d="M82 192 Q 89.2 148.6 109 130 Q 139.6 147.36 154 192 Z" fill="#4f7f72"/><path d="M100 192 Q 107.2 154.8 118 147.36 Q 132.4 161 136 192 Z" fill="#3d6b60" opacity="0.7"/><path d="M246 192 Q 256.8 127.60000000000001 286.5 100 Q 332.4 125.76 354 192 Z" fill="#4f7f72"/><path d="M273 192 Q 283.8 136.8 300 125.76 Q 321.6 146 327 192 Z" fill="#3d6b60" opacity="0.7"/><path d="M216 194 Q 222 157.6 238.5 142 Q 264 156.56 276 194 Z" fill="#4f7f72"/><path d="M231 194 Q 237 162.8 246 156.56 Q 258 168 261 194 Z" fill="#3d6b60" opacity="0.7"/><path d="M324 194 Q 330.4 154.8 348 138 Q 375.2 153.68 388 194 Z" fill="#4f7f72"/><path d="M340 194 Q 346.4 160.4 356 153.68 Q 368.8 166 372 194 Z" fill="#3d6b60" opacity="0.7"/>
+      <path d="M150 232 q 30 8 62 0 l -8 14 q -22 6 -46 0 Z" fill="#8e1b1b"/><rect x="176" y="214" width="4" height="22" fill="#5a3a22"/><path d="M180 216 L204 222 L180 228 Z" fill="#f6e3b4"/>
+      <path d="M180 70 q 6 -6 12 0 q 6 -6 12 0 M206 84 q 5 -5 10 0 q 5 -5 10 0" stroke="#4a3a2a" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

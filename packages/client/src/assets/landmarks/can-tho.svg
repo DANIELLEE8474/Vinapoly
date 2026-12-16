@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf1cf"/><stop offset="0.62" stop-color="#f6d488"/><stop offset="1" stop-color="#d99a3e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="311" cy="66" r="30" fill="#fff3c4" opacity="0.9"/>
+<rect x="0" y="188" width="400" height="112" fill="url(#water)"/>
+<path d="M20 204 q 18 -8 36 0 M120 216 q 18 -8 36 0 M240 202 q 18 -8 36 0 M310 224 q 18 -8 36 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M38 232 Q 92 258 146 232 L 136 254 Q 92 266 48 254Z" fill="#8e1b1b"/><rect x="58" y="210 " width="68" height="22" rx="6" fill="#f0c56b"/><circle cx="74" cy="222" r="8" fill="#c0392b"/><circle cx="96" cy="222" r="8" fill="#4a8f5e"/><circle cx="116" cy="222" r="8" fill="#e0ae3e"/><path d="M52 258 q 20 -8 40 0 q 20 8 40 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.55"/><path d="M204 238 Q 258 264 312 238 L 302 260 Q 258 272 214 260Z" fill="#2f7f6b"/><rect x="228" y="222" width="60" height="16" rx="5" fill="#e8d3a2"/><path d="M258 222 L258 172 L294 210Z" fill="#d9b06b"/><path d="M218 264 q 20 -8 40 0 q 20 8 40 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.55"/><path d="M282 218 Q 336 244 390 218 L 380 240 Q 336 252 292 240Z" fill="#b06a2e"/><rect x="306" y="202" width="60" height="16" rx="5" fill="#e8d3a2"/><path d="M336 202 L336 152 L372 190Z" fill="#d9b06b"/><path d="M296 244 q 20 -8 40 0 q 20 8 40 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.55"/>
+      <path d="M160 74 q 6 -6 12 0 q 6 -6 12 0 M186 88 q 5 -5 10 0 q 5 -5 10 0" stroke="#4a3a2a" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

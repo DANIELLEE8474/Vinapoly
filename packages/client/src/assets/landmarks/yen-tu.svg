@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f0cf"/><stop offset="0.62" stop-color="#a8cf8f"/><stop offset="1" stop-color="#3f8455"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="316" cy="63" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 250 Q 100 232 200 246 T 400 236 L400 300 L0 300 Z" fill="#7fa86b"/>
+      <path d="M20 260 L160 110 L230 190 L286 134 L400 260Z" fill="#557a6d"/>
+      <path d="M160 110 L188 152 L176 160 L160 148 L144 158 L134 148Z" fill="#d9e6d5"/>
+      <rect x="206" y="168" width="44" height="26" fill="#f3e6cc"/><path d="M198 170 Q 213 164.4 208.8 154 L 247.2 154 Q 243 164.4 258 170 Z" fill="url(#roof)"/><rect x="218" y="150" width="20" height="14" fill="#f3e6cc"/><path d="M211 152 Q 219.5 147.8 217.12 140 L 238.88 140 Q 236.5 147.8 245 152 Z" fill="url(#roof)"/>
+      <rect x="67" y="221.2" width="6" height="30.799999999999997" rx="3" fill="#7a5230"/><circle cx="70" cy="210.2" r="22" fill="#3f8455"/><circle cx="56.8" cy="221.2" r="15.399999999999999" fill="#3f8455" opacity="0.85"/><g transform="translate(96 76) scale(0.9)" opacity="0.75"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#fff"/><ellipse cx="-16" cy="3" rx="16" ry="8" fill="#fff"/><ellipse cx="18" cy="4" rx="14" ry="7" fill="#fff"/></g>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

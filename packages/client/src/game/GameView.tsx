@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BOARD,
   CARD_BY_ID,
@@ -19,11 +19,20 @@ import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
+import { Dice3D } from './Dice3D';
+import { HelpDialog } from './HelpDialog';
+import { SoundDialog } from './SoundDialog';
+import { ReactionLayer } from './ReactionLayer';
+import type { FloatingReaction } from './reactions';
+
+export type LogTone = 'good' | 'bad' | 'gold' | 'info';
 
 export interface LogLine {
   id: number;
   text: string;
   card?: string;
+  /** Colour of the event banner / feed for this line. */
+  tone?: LogTone;
 }
 
 export interface GameViewProps {
@@ -48,6 +57,8 @@ export interface GameViewProps {
   onExit: () => void;
   /** What leaving means, shown in the confirmation. */
   exitNote: string;
+  /** Floating emoji reactions from other players (online). */
+  reactions?: FloatingReaction[];
 }
 
 const DECK_LABEL = { chance: 'Cơ hội', chest: 'Khí vận' } as const;
@@ -64,7 +75,7 @@ function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; cou
       title={`${DECK_LABEL[deck]} · còn ${count} thẻ`}
     >
       <span className="deck-art" aria-hidden>
-        {deck === 'chance' ? '?' : '♦'}
+        {deck === 'chance' ? '?' : '✦'}
       </span>
       <span className="deck-name">{DECK_LABEL[deck].toUpperCase()}</span>
       {drawing && <span className="deck-hint">{canDraw ? 'Bấm để rút' : 'Đang rút…'}</span>}
@@ -112,7 +123,7 @@ function CardText({ text }: { text: string }) {
   );
 }
 
-/** A drawn card, shown to everyone; closes only with Esc, the X or "Đóng" (GitHub #5). */
+/** A drawn card, shown to everyone; closes only with Esc, the X or "Dùng" (GitHub #5). */
 function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
   useEscape(onClose);
   const c = CARD_BY_ID[card];
@@ -126,7 +137,7 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
         <CardText text={cardText(card)} />
         <button className="btn" onClick={onClose}>
-          Đóng
+          Dùng
         </button>
       </div>
     </div>
@@ -153,22 +164,6 @@ function ExitConfirm({ note, onStay, onLeave }: { note: string; onStay: () => vo
   );
 }
 
-function Dice({ d }: { d: [number, number] | null }) {
-  if (!d) return null;
-  const pips: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  return (
-    <div className="dice">
-      {d.map((n, k) => (
-        <div key={k} className="die">
-          {Array.from({ length: 9 }, (_, i) => (
-            <span key={i} className={pips[n].includes(i) ? 'pip' : ''} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Countdown({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -176,7 +171,7 @@ function Countdown({ deadline }: { deadline: number }) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, Math.ceil((deadline - now) / 1000));
-  return <span className={`countdown${left <= 10 ? ' hurry' : ''}`}>⏱ {left}s</span>;
+  return <span className={`countdown${left <= 10 ? ' hurry' : ''}`}>· {left}s</span>;
 }
 
 const DEBT_REASONS: Record<string, string> = {
@@ -216,16 +211,38 @@ export function GameView(props: GameViewProps) {
   // Pawns hop tile by tile; what a move caused (log lines, prompts, a drawn card, the buttons) waits until they land.
   const pawns = usePawnHops(view.players);
   const moving = pawns.moving;
+  // The dice: a fresh roll throws the 3D dice (or tumbles the 2D ones); the table waits for them to rest.
+  const rollCount = view.log.filter((l) => l.action.t === 'roll').length;
+  const lastDice = view.turn.lastDice;
+  const diceKey = `${rollCount}:${lastDice ? `${lastDice[0]}-${lastDice[1]}` : 'none'}`;
+  const [rolling, setRolling] = useState(false);
+  const prevDiceKey = useRef(diceKey);
+  useEffect(() => {
+    if (diceKey === prevDiceKey.current) return;
+    prevDiceKey.current = diceKey;
+    if (!lastDice) return;
+    setRolling(true);
+    const safety = setTimeout(() => setRolling(false), 3400);
+    return () => clearTimeout(safety);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diceKey]);
+  const onDiceLand = useCallback(() => setRolling(false), []);
+  const held = moving || rolling;
+
   const settledId = useRef(0);
   if (!moving) settledId.current = props.log[props.log.length - 1]?.id ?? 0;
   const log = useMemo(() => (moving ? props.log.filter((l) => l.id <= settledId.current) : props.log), [props.log, moving]);
   const [selected, setSelected] = useState<number | null>(null);
   const [trading, setTrading] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [bid, setBid] = useState(0);
   const name = (id: PlayerId | null) => (id ? names[id] ?? id : 'Ngân hàng');
   const has = (t: Action['t']) => legal.find((a) => a.t === t);
   const ph = view.phase;
   const mePlayer = view.players.find((p) => p.id === me);
+  const myTurn = view.turn.current === me;
   // D31: a player who picks notes chooses them before buying, building, lifting a mortgage or paying the fine,
   // and when the game asks them to pay (phase 'pay'). Auto-pay sends the notes the legal action already carries.
   const picksNotes = !!view.init.options.chooseNotes && !!mePlayer && !mePlayer.autoPay;
@@ -248,22 +265,44 @@ export function GameView(props: GameViewProps) {
   const turnLog = useMemo(() => {
     let start = 0;
     for (let i = log.length - 1; i >= 0; i--)
-      if (log[i].text.startsWith('—')) {
+      if (log[i].text.startsWith('-')) {
         start = i;
         break;
       }
-    return log.slice(start).slice(-40);
+    return log.slice(start).slice(-60);
   }, [log]);
   const turnLogBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = turnLogBox.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [turnLog]);
+    if (el && logOpen) el.scrollTop = el.scrollHeight;
+  }, [turnLog, logOpen]);
   const draw = has('drawCard');
+
+  // Latest event: a small banner slides in over the board centre, then fades (silent on first mount).
+  const lastLine = props.log[props.log.length - 1];
+  const [flash, setFlash] = useState<{ id: number; text: string; tone?: LogTone } | null>(null);
+  const flashSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!lastLine) return;
+    if (flashSeen.current === null) {
+      flashSeen.current = lastLine.id;
+      return;
+    }
+    if (flashSeen.current === lastLine.id) return;
+    flashSeen.current = lastLine.id;
+    if (lastLine.text.startsWith('-')) {
+      setFlash(null);
+      return;
+    }
+    setFlash({ id: lastLine.id, text: lastLine.text, tone: lastLine.tone });
+    const t = setTimeout(() => setFlash((f) => (f?.id === lastLine.id ? null : f)), 3800);
+    return () => clearTimeout(t);
+  }, [lastLine?.id]);
 
   // Auction: keep the bid input above the current high bid.
   const high = ph.k === 'auction' ? ph.high?.amount ?? 0 : 0;
   useEffect(() => setBid(high + 10), [high, ph.k]);
+  const bidProblem = bid <= high ? `Phải trả trên ${money(high)}` : bid > (mePlayer?.cash ?? 0) ? 'Không được trả quá tiền mặt đang có' : null;
 
   // D9: trade only in your own turn after rolling, or while you are the one in debt.
   const canOffer =
@@ -271,8 +310,60 @@ export function GameView(props: GameViewProps) {
     !mePlayer?.bankrupt &&
     !view.trade &&
     !view.winner &&
-    ((ph.k === 'debt' && view.debts[0]?.debtor === me) || (view.turn.current === me && (ph.k === 'postRoll' || ph.k === 'buy')));
+    ((ph.k === 'debt' && view.debts[0]?.debtor === me) || (myTurn && (ph.k === 'postRoll' || ph.k === 'buy')));
   const worth = (id: PlayerId) => netWorth(view as unknown as GameState, id);
+
+  // One line under the dice telling the player what to do right now.
+  const guidance = (): string => {
+    if (view.winner) return `${name(view.winner)} đã thắng ván này.`;
+    if (rolling) return 'Đang tung xúc xắc…';
+    if (moving) return 'Đang di chuyển…';
+    switch (ph.k) {
+      case 'preRoll':
+        if (!myTurn) return `Đang chờ ${name(view.turn.current)} tung xúc xắc.`;
+        return mePlayer?.inJail
+          ? 'Bạn đang trong tù: nộp phạt, dùng thẻ ra tù hoặc thử tung đôi.'
+          : 'Đến lượt bạn: bấm Tung xúc xắc.';
+      case 'draw':
+        return myTurn ? 'Bấm vào bộ thẻ đang sáng để rút thẻ.' : `${name(view.turn.current)} đang rút thẻ.`;
+      case 'buy': {
+        const t = BOARD[ph.tile];
+        const price = isOwnable(t) ? ` · giá ${money(t.price)}` : '';
+        return myTurn
+          ? `Bạn dừng ở ${tileName(ph.tile)}${price}: ${view.init.options.auction ? 'mua hoặc bỏ qua để đấu giá' : 'mua hoặc bỏ qua'}.`
+          : `Đang chờ ${name(view.turn.current)} quyết định mua ${tileName(ph.tile)}.`;
+      }
+      case 'auction':
+        return myTurn ? `Đấu giá ${tileName(ph.tile)}: trả giá cao hơn hoặc bỏ.` : `Đang đấu giá ${tileName(ph.tile)}.`;
+      case 'debt': {
+        const d = view.debts[0];
+        if (!d) return '';
+        return d.debtor === me
+          ? `Bạn đang nợ ${money(d.amount)}: bấm vào đất của bạn để bán nhà, thế chấp hoặc đem đấu giá; hết cách thì Phá sản.`
+          : `Đang chờ ${name(d.debtor)} xoay đủ ${money(d.amount)}.`;
+      }
+      case 'pay':
+        return view.debts[0]?.debtor === me
+          ? `Bạn cần trả ${money(view.debts[0].amount)}: chọn tờ tiền trong hộp thoại.`
+          : `Đang chờ ${name(view.debts[0]?.debtor ?? null)} trả tiền.`;
+      case 'bankOffer':
+        return ph.player === me
+          ? `Ngân hàng chào mua ${tileName(ph.tile)} giá ${money(ph.amount)}: bán hay giữ?`
+          : `Đang chờ ${name(ph.player)} trả lời ngân hàng về ${tileName(ph.tile)}.`;
+      case 'pickTile':
+        return ph.player === me
+          ? `Bấm chọn 1 ô đất của bạn để ${ph.reason === 'festival' ? 'mở Lễ hội' : 'gây Sốt đất'} (thuê ×2).`
+          : `Đang chờ ${name(ph.player)} chọn ô cho ${ph.reason === 'festival' ? 'Lễ hội' : 'Sốt đất'}.`;
+      case 'postRoll': {
+        if (!myTurn) return `Đang chờ ${name(view.turn.current)} quản lý tài sản rồi kết thúc lượt.`;
+        const visit = view.turn.visitBuild;
+        if (visit !== undefined && has('build')) return `Bạn dừng ở ${tileName(visit)}: có thể xây thêm 1 cấp ở đó, hoặc Kết thúc lượt.`;
+        return 'Bạn có thể xây nhà, giao dịch, thế chấp… rồi bấm Kết thúc lượt.';
+      }
+      default:
+        return '';
+    }
+  };
 
   const center = (
     <div className="center-inner">
@@ -280,8 +371,8 @@ export function GameView(props: GameViewProps) {
         <DeckCard
           deck="chest"
           count={view.decks.chest}
-          drawing={!moving && ph.k === 'draw' && ph.deck === 'chest'}
-          canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
+          drawing={!held && ph.k === 'draw' && ph.deck === 'chest'}
+          canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
           onDraw={() => draw && act(draw)}
         />
         <div className="center-mid">
@@ -297,68 +388,46 @@ export function GameView(props: GameViewProps) {
               {props.deadline ? <Countdown deadline={props.deadline} /> : null}
             </div>
           )}
-          <Dice key={view.log.filter((l) => l.action.t === 'roll').length} d={view.turn.lastDice} />
+          <div className="dice-stage">
+            <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
+          </div>
         </div>
         <DeckCard
           deck="chance"
           count={view.decks.chance}
-          drawing={!moving && ph.k === 'draw' && ph.deck === 'chance'}
-          canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
+          drawing={!held && ph.k === 'draw' && ph.deck === 'chance'}
+          canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
           onDraw={() => draw && act(draw)}
         />
       </div>
 
-      {!moving && ph.k === 'draw' && (
-        <div className="prompt">
-          {draw ? (
-            <>
-              Bạn dừng ở <b>{DECK_LABEL[ph.deck]}</b>: bấm vào thẻ {DECK_LABEL[ph.deck]} đang sáng để rút.
-            </>
-          ) : (
-            <>
-              {name(view.turn.current)} dừng ở <b>{DECK_LABEL[ph.deck]}</b> và đang rút thẻ.
-            </>
-          )}
+      <p className={`guidance${held ? ' waiting' : ''}`} aria-live="polite">
+        {guidance()}
+      </p>
+
+      {flash && (
+        <div key={flash.id} className={`event-flash tone-${flash.tone ?? 'info'}`} role="status">
+          {flash.text}
         </div>
       )}
-      {!moving && ph.k === 'buy' && (
+
+      {!held && ph.k === 'auction' && (
         <div className="prompt">
-          {name(view.turn.current)} dừng ở <b>{tileName(ph.tile)}</b>
-          {isOwnable(BOARD[ph.tile]) && <> — giá {money((BOARD[ph.tile] as { price: number }).price)}</>}
-        </div>
-      )}
-      {!moving && ph.k === 'auction' && (
-        <div className="prompt">
-          {ph.seller ? <>{name(ph.seller)} bán </> : 'Đấu giá '}
+          {ph.seller ? `${name(ph.seller)} bán ` : 'Đấu giá '}
           <b>{tileName(ph.tile)}</b>: {ph.high ? `${name(ph.high.player)} đang trả ${money(ph.high.amount)}` : 'chưa ai trả'}
           <br />
           Tới lượt trả giá: <b>{name(ph.active[ph.turn])}</b> · còn lại {ph.active.map(name).join(', ')}
         </div>
       )}
-      {!moving && ph.k === 'debt' && view.debts[0] && (
-        <div className="prompt warn">
-          {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bấm vào ô đất của mình để bán nhà, thế chấp hoặc
-          đem đất ra đấu giá (không ai mua thì ngân hàng chào mua). Hết cách thì tuyên bố phá sản.
-        </div>
-      )}
-      {!moving && ph.k === 'pay' && view.debts[0] && view.debts[0].debtor !== me && (
-        <div className="prompt">
-          {name(view.debts[0].debtor)} đang đếm tiền trả {money(view.debts[0].amount)}…
-        </div>
-      )}
-      {!moving && ph.k === 'bankOffer' && (
+      {!held && ph.k === 'debt' && view.debts[0] && <div className="prompt warn">Bấm vào ô đất của bạn để bán nhà, thế chấp hoặc đem đấu giá.</div>}
+      {!held && ph.k === 'bankOffer' && (
         <div className="prompt">
           Không ai mua <b>{tileName(ph.tile)}</b>. Ngân hàng chào mua giá <b>{money(ph.amount)}</b>
-          {ph.player !== me && <> — chờ {name(ph.player)} quyết định</>}.
-        </div>
-      )}
-      {!moving && ph.k === 'pickTile' && (
-        <div className="prompt">
-          {name(ph.player)}: bấm chọn 1 ô của bạn trên bàn để {ph.reason === 'festival' ? 'mở Lễ hội' : 'gây sốt đất'} (thuê x2).
+          {ph.player !== me && ` · chờ ${name(ph.player)} quyết định`}.
         </div>
       )}
 
-      <fieldset className="actions" disabled={!!props.busy || moving} style={moving ? { visibility: 'hidden' } : undefined}>
+      <fieldset className="actions" disabled={!!props.busy || held} style={held ? { visibility: 'hidden' } : undefined}>
         {has('roll') && (
           <button className="btn primary" onClick={() => act(has('roll')!)}>
             {mePlayer?.inJail ? 'Thử tung đôi' : 'Tung xúc xắc'}
@@ -386,10 +455,19 @@ export function GameView(props: GameViewProps) {
         )}
         {ph.k === 'auction' && has('pass') && (
           <div className="bid-row">
-            <input type="number" min={high + 10} step={10} max={mePlayer?.cash ?? 0} value={bid} onChange={(e) => setBid(Math.round((Number(e.target.value) || 0) / 10) * 10)} />
+            <input
+              type="number"
+              min={high + 10}
+              step={10}
+              max={mePlayer?.cash ?? 0}
+              value={bid}
+              aria-label="Giá muốn trả"
+              onChange={(e) => setBid(Math.round((Number(e.target.value) || 0) / 10) * 10)}
+            />
             <button
               className="btn primary"
               disabled={bid <= high || bid > (mePlayer?.cash ?? 0)}
+              title={bidProblem ?? undefined}
               onClick={() => act({ t: 'bid', player: me!, amount: bid })}
             >
               Trả {money(bid)}
@@ -397,6 +475,7 @@ export function GameView(props: GameViewProps) {
             <button className="btn" onClick={() => act(has('pass')!)}>
               Bỏ
             </button>
+            {bidProblem && <span className="bid-hint">{bidProblem}</span>}
           </div>
         )}
         {has('acceptBankOffer') && (
@@ -414,16 +493,19 @@ export function GameView(props: GameViewProps) {
             Phá sản
           </button>
         )}
-        {view.init.options.buildOnVisit && has('build') && (() => {
-          const b = has('build') as Extract<Action, { t: 'build' }>;
-          const t = BOARD[b.tile];
-          const cost = t.kind === 'land' ? t.houseCost : 0;
-          return (
-            <button className="btn primary" onClick={() => act(b)}>
-              {view.props[b.tile]?.houses === 4 ? 'Nâng lên khách sạn' : `Xây nhà thứ ${(view.props[b.tile]?.houses ?? 0) + 1}`} ở {tileName(b.tile)} (−{money(cost)})
-            </button>
-          );
-        })()}
+        {view.init.options.buildOnVisit &&
+          has('build') &&
+          (() => {
+            const b = has('build') as Extract<Action, { t: 'build' }>;
+            const t = BOARD[b.tile];
+            const cost = t.kind === 'land' ? t.houseCost : 0;
+            return (
+              <button className="btn primary" onClick={() => act(b)}>
+                {view.props[b.tile]?.houses === 4 ? 'Nâng lên khách sạn' : `Xây nhà thứ ${(view.props[b.tile]?.houses ?? 0) + 1}`} ở {tileName(b.tile)} (−
+                {money(cost)})
+              </button>
+            );
+          })()}
         {has('endTurn') && (
           <button className="btn primary" onClick={() => act(has('endTurn')!)}>
             Kết thúc lượt
@@ -436,9 +518,9 @@ export function GameView(props: GameViewProps) {
         )}
       </fieldset>
 
-      {view.trade && (
+      {view.trade && !held && (
         <div className="trade-offer">
-          <b>{name(view.trade.from)}</b> → <b>{name(view.trade.to)}</b>: đưa {sideText(view.trade.give)}, đổi lấy {sideText(view.trade.get)}
+          <b>{name(view.trade.from)}</b> ⇄ <b>{name(view.trade.to)}</b>: đưa {sideText(view.trade.give)}, đổi lấy {sideText(view.trade.get)}
           <div className="btn-row">
             {has('acceptTrade') && (
               <button className="btn primary small" onClick={() => act(has('acceptTrade')!)}>
@@ -461,6 +543,8 @@ export function GameView(props: GameViewProps) {
     </div>
   );
 
+  const lastTurnLine = turnLog[turnLog.length - 1];
+
   return (
     <div className="game">
       <div className="board-wrap">
@@ -480,6 +564,14 @@ export function GameView(props: GameViewProps) {
 
       <aside className="side">
         <div className="side-scroll">
+          <div className="game-tools">
+            <button type="button" className="btn ghost small" onClick={() => setHelpOpen(true)}>
+              Luật chơi
+            </button>
+            <button type="button" className="btn ghost small" onClick={() => setSoundOpen(true)}>
+              Âm thanh
+            </button>
+          </div>
           {props.topRight}
           {view.players.map((p) => {
             const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);
@@ -536,16 +628,33 @@ export function GameView(props: GameViewProps) {
           <div className="bankinfo">
             Ngân hàng: {view.bank.houses} nhà · {view.bank.hotels} khách sạn
             {view.init.options.freeParkingPot && <> · Hũ {money(view.pot)}</>}
-            {view.init.options.maxRounds && <> · Vòng {view.turn.round}/{view.init.options.maxRounds}</>}
+            {view.init.options.maxRounds && (
+              <>
+                {' '}
+                · Vòng {view.turn.round}/{view.init.options.maxRounds}
+              </>
+            )}
           </div>
         </div>
-        <div className="turn-log" ref={turnLogBox} aria-label="Diễn biến lượt này">
-          {turnLog.map((l) => (
-            <div key={l.id} className={l.text.startsWith('—') ? 'log-turn' : ''}>
-              {l.text}
+        <section className={`turn-log-wrap${logOpen ? ' open' : ''}`}>
+          <button type="button" className="log-head" aria-expanded={logOpen} onClick={() => setLogOpen((o) => !o)}>
+            <span className="log-title">Diễn biến lượt này</span>
+            <span className="log-count">{turnLog.length}</span>
+            <span className="log-chev" aria-hidden>
+              {logOpen ? '▾' : '▸'}
+            </span>
+          </button>
+          {!logOpen && lastTurnLine && <div className="log-preview">{lastTurnLine.text}</div>}
+          {logOpen && (
+            <div className="turn-log" ref={turnLogBox} aria-label="Diễn biến lượt này">
+              {turnLog.map((l) => (
+                <div key={l.id} className={l.text.startsWith('-') ? 'log-turn' : `log-line tone-${l.tone ?? 'info'}`}>
+                  {l.text}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </section>
         {me && <MyHud view={view} me={me} name={name} worth={worth(me)} onTile={setSelected} onAutoPay={setAutoPay} />}
       </aside>
 
@@ -563,6 +672,8 @@ export function GameView(props: GameViewProps) {
         />
       )}
 
+      {props.reactions && <ReactionLayer items={props.reactions} />}
+
       {selected !== null && (
         <TileCard tile={selected} view={view} legal={legal} act={act} name={name} onClose={() => setSelected(null)} />
       )}
@@ -579,7 +690,7 @@ export function GameView(props: GameViewProps) {
           onCancel={() => setPaying(null)}
         />
       )}
-      {!moving && ph.k === 'pay' && view.debts[0]?.debtor === me && mePlayer && (
+      {!held && ph.k === 'pay' && view.debts[0]?.debtor === me && mePlayer && (
         <PayDialog
           key={`${view.log.length}`}
           title={debtTitle(view.debts[0], name)}
@@ -589,7 +700,9 @@ export function GameView(props: GameViewProps) {
           onAutoPay={() => setAutoPay(true)}
         />
       )}
-      {lastCard?.card && shownCard === lastCard.id && <CardPopup card={lastCard.card} onClose={() => setShownCard(null)} />}
+      {lastCard?.card && shownCard === lastCard.id && !held && <CardPopup card={lastCard.card} onClose={() => setShownCard(null)} />}
+      {helpOpen && <HelpDialog options={{ ...view.init.options }} onClose={() => setHelpOpen(false)} />}
+      {soundOpen && <SoundDialog onClose={() => setSoundOpen(false)} />}
     </div>
   );
 }

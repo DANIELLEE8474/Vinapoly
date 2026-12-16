@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe0da"/><stop offset="0.62" stop-color="#f0a89b"/><stop offset="1" stop-color="#b4505a"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="340" cy="60" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 232 Q 100 214 200 228 T 400 218 L400 300 L0 300 Z" fill="#b7d18d"/>
+      <rect x="84" y="208" width="232" height="20" fill="#d9cdb4"/>
+      <rect x="102" y="196" width="196" height="14" fill="#c7b79b"/>
+      <rect x="120" y="140" width="160" height="58" fill="#f1e2c4"/>
+      <rect x="132" y="146" width="14" height="52" fill="#8e1b1b"/><rect x="166" y="146" width="14" height="52" fill="#8e1b1b"/><rect x="220" y="146" width="14" height="52" fill="#8e1b1b"/><rect x="254" y="146" width="14" height="52" fill="#8e1b1b"/>
+      <path d="M97 140 Q 148.5 129.5 134.07999999999998 110 L 265.92 110 Q 251.5 129.5 303 140 Z" fill="url(#roof)"/><path d="M125 112 Q 162.5 103.6 152 88 L 248 88 Q 237.5 103.6 275 112 Z" fill="url(#roof)"/>
+      <circle cx="200" cy="98" r="8" fill="url(#gold)"/>
+      <path d="M200 60 L200 90" stroke="url(#gold)" stroke-width="5"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

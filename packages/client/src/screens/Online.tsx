@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, GameOptions, PlayerId, PlayerView } from '@vinapoly/engine';
+import { cuesForEvents } from '../audio/cues';
+import { playCue, playCues } from '../audio/player';
 import { GameView, type LogLine } from '../game/GameView';
 import { eventsToLines } from '../game/lines';
+import { ChatPanel, type ChatMsg } from '../game/Chat';
+import type { FloatingReaction } from '../game/reactions';
 import { Connection, type RoomSettings, type SeatInfo, type ServerMsg } from '../net/connection';
 import { OptionsEditor } from './OptionsEditor';
 
@@ -43,6 +47,9 @@ const ERRORS: Record<string, string> = {
   LOG_FINISHED: 'Ván này đã kết thúc, không chơi tiếp được.',
   BAD_LOG: 'Ván đã lưu không chạy lại được với luật hiện tại.',
   RESUMED: 'Ván chơi tiếp giữ nguyên số ghế và luật.',
+  CHAT_RATE: 'Bạn gửi hơi nhanh, chờ vài giây rồi thử lại.',
+  BAD_REACT: 'Biểu cảm không hợp lệ.',
+  BAD_CHAT: 'Không gửi được tin nhắn.',
 };
 
 export function Online({
@@ -65,13 +72,16 @@ export function Online({
   const [room, setRoom] = useState<Extract<ServerMsg, { type: 'room' }> | null>(null);
   const [game, setGame] = useState<{ view: PlayerView; legal: Action[]; deadline: number | null; waitingFor: string | null } | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
-  const [chat, setChat] = useState<Array<{ from: string; text: string; at: number }>>([]);
+  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const [reactions, setReactions] = useState<FloatingReaction[]>([]);
+  const reactionTimers = useRef<number[]>([]);
+  const reactionSeq = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const sentJoin = useRef(false);
   const roomRef = useRef(room);
   roomRef.current = room;
+  const meRef = useRef<PlayerId | null>(null);
 
   const names = useMemo(() => {
     const out: Record<PlayerId, string> = {};
@@ -108,10 +118,21 @@ export function Online({
           break;
         case 'events':
           setLog((l) => [...l, ...eventsToLines(m.events, (id) => (id ? namesRef.current[id] ?? id : 'Ngân hàng'))].slice(-300));
+          playCues(cuesForEvents(m.events, meRef.current));
           break;
         case 'chat':
-          setChat((c) => [...c, m].slice(-50));
+          setChat((c) => [...c, { from: m.from, text: m.text, at: m.at }].slice(-80));
           break;
+        case 'react': {
+          const id = ++reactionSeq.current;
+          setReactions((r) => [...r.slice(-14), { id, from: m.from, seat: m.seat, emoji: m.emoji }]);
+          playCue('react');
+          const timer = window.setTimeout(() => {
+            setReactions((r) => r.filter((x) => x.id !== id));
+          }, 3200);
+          reactionTimers.current.push(timer);
+          break;
+        }
         case 'left':
           setRoom(null);
           setGame(null);
@@ -127,6 +148,8 @@ export function Online({
       offStatus();
       c.close();
       connRef.current = null;
+      for (const t of reactionTimers.current) clearTimeout(t);
+      reactionTimers.current = [];
     };
   }, []);
 
@@ -137,27 +160,15 @@ export function Online({
   };
 
   const me = room?.you != null ? room.players[room.you] : null;
+  meRef.current = me?.seat ?? null;
   const isHost = !!me?.host;
 
   const chatBox = (
-    <div className="chat">
-      <div className="chat-lines">
-        {chat.map((c, i) => (
-          <div key={i}>
-            <b>{c.from}:</b> {c.text}
-          </div>
-        ))}
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (draft.trim()) conn.send({ type: 'chat', text: draft });
-          setDraft('');
-        }}
-      >
-        <input value={draft} maxLength={300} placeholder="Nhắn gì đó…" onChange={(e) => setDraft(e.target.value)} />
-      </form>
-    </div>
+    <ChatPanel
+      messages={chat}
+      onSend={(text) => conn.send({ type: 'chat', text })}
+      onReact={(emoji) => conn.send({ type: 'react', emoji })}
+    />
   );
 
   const toast = error && (
@@ -186,6 +197,7 @@ export function Online({
           deadline={game.deadline}
           waitingFor={game.waitingFor}
           bots={room.players.filter((p) => p.bot && p.seat).map((p) => p.seat!)}
+          reactions={reactions}
           onExit={leave}
           exitNote={
             room.players.some((p, i) => i !== room.you && !p.bot && p.connected)

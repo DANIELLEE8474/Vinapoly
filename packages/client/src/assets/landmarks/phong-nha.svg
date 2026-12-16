@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6efe2"/><stop offset="0.62" stop-color="#8fcfb4"/><stop offset="1" stop-color="#2f7f6b"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="335" cy="62" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 250 Q 100 232 200 246 T 400 236 L400 300 L0 300 Z" fill="#5a6e63"/>
+      <path d="M40 60 L360 54 L382 270 L18 270 Z" fill="#4f6a5e"/>
+      <path d="M110 270 Q 112 140 200 122 Q 288 140 290 270 Z" fill="#1c3330"/>
+      <path d="M120 270 Q 126 156 200 140 Q 274 156 280 270" fill="none" stroke="#8fb7a0" stroke-width="5" opacity="0.5"/>
+      <path d="M126 118 L140 141.8 L154 118Z" fill="#3f5a50"/><path d="M154 102 L172 132.6 L190 102Z" fill="#3f5a50"/><path d="M194 96 L210 123.2 L226 96Z" fill="#3f5a50"/><path d="M232 112 L246 135.8 L260 112Z" fill="#3f5a50"/>
+      <path d="M138 270 L150 250.8 L162 270Z" fill="#3f5a50"/><path d="M234 270 L248 247.6 L262 270Z" fill="#3f5a50"/><path d="M190 270 L200 254 L210 270Z" fill="#3f5a50"/>
+      <ellipse cx="200" cy="272" rx="40" ry="10" fill="#7fc6d9" opacity="0.6"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

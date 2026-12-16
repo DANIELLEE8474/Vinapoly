@@ -15,6 +15,8 @@ import {
 } from '@vinapoly/engine';
 import { GameView, type LogLine } from '../game/GameView';
 import { eventsToLines } from '../game/lines';
+import { cuesForEvents } from '../audio/cues';
+import { playCues } from '../audio/player';
 
 export interface LocalSetup {
   players: Array<{ name: string; bot: boolean }>;
@@ -61,6 +63,7 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
       stateRef.current = r.state;
       setState(r.state);
       setLog((l) => [...l, ...eventsToLines(r.events, name)].slice(-300));
+      playCues(cuesForEvents(r.events, null));
       setError(null);
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({ setup, state: r.state }));

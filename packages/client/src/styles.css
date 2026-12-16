@@ -1,5 +1,56 @@
 /* Vinapoly: red lacquer + gold leaf. */
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/Cinzel.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-23FF, U+25A0-27BF, U+FB00-FB06, U+FEFF-FFFD;
+}
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/Cinzel-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0250-0258, U+025A-02AF, U+0370-1DFF, U+1F00-1FFF, U+2400-259F, U+27C0-FAFF, U+FB07-FEFE, U+FFFE-10FFFF;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/EBGaramond.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-23FF, U+25A0-27BF, U+FB00-FB06, U+FEFF-FFFD;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/EBGaramond-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0250-0258, U+025A-02AF, U+0370-1DFF, U+1F00-1FFF, U+2400-259F, U+27C0-FAFF, U+FB07-FEFE, U+FFFE-10FFFF;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/EBGaramond-Italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-23FF, U+25A0-27BF, U+FB00-FB06, U+FEFF-FFFD;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/EBGaramond-Italic-ext.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0250-0258, U+025A-02AF, U+0370-1DFF, U+1F00-1FFF, U+2400-259F, U+27C0-FAFF, U+FB07-FEFE, U+FFFE-10FFFF;
+}
 :root {
+  --font-ui: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel', 'EB Garamond', Georgia, serif;
   --bg: #f4ead8;
   --paper: #fffaf0;
   --ink: #2a1c14;
@@ -98,7 +149,9 @@ footer { text-align: center; margin-top: 24px; }
 .board-wrap { min-width: 0; container-type: inline-size; }
 .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 12px; align-self: start; height: calc(100vh - 72px); }
 .side-scroll { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; overflow-y: auto; }
-@media (max-width: 900px) { .side { position: static; height: auto; } .side-scroll { overflow: visible; } }
+@media (max-width: 900px) {
+  .exit-btn { position: static; justify-self: start; margin: 2px 8px 12px; }
+  .side { position: static; height: auto; } .side-scroll { overflow: visible; } }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- board */
@@ -160,8 +213,8 @@ footer { text-align: center; margin-top: 24px; }
 .token.jailed { outline: 2px dashed #222; }
 @keyframes bob { 50% { transform: translateY(-2px); } }
 
-.board-center { grid-row: 2 / 11; grid-column: 2 / 11; padding: 3%; min-height: 0; display: flex; }
-.center-inner { flex: 1; display: flex; flex-direction: column; gap: 0.6em; min-height: 0; font-size: max(11px, 1.15em); }
+.board-center { grid-row: 2 / 11; grid-column: 2 / 11; padding: 2.4%; min-height: 0; display: flex; position: relative; }
+.center-inner { flex: 1; display: flex; flex-direction: column; gap: 0.45em; min-height: 0; font-size: max(11px, 1.15em); position: relative; min-width: 0; }
 .brand { text-align: center; font-weight: 800; font-size: 2.1em; color: var(--lacquer); letter-spacing: 0.04em; opacity: 0.9; }
 .brand small { display: block; font-size: 0.4em; letter-spacing: 0.3em; color: var(--muted); }
 .banner { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
@@ -479,5 +532,145 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .tile-art.art-deed { width: 100%; height: 2.2em; }
 /* A pawn picture (assets/pawns): stands on the same spot as the CSS pawn, feet on the tile. */
 .pawn.pawn-art { width: 1.9em; height: 2.6em; left: -0.95em; display: block; }
+.dice-stage { width: 100%; display: flex; justify-content: center; min-width: 0; }
+.dice3d {
+  position: relative; width: min(100%, 23em); height: 11em; flex: none; user-select: none;
+  margin: -0.4em auto -0.2em;
+}
+.dice3d-canvas { width: 100%; height: 100%; display: block; opacity: 1; transition: opacity 0.25s; }
+.dice3d-loading .dice3d-canvas { opacity: 0; }
+.dice3d-2d { display: flex; align-items: center; justify-content: center; }
+.dice3d-2d .dice { gap: 14px; }
+.dice3d-empty { font-size: 2.6em; color: var(--muted); font-weight: 800; }
+.dice-sum {
+  position: absolute; right: 3%; bottom: 6%; min-width: 2.1em; height: 2.1em; padding: 0 0.35em; border-radius: 999px;
+  background: var(--paper); border: 2px solid var(--gold); color: var(--lacquer); font-weight: 800; font-size: 1.3em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2em; box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+  transform: scale(0.6); opacity: 0; transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.2s;
+}
+.dice3d.landed .dice-sum { transform: scale(1); opacity: 1; }
+.dice-sum.seven { border-color: var(--warn); color: var(--warn); }
+.dice-sum.doubles { background: var(--gold-soft); }
+.dice-sum small { font-size: 0.52em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Guidance line under the dice + transient event banner */
+.guidance { margin: 0; text-align: center; font-size: 0.95em; line-height: 1.28; color: var(--ink); min-height: 1.28em; }
+.guidance.waiting { color: var(--muted); }
+.event-flash {
+  position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 45; pointer-events: none;
+  max-width: min(88vw, 640px); width: max-content; text-align: center; font-size: 0.92em; font-weight: 700; line-height: 1.25;
+  padding: 0.35em 0.85em; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper);
+  box-shadow: 0 4px 14px rgba(50, 20, 5, 0.25); animation: flash-in 0.24s ease-out;
+}
+.event-flash.tone-gold { border-color: var(--gold); background: color-mix(in srgb, var(--gold-soft) 70%, var(--paper)); }
+.event-flash.tone-good { border-color: var(--ok); color: #1f6b41; background: color-mix(in srgb, #d9f0e0 75%, var(--paper)); }
+.event-flash.tone-bad { border-color: var(--warn); color: #9c2a1f; background: color-mix(in srgb, #f7dcd6 75%, var(--paper)); }
+@keyframes flash-in {
+  from { opacity: 0; transform: translate(-50%, -0.5em) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.bid-hint { width: 100%; text-align: center; font-size: 0.78em; color: var(--warn); }
+.tile-hint { margin: 6px 0 0; }
+
+/* ---------- chat with quick reactions + collapsible turn log */
+.chat-panel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; text-align: left; }
+.chat-head { width: 100%; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: transparent; border: 0; cursor: pointer; font-weight: 700; text-align: left; color: inherit; }
+.chat-title { flex: 1; }
+.chat-unread { background: var(--lacquer); color: #fff3d6; min-width: 1.6em; height: 1.6em; border-radius: 999px; font-size: 0.76em; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; font-weight: 800; animation: unread-pop 0.3s ease-out; }
+.chat-chev, .log-chev { color: var(--muted); }
+@keyframes unread-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+.chat-lines { max-height: 140px; overflow-y: auto; font-size: 0.88em; padding: 2px 10px 6px; display: flex; flex-direction: column; gap: 2px; }
+.chat-line { overflow-wrap: anywhere; }
+.chat-emojis { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px; border-top: 1px solid var(--line); }
+.emoji-btn { border: 1px solid transparent; background: transparent; border-radius: 8px; font-size: 1.05em; line-height: 1; padding: 4px 5px; cursor: pointer; transition: transform 0.08s, background 0.15s; }
+.emoji-btn:hover { background: var(--gold-soft); transform: scale(1.15); }
+.emoji-btn:active { transform: scale(0.95); }
+.chat-form { display: flex; gap: 4px; padding: 6px; border-top: 1px solid var(--line); }
+.chat-form input { flex: 1; min-width: 0; margin: 0; }
+
+.game-tools { display: flex; gap: 6px; align-items: center; }
+.game-tools .btn { padding: 4px 10px; font-size: 0.82em; }
+
+.turn-log-wrap { flex: none; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.log-head { width: 100%; display: flex; align-items: center; gap: 6px; background: transparent; border: 0; padding: 6px 10px; cursor: pointer; font-weight: 700; text-align: left; color: inherit; }
+.log-title { flex: 1; }
+.log-count { font-size: 0.78em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+.log-preview { padding: 0 10px 7px; font-size: 0.84em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turn-log-wrap .turn-log { border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; max-height: 24vh; font-size: 0.84em; }
+.log-line.tone-bad { color: #9c2a1f; }
+.log-line.tone-gold { font-weight: 600; }
+
+/* ---------- floating emoji reactions */
+.reaction-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.reaction-float { position: absolute; bottom: 16%; display: flex; flex-direction: column; align-items: center; gap: 2px; animation: reaction-rise 3s ease-out forwards; }
+.reaction-emoji { font-size: 2.3em; line-height: 1; padding: 0.16em 0.28em; border-radius: 999px; border: 2px solid var(--seat, var(--gold)); background: color-mix(in srgb, var(--paper) 92%, transparent); box-shadow: 0 4px 12px rgba(40, 15, 5, 0.3); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
+.reaction-from { font-size: 0.7em; font-weight: 700; color: var(--ink); background: var(--paper); border-radius: 999px; padding: 0 7px; border: 1px solid var(--line); white-space: nowrap; }
+@keyframes reaction-rise {
+  0% { opacity: 0; transform: translateY(24px) scale(0.5); }
+  10% { opacity: 1; transform: translateY(0) scale(1.1); }
+  20% { transform: translateY(-12px) scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-44vh) scale(0.95); }
+}
+
+/* ---------- help + sound dialogs */
+.modal.help-modal { max-width: 780px; padding: 20px 24px; }
+.modal.help-modal h2 { margin: 0 0 6px; font-family: var(--font-serif); color: var(--lacquer); font-size: 1.6em; }
+.modal.help-modal h3 { margin: 12px 0 3px; font-family: var(--font-serif); font-size: 1.08em; }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 22px; }
+.help-grid p, .help-grid ol { margin: 0 0 4px; font-size: 0.93em; line-height: 1.42; }
+.help-grid ol { padding-left: 1.2em; }
+.rule-chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.rule-chips li { font-size: 0.8em; border: 1px solid var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 2px 9px; }
+.modal.sound-modal { max-width: 430px; padding: 18px 20px; }
+.sound-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.sound-row input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--lacquer); }
+.sound-volume input[type='range'] { flex: 1; accent-color: var(--lacquer); }
+.sound-pct { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- brand / typography touches (fonts: EB Garamond + Cinzel; Cinzel only for ASCII) */
+.logo { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.01em; }
+.brand { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.04em; font-size: 1.6em; }
+.brand small { font-family: var(--font-serif); font-weight: 600; letter-spacing: 0.26em; }
+.banner { font-family: var(--font-serif); font-size: 1.04em; }
+.banner.win { font-size: 1.35em; }
+.modal h2, .modal h3 { font-family: var(--font-serif); }
+.tc-title { font-family: var(--font-serif); font-size: 1.45em; }
+.hero p { font-family: var(--font-serif); font-size: 1.08em; }
+.tname { font-family: var(--font-ui); }
 .pawn.pawn-art img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0.06em 0.1em 0.06em rgba(0, 0, 0, 0.35)); }
+.center-top { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr) minmax(0, 1fr); gap: 3%; }
+.deck-card { max-width: 8.6em; }
+
+@media (max-width: 900px) {
+  .center-inner { gap: 0.3em; font-size: 11px; }
+  .dice3d { width: min(100%, 19.5em); height: 9.3em; margin: -0.5em auto -0.3em; }
+  .brand { font-size: 1.3em; }
+  .brand small { display: none; }
+  .dice-sum { font-size: 1.1em; }
+  .guidance { font-size: 0.9em; }
+  .deck-card { max-width: 7em; }
+  .event-flash { top: 6px; font-size: 0.82em; }
+  .exit-btn { position: static; justify-self: start; margin: 2px 8px 12px; }
+}
+@media (max-width: 560px) {
+  .dice3d { width: min(100%, 17.5em); height: 8.4em; }
+  .center-top { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2.1fr) minmax(0, 0.85fr); gap: 2%; }
+  .guidance { font-size: 0.82em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-flash { animation: none; }
+  .reaction-float { animation: reaction-fade 3s linear forwards; }
+  @keyframes reaction-fade { 0% { opacity: 0; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  .dice-sum { transition: none; }
+}
+.tile-art.art-board { max-height: 36%; }
+.tile-art.art-deed { height: 1.9em; }
+/* Side columns: the picture sits as a small stamp next to the name so the name and price always fit. */
+.side-left .tile-art.art-board, .side-right .tile-art.art-board {
+  width: 2.1em; height: 1.65em; max-height: none; flex: none;
+}
+.side-left .kind-land .tile-body, .side-right .kind-land .tile-body { gap: 0.15em; }
+
 

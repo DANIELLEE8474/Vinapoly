@@ -25,10 +25,13 @@ or deck order).
 | kick | index | host, lobby; closes the kicked socket with 4001 |
 | startGame | | host; needs ≥ 2 players (a continued game: 1), every other human ready |
 | action | action (engine `Action`, `player` = your seat) | `roll` may not carry dice |
-| chat | text (≤ 300) | relayed to the room |
+| chat | text (≤ 300) | relayed to the room; control chars stripped; shares the talk limit below |
+| react | emoji | one of `REACTIONS` (`packages/server/src/protocol.ts`, 10 quick emojis); relayed to the room |
 | requestState | | resend `room` + `state` |
 
 `settings = { maxPlayers 2-6, turnTimer 0-600 s (0 = off), options: Partial<GameOptions> }`.
+Talk limit (D43): chat and reactions share a budget of 5 messages per 10 s per session; beyond it the
+server answers `error { code: 'CHAT_RATE' }` and does not relay. Unknown reactions get `BAD_REACT`.
 
 ## Server → client
 | type | fields |
@@ -38,6 +41,7 @@ or deck order).
 | state | view (PlayerView), legal (your legal actions, trade offers excluded), seq, deadline (epoch ms or null), waitingFor |
 | events | events (GameEvent[]), seq — sent before the matching `state` |
 | chat | from, text, at |
+| react | from, seat (or null in the lobby), emoji, at — clients float it over the board |
 | left | you are no longer in a room |
 | error | code, message (English; the client translates known codes) |
 

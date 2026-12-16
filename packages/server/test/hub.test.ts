@@ -276,6 +276,33 @@ describe('game logs (D29)', () => {
     hub.shutdown();
     fs.rmSync(dir, { recursive: true, force: true });
   });
+
+  it('relays chat and reactions, refuses unknown reactions, limits talk to 5 per 10 s', () => {
+    const hub = new Hub({ log: quiet, botDelayMs: 10 });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { turnTimer: 0 } });
+    const code = a.last('room')!.code;
+    const b = join(hub, 'Bình');
+    hub.handle(b, { type: 'joinRoom', code });
+    hub.handle(a, { type: 'chat', text: '  chào cả nhà  ' });
+    expect(b.last('chat')).toMatchObject({ from: 'An', text: 'chào cả nhà' });
+    hub.handle(a, { type: 'react', emoji: '🎉' });
+    expect(b.last('react')).toMatchObject({ from: 'An', emoji: '🎉', seat: null });
+    hub.handle(a, { type: 'react', emoji: '💩' });
+    expect(a.last('error')!.code).toBe('BAD_REACT');
+    // 2 of 5 used (chat + valid react): three more pass, the next is rate-limited.
+    hub.handle(a, { type: 'chat', text: '1' });
+    hub.handle(a, { type: 'react', emoji: '👍' });
+    hub.handle(a, { type: 'chat', text: '3' });
+    const before = b.msgs.length;
+    hub.handle(a, { type: 'chat', text: '4' });
+    expect(a.last('error')!.code).toBe('CHAT_RATE');
+    expect(b.msgs.length).toBe(before);
+    // Another player has their own budget.
+    hub.handle(b, { type: 'react', emoji: '😂' });
+    expect(b.last('react')).toMatchObject({ from: 'Bình', emoji: '😂' });
+    hub.shutdown();
+  });
 });
 
 describe('websocket server', () => {

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef2"/><stop offset="0.62" stop-color="#7fc6d9"/><stop offset="1" stop-color="#2e7f9e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="313" cy="68" r="30" fill="#fff3c4" opacity="0.9"/>
+<rect x="0" y="200" width="400" height="100" fill="url(#water)"/>
+<path d="M20 216 q 18 -8 36 0 M120 228 q 18 -8 36 0 M240 214 q 18 -8 36 0 M310 236 q 18 -8 36 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M0 300 L0 232 L400 232 L400 300Z" fill="#8a8578"/>
+      <rect x="86" y="140" width="16" height="92" fill="#c0392b"/><rect x="240" y="128" width="16" height="104" fill="#c0392b"/>
+      <path d="M94 140 L214 128 M94 156 L150 150 M248 128 L156 118" stroke="#e0ae3e" stroke-width="8" stroke-linecap="round"/>
+      <rect x="150" y="164" width="72" height="34" rx="4" fill="#2f7f6b"/><rect x="160" y="172" width="16" height="14" fill="#f6e3b4"/><rect x="184" y="172" width="16" height="14" fill="#f6e3b4"/>
+      <path d="M120 238 Q 200 214 290 238 L 276 262 Q 200 248 134 262Z" fill="#8e1b1b"/><rect x="192" y="200" width="18" height="30" fill="#f3efe4"/>
+      <path d="M300 92 q 6 -6 12 0 q 6 -6 12 0 M326 106 q 5 -5 10 0 q 5 -5 10 0" stroke="#4a3a2a" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

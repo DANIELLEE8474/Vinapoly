@@ -43,6 +43,7 @@ export function TileCard({
     [can('pickTile'), 'Chọn ô này'],
     [can('sellLand'), ps?.mortgaged ? 'Đem ra đấu giá (đang thế chấp)' : 'Đem ra đấu giá để trả nợ'],
   ];
+  const available = buttons.filter(([a]) => a);
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal tile-card" onClick={(e) => e.stopPropagation()}>
@@ -101,9 +102,17 @@ export function TileCard({
               {ps?.mortgaged && <b className="warn"> · đang thế chấp</b>}
             </p>
           )}
+          {available.length === 0 && (
+            <p className="tile-hint muted small">
+              {t.kind === 'land' && ps?.owner === null
+                ? 'Đất chưa có chủ: dừng đúng ô này mới mua được.'
+                : t.kind === 'land' && ps?.owner
+                  ? `Đất của ${name(ps.owner)}: chỉ chủ đất hoặc người đang mắc nợ mới thao tác được ở đây lúc này.`
+                  : 'Chưa có thao tác nào với ô này lúc này.'}
+            </p>
+          )}
           <div className="btn-row">
-            {buttons
-              .filter(([a]) => a)
+            {available
               .map(([a, label]) => (
                 <button key={label} className="btn" onClick={() => act(a!)}>
                   {label}

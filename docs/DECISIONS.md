@@ -443,3 +443,38 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   dòng giá 1,15; icon trong ô 1,5 → 1,25em (ô góc giữ nguyên); chừa cho quân cờ: cột bên 40% → 32%, hàng trên / dưới
   2,9 → 2,6em; không ngắt giữa chữ (`break-word`); cỡ chữ = min(hàng / 4,8; cột / 7,5) (bàn 786px → ~12,7px).
 
+**D42. P0 trải nghiệm bàn chơi + xúc xắc 3D (16/12/2026).** ✅ Đã làm.
+- **Trung tâm bàn:** điều khiển theo pha vẫn ở giữa bàn, thêm dòng gợi ý ngay dưới xúc xắc (`guidance`, `aria-live`) nói
+  việc cần làm; sự kiện mới nhất hiện thành toast nổi (`event-flash`, tự tắt sau ~3,8 s, không đẩy bố cục);
+  log "Diễn biến lượt này" chuyển thành mục thu gọn ở cột phải (mặc định đóng, chỉ xem dòng cuối) để nhường chỗ cho bàn
+  và HUD. Tile card có câu giải thích khi chưa có thao tác khả dụng; ô đấu giá hiện lý do nút Trả bị khoá.
+- **Xúc xắc 3D (theo cơ chế của Catan, tự viết mới, không chép code):** `client/src/game/Dice3D.tsx` +
+  `dice3d/physics.ts` (mô phỏng rắn nhỏ: khối hộp bo góc, va chạm sàn/thành/hai con, ma sát, ngủ) +
+  `dice3d/view.ts` (three.js: khay sơn mài – nỉ đỏ – viền vàng, xúc xắc ngà chấm đỏ; một canvas WebGL giữ từ ván
+  này qua ván khác, three.js tải lười thành chunk riêng). Server vẫn quyết định kết quả: tung xong, mặt đã đổ được
+  xoay về đúng phía trên trong ~0,34 s cuối; không bao giờ để animation quyết định số. Bàn chờ xúc xắc (cùng pawn)
+  dừng rồi mới hiện gợi ý/nút, tránh lộ kết quả sớm. Fallback 2D (`.dice` cũ) khi `prefers-reduced-motion`, không có
+  WebGL, hoặc `?dice=2d`. Test: `client/test/physics.test.ts` (đúng mặt trên, nằm phẳng trong khay, tất định).
+- **Âm thanh:** Web Audio tổng hợp hoàn toàn trong trình duyệt (`client/src/audio/synth.ts`: dice, step, coin, buy,
+  pay, card, jail, build, turn, win, error, notify, react), `cues.ts` map `GameEvent` → cue (có test), `player.ts`
+  mở khóa AudioContext ở gesture đầu tiên, `settings.ts` lưu bật/tắt + âm lượng vào `localStorage`; hộp thoại
+  "Âm thanh" trong game có nút nghe thử. Không cần tệp âm thanh hay license.
+- **Hình ô & font:** `tools/art/gen-tile-art.mjs` sinh 36 ảnh ô (bộ tên đường) + 22 ảnh danh lam thành SVG phẳng vào
+  đúng slot D38 (`client/src/assets/{tiles,landmarks}/<mã>.svg`), build tự nhận qua `import.meta.glob`. Font
+  EB Garamond + Cinzel (OFL, có file license) ở `client/public/fonts/`, `@font-face` chia `unicode-range`; Cinzel chỉ
+  dùng cho chữ ASCII (logo/brand), EB Garamond cho tiêu đề/nội dung dài. Cột trái/phải: ảnh ô thu thành tem nhỏ để
+  tên + giá luôn đủ chỗ.
+- **Luật chơi trong game:** nút "Luật chơi" mở `HelpDialog.tsx`, số liệu lấy từ engine/options hiện tại (tiền khởi
+  đầu, thuê ×, phạt tù, bến xe/công ty, luật nhà đang bật).
+(`client GameView.tsx, Board.tsx, Dice3D.tsx, dice3d/*, audio/*, HelpDialog.tsx, SoundDialog.tsx, lines.ts,
+styles.css, index assets, tools/art/gen-tile-art.mjs`)
+
+**D43. Chat thu gọn + biểu cảm nhanh (emoji reaction).** ✅ Đã làm.
+- Protocol thêm `react { emoji }` (chỉ 10 emoji trong `REACTIONS`) → server phát `react { from, seat, emoji, at }`
+  cho cả phòng; client `ReactionLayer.tsx` thả emoji nổi lên trên bàn ~3 s. Chat + react dùng chung hạn mức
+  5 tin / 10 s mỗi phiên (`CHAT_RATE`); chat lọc ký tự điều khiển.
+- `Chat.tsx`: tiêu đề bấm để thu gọn/mở, badge tin chưa đọc khi đang đóng, hàng 10 nút emoji nhanh, ô nhập + nút Gửi.
+- Test: `server/test/hub.test.ts` (relay chat/react, từ chối emoji lạ, chặn tin thứ 6 trong 10 s).
+(`server protocol.ts / hub.ts`, `client net/connection.ts, screens/Online.tsx, game/Chat.tsx, ReactionLayer.tsx,
+GameView.tsx, styles.css, docs/PROTOCOL.md`)
+

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef2"/><stop offset="0.62" stop-color="#7fc6d9"/><stop offset="1" stop-color="#2e7f9e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="311" cy="59" r="30" fill="#fff3c4" opacity="0.9"/>
+<path d="M0 240 Q 100 222 200 236 T 400 226 L400 300 L0 300 Z" fill="#3f6b8f"/>
+      <g transform="translate(200 168)"><rect x="-92" y="-70" width="86" height="122" rx="10" fill="#c4572b" transform="rotate(-16)"/><rect x="-46" y="-76" width="86" height="122" rx="10" fill="#2c6aa8"/><rect x="2" y="-70" width="86" height="122" rx="10" fill="#8e1b1b" transform="rotate(14)"/>
+      <text x="0" y="-4" text-anchor="middle" font-family="Georgia,serif" font-size="52" font-weight="700" fill="#fff3d6" transform="rotate(14 40 0)">?</text><text x="-46" y="-4" text-anchor="middle" font-family="Georgia,serif" font-size="48" font-weight="700" fill="#fff3d6">♦</text></g>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>

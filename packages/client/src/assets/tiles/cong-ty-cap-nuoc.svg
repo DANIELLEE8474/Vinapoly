@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef2"/><stop offset="0.62" stop-color="#7fc6d9"/><stop offset="1" stop-color="#2e7f9e"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ee"/><stop offset="1" stop-color="#3f93ad"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset="1" stop-color="#d9a95c"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d87c"/><stop offset="1" stop-color="#c98f2b"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7c1a1a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1d0"/><stop offset="1" stop-color="#b3a78f"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="318" cy="70" r="30" fill="#fff3c4" opacity="0.9"/>
+<rect x="0" y="206" width="400" height="94" fill="url(#water)"/>
+<path d="M20 222 q 18 -8 36 0 M120 234 q 18 -8 36 0 M240 220 q 18 -8 36 0 M310 242 q 18 -8 36 0" stroke="#fff" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M200 54 Q 252 120 252 160 A 52 52 0 1 1 148 160 Q 148 120 200 54Z" fill="#5bb7d4"/>
+      <path d="M176 160 Q 182 196 206 204" stroke="#dff4f7" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <circle cx="186" cy="148" r="9" fill="#e6f6f8" opacity="0.85"/>
+      <path d="M40 206 Q 150 180 260 206" stroke="#8e1b1b" stroke-width="8" fill="none"/>
+      <path d="M200 300 q -16 -30 -40 -34 M200 300 q 10 -28 36 -32" stroke="#fff" stroke-width="4" fill="none" opacity="0.5" stroke-linecap="round"/>
+<rect width="400" height="300" fill="none" stroke="rgba(90,40,15,0.18)" stroke-width="6"/>
+</svg>
