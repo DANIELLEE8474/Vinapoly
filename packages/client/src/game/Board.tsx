@@ -3,6 +3,7 @@ import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapo
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
+import { BUILDING } from './art';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -156,16 +157,25 @@ export function cellOf(i: number): { row: number; col: number; side: 'bottom' | 
   return { row: i - 29, col: 11, side: 'right' };
 }
 
-/** Buildings in the owner's colour (same as their pawn). */
+/** One painted building (D44): the sprite, with its tint layer multiplied in the owner's colour. */
+function Building({ kind }: { kind: 'house' | 'hotel' }) {
+  const art = BUILDING[kind];
+  const mask = `url(${art.tint})`;
+  return (
+    <span className={`bld ${kind}`} title={kind === 'hotel' ? 'Khách sạn' : undefined}>
+      <img src={art.base} alt="" draggable={false} />
+      <span className="bld-tint" style={{ maskImage: mask, WebkitMaskImage: mask }} />
+    </span>
+  );
+}
+
+/** Buildings marked in the owner's colour (same as their pawn). */
 function Houses({ n, color }: { n: number; color: string }) {
   if (!n) return null;
   const style = { '--c': color } as CSSProperties;
-  if (n === 5) return <div className="houses" style={style}><span className="hotel" title="Khách sạn" /></div>;
   return (
     <div className="houses" style={style}>
-      {Array.from({ length: n }, (_, k) => (
-        <span key={k} className="house" />
-      ))}
+      {n === 5 ? <Building kind="hotel" /> : Array.from({ length: n }, (_, k) => <Building key={k} kind="house" />)}
     </div>
   );
 }

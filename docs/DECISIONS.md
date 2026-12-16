@@ -478,3 +478,25 @@ styles.css, index assets, tools/art/gen-tile-art.mjs`)
 (`server protocol.ts / hub.ts`, `client net/connection.ts, screens/Online.tsx, game/Chat.tsx, ReactionLayer.tsx,
 GameView.tsx, styles.css, docs/PROTOCOL.md`)
 
+
+**D44. Dùng lại art của 2 dự án nội bộ (Tỷ Phú Việt `../monopoly`, Katan `../Catan`).** ✅ Đã làm.
+- PO (2026-12-16): cùng chủ sở hữu nên được dùng lại art 2D/3D. `python -I tools/art/import-shared-art.py` copy +
+  resize sang `client/src/assets/` (webp); chạy lại khi nguồn đổi. Tổng thêm ~350 KB.
+- Quân cờ chibi (Tỷ Phú Việt) `assets/pawns/p1..p6`: cáo (đỏ), gấu trúc (xanh dương), ếch đội nón lá (xanh lá),
+  hổ (vàng), bạch tuộc (tím), kỳ lân (hồng); đứng trên đế tròn màu người chơi. Đầu quân làm avatar (`PlayerAvatar`)
+  ở thẻ người chơi, HUD, màn hình chính (+ hàng 6 quân dưới tên game).
+- Nhà / khách sạn chibi: script tách mái thành lớp tint, client nhân (multiply) màu chủ đất lên mái. Đã thử nhà
+  Hội An / điện Huế của Katan: ở cỡ ô bàn cờ (~20 px) chỉ còn là đốm nâu, nên không dùng.
+- Ô đặc biệt: hình cắt nền trong suốt ở `assets/props/<mã ô>` thắng hình SVG cùng mã trong `tiles/` và hiện nguyên
+  hình (không cắt): Bắt đầu (cờ + tiền), Nhà tù (lồng), Cơ hội (hộp quà), Khí vận (cỏ 4 lá), 2 ô thuế.
+  Bến xe, ga, công ty, Bãi đậu xe, Vào tù, các ô đất giữ SVG cũ (bên kia không có hình hợp: sân bay, cảng...).
+  Bộ danh lam thắng cảnh giữ SVG: bên kia chỉ có 5/22 nơi (Hội An, Huế, Nha Trang, Phú Quốc, Vũng Tàu), trộn 2 kiểu
+  vẽ trong cùng một loại ô trông lệch.
+- Lưng bộ bài: Cơ hội = thẻ đỏ hộp quà, Khí vận = thẻ xanh cỏ 4 lá (đổi màu Khí vận từ xanh dương sang xanh lá
+  `#4f8a3a`, Cơ hội `#b8322a`); dùng ở giữa bàn, popup thẻ rút, thẻ ra tù đang giữ.
+- Từ Katan: icon vẽ tay trên nút Tung xúc xắc / Kết thúc lượt / Giao dịch / Xây nhà; giấy `paper.webp` làm nền
+  giữa bàn (tắt ở dark mode).
+- Không lấy: ảnh nền trang chủ / bản đồ thế giới của Tỷ Phú Việt (có tháp Eiffel, tượng Nữ thần Tự do: không phải
+  Việt Nam), model 3D `.glb` (bàn cờ đang là 2D/CSS), âm thanh Katan (ngoài phạm vi "phần nhìn").
+(`tools/art/import-shared-art.py`, `client game/art.ts, Pawn.tsx, Board.tsx, TileArt.tsx, GameView.tsx, MyHud.tsx,
+screens/Home.tsx, styles.css, assets/{pawns,props,decks,buildings,ui}/`, e2e `play.spec.ts`)

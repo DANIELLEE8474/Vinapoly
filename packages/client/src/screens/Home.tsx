@@ -4,6 +4,7 @@ import { savedName, type LogInfo } from '../net/connection';
 import { PLAYER_COLORS } from '../game/format';
 import type { LocalSetup } from './LocalGame';
 import { OptionsEditor } from './OptionsEditor';
+import { PlayerAvatar, pawnArt } from '../game/Pawn';
 
 export type HomeChoice =
   | { k: 'online'; name: string; join: string | null; fromLog?: string }
@@ -45,6 +46,12 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           Vinapoly
         </div>
         <p>Cờ Tỷ Phú phố phường Việt Nam · 2–6 người</p>
+        <div className="pawn-parade" aria-hidden>
+          {PLAYER_COLORS.map((_, i) => {
+            const url = pawnArt(`p${i + 1}`);
+            return url ? <img key={i} src={url} alt="" draggable={false} style={{ animationDelay: `${i * 0.18}s` }} /> : null;
+          })}
+        </div>
       </header>
 
       <div className="tabs">
@@ -115,7 +122,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           <h3>Người chơi</h3>
           <ul className="local-players">
             <li>
-              <span className="token" style={{ background: PLAYER_COLORS[0] }} />
+              <PlayerAvatar seat="p1" color={PLAYER_COLORS[0]} />
               <input
                 value={name}
                 maxLength={24}
@@ -128,7 +135,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
             </li>
             {bots.map((b, i) => (
               <li key={i}>
-                <span className="token" style={{ background: PLAYER_COLORS[i + 1] }} />
+                <PlayerAvatar seat={`p${i + 2}`} color={PLAYER_COLORS[i + 1]} />
                 <input
                   value={b}
                   maxLength={24}

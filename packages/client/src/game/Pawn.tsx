@@ -17,6 +17,20 @@ const ART: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, url]) => [path.replace(/^.*\//, '').replace(/\.[a-z]+$/i, ''), url]),
 );
 
+/** The seat's pawn picture, if there is one. */
+export const pawnArt = (seat: PlayerId): string | undefined => ART[seat] ?? ART.default;
+
+/** The player's badge in lists (player cards, HUD, home screen): their pawn's head in a ring of their colour,
+ *  or a plain colour dot without pictures. */
+export function PlayerAvatar({ seat, color }: { seat: PlayerId; color: string }) {
+  const url = pawnArt(seat);
+  return (
+    <span className={`token${url ? ' avatar' : ''}`} style={(url ? { '--c': color } : { background: color }) as CSSProperties}>
+      {url && <img src={url} alt="" draggable={false} />}
+    </span>
+  );
+}
+
 export interface PawnProps {
   seat: PlayerId;
   color: string;
@@ -25,7 +39,7 @@ export interface PawnProps {
 }
 
 export function Pawn({ seat, color, hop }: PawnProps) {
-  const url = ART[seat] ?? ART.default;
+  const url = pawnArt(seat);
   return (
     <>
       <span className="pawn-shadow" />

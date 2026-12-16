@@ -1,6 +1,7 @@
 # Quân cờ / nhân vật
 
-Chưa có file nào ở đây thì quân cờ vẫn là quân 3D vẽ bằng CSS theo màu người chơi, như hiện tại. Xem DECISIONS D38.
+Hiện có `p1`…`p6`: quân chibi lấy từ dự án Tỷ Phú Việt (`tools/art/import-shared-art.py`, DECISIONS D44). Xoá hết
+file ở đây thì quân cờ quay về quân 3D vẽ bằng CSS theo màu người chơi. Xem DECISIONS D38.
 
 **Hình (2D, kể cả ảnh động):** thả file vào thư mục này rồi build lại, không cần sửa code.
 

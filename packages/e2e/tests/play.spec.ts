@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 const shots = (name: string) => `../../docs/qa/${test.info().project.name}-${name}.png`;
 
-/** Close a drawn-card popup if one is open (it only closes by hand: GitHub #5). */
+/** Close a drawn-card popup if one is open (it only closes by hand, with "Dùng": GitHub #5). */
 const closeCard = (page: Page) =>
-  page.locator('.modal.card-pop').getByRole('button', { name: 'Đóng', exact: true }).click({ timeout: 200 }).catch(() => {});
+  page.locator('.modal.card-pop').getByRole('button', { name: 'Dùng', exact: true }).click({ timeout: 200 }).catch(() => {});
 
 /** Click whatever primary game action is on screen; returns false when nothing was clickable. */
 async function step(page: Page): Promise<boolean> {
@@ -25,8 +25,8 @@ async function step(page: Page): Promise<boolean> {
     const b = page.getByRole('button', { name: label, exact: true });
     if (await b.isVisible().catch(() => false)) {
       if (await b.isEnabled()) {
-        await b.click();
-        return true;
+        // A drawn card can pop up over the button just now: then try again next step.
+        return b.click({ timeout: 3000 }).then(() => true, () => false);
       }
     }
   }
@@ -48,7 +48,11 @@ test('a game against the computer', async ({ page }) => {
     else await page.waitForTimeout(150);
   }
   expect(acted).toBeGreaterThan(5);
+  // The turn log is folded to its last line by default: open it.
+  await closeCard(page);
+  await page.locator('.log-head').click();
   await expect(page.locator('.turn-log div').first()).toBeVisible();
+  await page.locator('.log-head').click();
   // Open a tile card.
   await closeCard(page);
   await page.locator('.tile').nth(39).click();

@@ -5,6 +5,7 @@ import { BOARD, CARD_BY_ID, DENOMINATIONS, OWNABLE_TILES, toWallet, type PlayerI
 import { GROUP_COLORS, GROUP_NAMES, money, playerColor, tileName } from './format';
 import { NOTE_COLORS } from './Notes';
 import { TileArt } from './TileArt';
+import { PlayerAvatar } from './Pawn';
 
 const DECK_NAME = { chance: 'Cơ hội', chest: 'Khí vận' } as const;
 
@@ -51,7 +52,7 @@ export function MyHud({
   return (
     <section className={`my-hud${open ? '' : ' closed'}`} style={{ '--me': playerColor(me) } as CSSProperties} aria-label="Thông tin của bạn">
       <header className="hud-head" onClick={() => setOpen(!open)}>
-        <span className="token" style={{ background: playerColor(me) }} />
+        <PlayerAvatar seat={me} color={playerColor(me)} />
         <b className="hud-name">{name(me)}</b>
         {myTurn && !p.bankrupt && <span className="tag ok">lượt của bạn</span>}
         {p.inJail && <span className="tag warn">trong tù</span>}

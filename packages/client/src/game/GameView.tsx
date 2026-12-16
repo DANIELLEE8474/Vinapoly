@@ -23,6 +23,8 @@ import { Dice3D } from './Dice3D';
 import { HelpDialog } from './HelpDialog';
 import { SoundDialog } from './SoundDialog';
 import { ReactionLayer } from './ReactionLayer';
+import { PlayerAvatar } from './Pawn';
+import { DECK_BACK, ICON } from './art';
 import type { FloatingReaction } from './reactions';
 
 export type LogTone = 'good' | 'bad' | 'gold' | 'info';
@@ -63,7 +65,7 @@ export interface GameViewProps {
 
 const DECK_LABEL = { chance: 'Cơ hội', chest: 'Khí vận' } as const;
 
-/** One deck in the board centre: a card-shaped rectangle with room for artwork later (GitHub #3, #5). */
+/** One deck in the board centre: its painted card back (D44) with the deck's name (GitHub #3, #5). */
 function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; count: number; drawing: boolean; canDraw: boolean; onDraw: () => void }) {
   return (
     <button
@@ -74,9 +76,7 @@ function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; cou
       aria-label={canDraw ? `Rút thẻ ${DECK_LABEL[deck]}` : DECK_LABEL[deck]}
       title={`${DECK_LABEL[deck]} · còn ${count} thẻ`}
     >
-      <span className="deck-art" aria-hidden>
-        {deck === 'chance' ? '?' : '✦'}
-      </span>
+      <img className="deck-back" src={DECK_BACK[deck]} alt="" draggable={false} />
       <span className="deck-name">{DECK_LABEL[deck].toUpperCase()}</span>
       {drawing && <span className="deck-hint">{canDraw ? 'Bấm để rút' : 'Đang rút…'}</span>}
     </button>
@@ -134,6 +134,7 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
         <button type="button" className="modal-x" aria-label="Đóng thẻ" onClick={onClose}>
           ×
         </button>
+        <img className="card-pop-back" src={DECK_BACK[c.deck]} alt="" draggable={false} />
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
         <CardText text={cardText(card)} />
         <button className="btn" onClick={onClose}>
@@ -430,6 +431,7 @@ export function GameView(props: GameViewProps) {
       <fieldset className="actions" disabled={!!props.busy || held} style={held ? { visibility: 'hidden' } : undefined}>
         {has('roll') && (
           <button className="btn primary" onClick={() => act(has('roll')!)}>
+            <img className="btn-ico" src={ICON.roll} alt="" />
             {mePlayer?.inJail ? 'Thử tung đôi' : 'Tung xúc xắc'}
           </button>
         )}
@@ -501,6 +503,7 @@ export function GameView(props: GameViewProps) {
             const cost = t.kind === 'land' ? t.houseCost : 0;
             return (
               <button className="btn primary" onClick={() => act(b)}>
+                <img className="btn-ico" src={ICON.build} alt="" />
                 {view.props[b.tile]?.houses === 4 ? 'Nâng lên khách sạn' : `Xây nhà thứ ${(view.props[b.tile]?.houses ?? 0) + 1}`} ở {tileName(b.tile)} (−
                 {money(cost)})
               </button>
@@ -508,11 +511,13 @@ export function GameView(props: GameViewProps) {
           })()}
         {has('endTurn') && (
           <button className="btn primary" onClick={() => act(has('endTurn')!)}>
+            <img className="btn-ico" src={ICON.endTurn} alt="" />
             Kết thúc lượt
           </button>
         )}
         {canOffer && (
           <button className="btn ghost" onClick={() => setTrading(true)}>
+            <img className="btn-ico" src={ICON.trade} alt="" />
             Giao dịch…
           </button>
         )}
@@ -583,7 +588,7 @@ export function GameView(props: GameViewProps) {
                 onClick={() => props.onPickPlayer?.(p.id)}
               >
                 <div className="pc-head">
-                  <span className="token" style={{ background: playerColor(p.id) }} />
+                  <PlayerAvatar seat={p.id} color={playerColor(p.id)} />
                   <b>{name(p.id)}</b>
                   {props.bots?.includes(p.id) && <span className="tag">bot</span>}
                   {p.id === me && <span className="tag">bạn</span>}
