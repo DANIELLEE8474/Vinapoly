@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapoly/engine';
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
 import { DrumFace } from './Icons';
 import type { BoardMode } from './view3d';
+import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -98,7 +99,7 @@ export function usePawnHops(players: PlayerView['players']): PawnHops {
 }
 
 /** Tokens drawn over the board, at the tiles `usePawnHops` has walked them to. */
-function TokenLayer({ players, current, pawns }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops }) {
+function TokenLayer({ players, current, pawns, unit }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops; unit: ModelUnit | null }) {
   const alive = players.filter((p) => !p.bankrupt);
   const { shown, hops } = pawns;
 
@@ -116,17 +117,28 @@ function TokenLayer({ players, current, pawns }: { players: PlayerView['players'
         const k = here.indexOf(p.id);
         const perRow = Math.min(here.length, 3);
         const rows = Math.ceil(here.length / 3);
-        const dx = ((k % 3) - (perRow - 1) / 2) * 1.15;
-        const dy = (Math.floor(k / 3) - (rows - 1) / 2) * 1.1;
+        let dx = ((k % 3) - (perRow - 1) / 2) * 1.15;
+        let dy = (Math.floor(k / 3) - (rows - 1) / 2) * 1.1;
         const { row, col, side } = cellOf(tile);
+        // 3D tiles with a model (D44): pawns stand at the model's spots, a jailed pawn inside the walls.
+        const model = unit ? modelOn(tile) : undefined;
+        const at = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside);
+        const spot = at && unit && [at[0] * unit.em, at[1] * unit.em];
+        // Side by side along the model's own x (e.g. along the jail's gateway), not across its walls.
+        if (spot && model) {
+          const r = (model.turn * Math.PI) / 180;
+          [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
+        }
         // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
-        const [x, y] = {
-          bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
-          top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
-          left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
-          right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
-          corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
-        }[side];
+        const [x, y] = spot
+          ? [`${trackPos(col, 0.5)} + ${spot[0]}em`, `${trackPos(row, 0.5)} + ${spot[1]}em`]
+          : {
+              bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
+              top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
+              left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
+              right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
+              corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
+            }[side];
         return (
           <div
             key={p.id}
@@ -144,6 +156,36 @@ function TokenLayer({ players, current, pawns }: { players: PlayerView['players'
       })}
     </div>
   );
+}
+
+/** Size of a model unit (a tenth of a corner tile's side): in px, and in em of the board's font (for pawn spots). */
+interface ModelUnit {
+  px: number;
+  em: number;
+}
+
+/** Measures the model unit while the 3D board is shown (layout sizes: CSS transforms do not change them). */
+function useModelUnit(board: RefObject<HTMLDivElement>, on: boolean): ModelUnit | null {
+  const [unit, setUnit] = useState<ModelUnit | null>(null);
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!on || !el) {
+      setUnit(null);
+      return;
+    }
+    const measure = () => {
+      const corner = el.querySelector<HTMLElement>('.tile.kind-corner');
+      const font = parseFloat(getComputedStyle(el).fontSize);
+      if (!corner || !font) return;
+      const px = corner.offsetWidth / 10;
+      setUnit((u) => (u && Math.abs(u.px - px) < 0.01 ? u : { px, em: px / font }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [on]);
+  return unit;
 }
 
 /** Grid cell (1-based row, col) of a tile on the 11x11 ring; Go is bottom-right, play runs clockwise. */
@@ -197,9 +239,11 @@ export function Board({
 }) {
   const festival = view.festivalTile;
   const is3d = mode === '3d';
+  const boardRef = useRef<HTMLDivElement>(null);
+  const unit = useModelUnit(boardRef, is3d);
   return (
     <div className={`board-stage${is3d ? ' is3d' : ''}`} style={{ '--spin': `${is3d ? spin : 0}deg` } as CSSProperties}>
-      <div className="board">
+      <div className="board" ref={boardRef}>
         {is3d && (
           // The board's thickness: four lacquered sides hanging under its edges.
           <>
@@ -216,7 +260,7 @@ export function Board({
           return (
             <button
               key={i}
-              className={`tile side-${side} kind-${t.kind}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
+              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
               style={{ gridRow: row, gridColumn: col }}
               onClick={() => onSelect(i)}
               title={tileName(i)}
@@ -238,7 +282,20 @@ export function Board({
           <DrumFace className="drum" />
           {children}
         </div>
-        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
+          {is3d && unit && (
+          // D44: models on their tiles, in the board's 3D space with the pawns; 1em there = 1 model unit.
+          <div className="model-layer" aria-hidden style={{ fontSize: `${unit.px}px` }}>
+            {TILE_MODELS.map((m) => {
+              const { row, col } = cellOf(m.tile);
+              return (
+                <div key={m.tile} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
+                  <PlacedModel m={m} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} />
       </div>
       {is3d && float && <div className="board-float">{float}</div>}
     </div>
