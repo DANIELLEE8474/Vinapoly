@@ -893,3 +893,103 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .cube-wrap { width: 2.3em; height: 2.3em; }
   .cube { --half: 1.15em; }
 }
+
+/* ---------- 3D models on the board (D44): CSS 3D faces from game/models/kit.tsx, only on the 3D board */
+.model-layer { position: absolute; inset: 3px; pointer-events: none; transform-style: preserve-3d; }
+.model-spot { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+.m-group { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.m-face { position: absolute; left: 0; top: 0; backface-visibility: hidden; }
+/* Light from the upper left of the model: tops brightest, the back and the right side in shade. */
+.m-face.sh-top { box-shadow: inset 0 0 0 100em rgba(255, 248, 230, 0.1); }
+.m-face.sh-s { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.04); }
+.m-face.sh-w { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.12); }
+.m-face.sh-e { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.24); }
+.m-face.sh-n { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.32); }
+/* Where a model stands, the tile shows its name in a corner instead of the icon. */
+.is3d .tile.has-model .glyph { display: none; }
+.is3d .tile.corner-jail .tile-body { justify-content: flex-start; align-items: flex-end; text-align: right; padding: 0.5em 0.6em; }
+.is3d .tile.corner-jail .tname { max-width: 40%; font-size: 0.95em; line-height: 1.1; }
+
+/* Nhà tù (game/models/Jail.tsx): ochre plaster, dark coping, terracotta tiles, barred windows, a stone tower. */
+.m-yard {
+  background:
+    radial-gradient(rgba(90, 60, 30, 0.25) 0.05em, transparent 0.08em) 0 0 / 0.5em 0.5em,
+    radial-gradient(rgba(255, 240, 210, 0.3) 0.04em, transparent 0.07em) 0.25em 0.2em / 0.6em 0.6em,
+    linear-gradient(135deg, #c2a374, #a98a5c);
+  box-shadow: inset 0 0 0.6em rgba(60, 35, 10, 0.45) !important;
+}
+.m-wall {
+  background:
+    linear-gradient(to top, #7c4f24 0 0.16em, rgba(0, 0, 0, 0) 0.16em),
+    repeating-linear-gradient(90deg, rgba(120, 70, 20, 0.07) 0 0.05em, transparent 0.05em 0.6em),
+    linear-gradient(#e6b65a, #d29b3d);
+}
+.m-coping { background: linear-gradient(#5e3d22, #4a2f19) !important; }
+.m-pillar { background: linear-gradient(to top, #7c4f24 0 0.16em, #ecc77c 0.16em, #dcb064); }
+.m-lintel {
+  background:
+    linear-gradient(#3b2a1c, #3b2a1c) center / 55% 45% no-repeat,
+    linear-gradient(#ecc77c, #dcb064) !important;
+}
+.m-block {
+  background:
+    linear-gradient(to top, #7c4f24 0 0.18em, rgba(0, 0, 0, 0) 0.18em),
+    linear-gradient(#e9bb60, #d6a043);
+}
+/* Two rows of cell windows, each with two iron bars. */
+.m-cells {
+  --win: #2a1a12;
+  --bar: #cfc7b8;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.42em, var(--bar) 0.42em 0.47em, transparent 0.47em 0.56em, var(--bar) 0.56em 0.61em, transparent 0.61em 1.04em) 0 0.35em / 100% 0.52em no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 0.42em, var(--bar) 0.42em 0.47em, transparent 0.47em 0.56em, var(--bar) 0.56em 0.61em, transparent 0.61em 1.04em) 0 1.15em / 100% 0.52em no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 0.32em, var(--win) 0.32em 0.72em, transparent 0.72em 1.04em) 0 0.35em / 100% 0.52em no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 0.32em, var(--win) 0.32em 0.72em, transparent 0.72em 1.04em) 0 1.15em / 100% 0.52em no-repeat,
+    linear-gradient(to top, #7c4f24 0 0.18em, rgba(0, 0, 0, 0) 0.18em),
+    linear-gradient(#e9bb60, #d6a043) !important;
+}
+.m-cells-end {
+  background:
+    linear-gradient(90deg, transparent 0 0.1em, #cfc7b8 0.1em 0.15em, transparent 0.15em 0.25em, #cfc7b8 0.25em 0.3em, transparent 0.3em) center 0.5em / 0.4em 0.6em no-repeat,
+    linear-gradient(#2a1a12, #2a1a12) center 0.5em / 0.4em 0.6em no-repeat,
+    linear-gradient(to top, #7c4f24 0 0.18em, rgba(0, 0, 0, 0) 0.18em),
+    linear-gradient(#e9bb60, #d6a043) !important;
+}
+.m-roof {
+  background:
+    repeating-linear-gradient(90deg, rgba(60, 15, 5, 0.28) 0 0.05em, transparent 0.05em 0.3em),
+    repeating-linear-gradient(0deg, rgba(255, 210, 170, 0.18) 0 0.05em, transparent 0.05em 0.26em),
+    linear-gradient(#b8502f, #8f3519);
+}
+.m-roof-dark {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 230, 200, 0.12) 0 0.04em, transparent 0.04em 0.22em),
+    linear-gradient(#5a463c, #362822);
+}
+.m-stone {
+  background:
+    repeating-linear-gradient(0deg, rgba(40, 30, 20, 0.35) 0 0.04em, transparent 0.04em 0.34em),
+    repeating-linear-gradient(90deg, rgba(40, 30, 20, 0.2) 0 0.04em, transparent 0.04em 0.5em),
+    linear-gradient(#b3aa9b, #8f877a);
+}
+.m-slit {
+  background:
+    linear-gradient(#1d1410, #1d1410) center 0.6em / 0.14em 0.6em no-repeat,
+    linear-gradient(#1d1410, #1d1410) center 1.7em / 0.14em 0.6em no-repeat,
+    repeating-linear-gradient(0deg, rgba(40, 30, 20, 0.35) 0 0.04em, transparent 0.04em 0.34em),
+    linear-gradient(#b3aa9b, #8f877a) !important;
+}
+/* The lookout: dark timber with a lit opening on every side. */
+.m-lookout {
+  background:
+    linear-gradient(#ffd98a, #f3b54a) center 0.12em / 60% 0.26em no-repeat,
+    linear-gradient(#5e3d22, #3e2714);
+}
+/* The gate: iron bars with a crossbar, seen from both sides. */
+.m-gate {
+  backface-visibility: visible;
+  background:
+    linear-gradient(#2a2422, #2a2422) 0 0.25em / 100% 0.08em no-repeat,
+    linear-gradient(#2a2422, #2a2422) 0 0.95em / 100% 0.08em no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 0.1em, #2a2422 0.1em 0.17em, transparent 0.17em 0.27em);
+}

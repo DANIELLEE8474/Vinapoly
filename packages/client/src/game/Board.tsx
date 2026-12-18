@@ -5,6 +5,7 @@ import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
 import { DrumFace } from './Icons';
 import type { BoardMode } from './view3d';
+import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -98,7 +99,7 @@ export function usePawnHops(players: PlayerView['players']): PawnHops {
 }
 
 /** Tokens drawn over the board, at the tiles `usePawnHops` has walked them to. */
-function TokenLayer({ players, current, pawns }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops }) {
+function TokenLayer({ players, current, pawns, is3d }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops; is3d: boolean }) {
   const alive = players.filter((p) => !p.bankrupt);
   const { shown, hops } = pawns;
 
@@ -119,14 +120,19 @@ function TokenLayer({ players, current, pawns }: { players: PlayerView['players'
         const dx = ((k % 3) - (perRow - 1) / 2) * 1.15;
         const dy = (Math.floor(k / 3) - (rows - 1) / 2) * 1.1;
         const { row, col, side } = cellOf(tile);
+        // 3D tiles with a model (D44): pawns stand at the model's spots, a jailed pawn inside the walls.
+        const model = is3d ? modelOn(tile) : undefined;
+        const spot = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside);
         // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
-        const [x, y] = {
-          bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
-          top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
-          left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
-          right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
-          corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
-        }[side];
+        const [x, y] = spot
+          ? [`${trackPos(col, 0.5)} + ${spot[0]}em`, `${trackPos(row, 0.5)} + ${spot[1]}em`]
+          : {
+              bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
+              top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
+              left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
+              right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
+              corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
+            }[side];
         return (
           <div
             key={p.id}
@@ -216,7 +222,7 @@ export function Board({
           return (
             <button
               key={i}
-              className={`tile side-${side} kind-${t.kind}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
+              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
               style={{ gridRow: row, gridColumn: col }}
               onClick={() => onSelect(i)}
               title={tileName(i)}
@@ -238,7 +244,20 @@ export function Board({
           <DrumFace className="drum" />
           {children}
         </div>
-        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
+          {is3d && (
+          // D44: models on their tiles, in the board's 3D space with the pawns.
+          <div className="model-layer" aria-hidden>
+            {TILE_MODELS.map((m) => {
+              const { row, col } = cellOf(m.tile);
+              return (
+                <div key={m.tile} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
+                  <PlacedModel m={m} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} is3d={is3d} />
       </div>
       {is3d && float && <div className="board-float">{float}</div>}
     </div>

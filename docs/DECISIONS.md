@@ -483,3 +483,17 @@ phải (điện thoại: ngay trên bàn cờ), cạnh đó là nút **Xoay bàn
 - Nhà trong ô vẫn nằm trên mặt ô (ô cắt phần tràn, D40), chỉ vẽ cao hơn chút cho dễ nhìn khi nghiêng.
 - Điện thoại dọc chữ trên ô nhỏ hơn 2D; vẫn nên chơi 2D trên điện thoại, 3D để ngắm.
 (`client game/view3d.ts`, `Board.tsx` stage / slab / float, `GameView.tsx` ViewSwitch / Dice3D, `styles.css` "3D board")
+
+**D44. Mô hình 3D trên bàn cờ, làm từng cái một.** ⏳ *Chờ PO xem.* PO (18/12): làm mô hình 3D cho các ô (nhà tù,
+bãi đậu xe, vào tù...), từng cái một.
+- **Cách làm:** không có Blender / three.js / Tripo trên máy dựng, nên mô hình dựng bằng CSS 3D: mỗi bức tường, mái,
+  cột là một mặt phẳng đặt trong không gian (`game/models/kit.tsx`: `Box`, `GableRoof`, `PyramidRoof`, `Ground`,
+  `Face`). Mô hình nằm chung không gian 3D với quân cờ nên xoay, nghiêng theo bàn và nhìn được từ mọi phía. Đơn vị
+  là em theo cỡ chữ bàn cờ, nên mô hình to nhỏ theo ô trên mọi màn hình. Chỉ hiện ở bàn 3D; bàn 2D giữ icon.
+- **Danh sách** ô có mô hình: `game/models/index.tsx` `TILE_MODELS` (ô nào, xoay bao nhiêu độ, lệch khỏi tâm ô, chỗ
+  quân cờ đứng). Ô có mô hình ẩn icon và đưa tên ô ra một góc.
+- **Mô hình 1: Nhà tù / Thăm tù** (`models/Jail.tsx`): khu trại tường vàng kiểu nhà tù Hỏa Lò (tự vẽ, đơn giản),
+  tường bao có gờ tối, cổng sắt giữa hai trụ dưới mái ngói nhỏ, dãy buồng giam hai hàng cửa sổ song sắt dưới mái ngói
+  đỏ, chòi canh bằng đá có đèn ở góc sau. Cổng quay về phía Bắt đầu (và phía người xem). **Người đang bị giam đứng
+  trong sân trại, người chỉ ghé thăm đứng ngoài cổng.**
+- Tiếp theo (chờ PO chọn): Bãi đậu xe / Lễ hội, Vào tù, rồi các ô khác.
