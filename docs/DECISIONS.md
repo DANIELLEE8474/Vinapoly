@@ -530,7 +530,7 @@ tên đã chọn lúc tạo (phòng trước D37 không có khoá này, vẫn l�
 ô nghỉ chân (hũ tiền nếu bật luật nhà). Đổi theo: tên ô (cả bộ tên đường lẫn bộ danh lam), icon góc (chai sữa thay đèn
 lồng), chữ trên thẻ ô, dòng log ăn hũ, mã ảnh `bo-sua-long-thanh`, RULES.md.
 - Mô hình 3D làm lại thành trạm dừng chân bò sữa (`models/BoSua.tsx`, thay bãi đậu xe): quầy sữa ở cuối ô với mái hiên
-  sọc xanh trắng, kệ chai sữa, két sữa; bảng hiệu xanh thật to trên mái (rộng gần hết ô, PO: to cho dễ đọc) "BÒ SỮA / LONG THÀNH", đọc được cả hai mặt; tượng
+  sọc xanh trắng, kệ chai sữa, két sữa; bảng hiệu xanh thật to trên mái (rộng gần hết ô, PO: to cho dễ đọc; "BÒ SỮA" nhỏ ở trên, "LONG THÀNH" to màu vàng ở dưới), đọc được cả hai mặt; tượng
   bò sữa lang trắng đen trên bệ giữa sân; một xe khách dọc bên trái, một ô tô, hai xe tay ga. Không dùng logo của quán
   thật nào. Quân đứng trước quầy.
 - Thẻ đưa người chơi tới đó, theo ví dụ của PO: Khí vận 3 trước là "Ăn ốc vỉa hè, đau bụng cả đêm. Trả 10." nay là

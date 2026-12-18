@@ -147,8 +147,8 @@ export function BoSuaModel(): ReactNode {
 function SignWords() {
   return (
     <>
-      <span className="sign-big">BÒ SỮA</span>
-      <span className="sign-small">LONG THÀNH</span>
+      <span className="sign-small">BÒ SỮA</span>
+      <span className="sign-big">LONG THÀNH</span>
     </>
   );
 }

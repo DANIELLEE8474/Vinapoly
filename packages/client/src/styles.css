@@ -1172,8 +1172,8 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
     linear-gradient(#2f8a4e, #1f6b39) 50% 50% / calc(100% - 0.2em) calc(100% - 0.2em) no-repeat,
     #fbfaf4 !important;
 }
-.m-signboard-face .sign-big { font: 800 1.45em/1 var(--font-body); letter-spacing: 0.04em; color: #fff; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
-.m-signboard-face .sign-small { font: 800 0.8em/1 var(--font-body); letter-spacing: 0.14em; color: #ffe27a; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
+.m-signboard-face .sign-big { font: 800 1.08em/1 var(--font-body); letter-spacing: 0; color: #ffe27a; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
+.m-signboard-face .sign-small { font: 800 0.72em/1 var(--font-body); letter-spacing: 0.16em; color: #fff; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
 .m-coach { background: #f2f0ea; }
 .m-coach-side {
   background:
