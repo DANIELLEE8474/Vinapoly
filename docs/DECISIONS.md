@@ -390,7 +390,7 @@ góc dưới, đầy đủ thông tin, thẻ bài, tờ tiền đàng hoàng.
 
 ## Bộ tên đất (03/12/2026)
 
-**D37. Bộ tên danh lam thắng cảnh, tick để bật, mặc định tắt.** ⏳ *Chờ PO xem bảng tên.* Theo PO: thêm một bộ tên đất
+**D37. Bộ tên danh lam thắng cảnh, tick để bật, mặc định tắt (nay mặc định bật, xem D46).** ⏳ *Chờ PO xem bảng tên.* Theo PO: thêm một bộ tên đất
 là các tỉnh / thành ở Việt Nam có danh lam thắng cảnh đặc trưng, nhắc tới ai cũng biết; để sau này thêm hình.
 - Luật nhà `landmarkNames` (mặc định tắt), ô tick "Tên đất theo danh lam thắng cảnh" khi tạo phòng (cả chơi với máy
   và online). Chỉ đổi chữ hiển thị: giá, nhóm màu, tiền thuê giữ nguyên; engine không đổi luật nào.
@@ -444,7 +444,120 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   2,9 → 2,6em; không ngắt giữa chữ (`break-word`); cỡ chữ = min(hàng / 4,8; cột / 7,5) (bàn 786px → ~12,7px).
 
 
-**D42. Xúc xắc 3D (16/12/2026).** ✅ Đã làm. (Trên `dev` mới chỉ có phần xúc xắc; phần còn lại của D42 —
+## Giao diện đẹp (18/12/2026)
+
+**D42. Bộ áo mới cho bản 2D: "đọc trên sơn mài, làm trên giấy".** ⏳ *Chờ PO xem.* Theo yêu cầu PO, lấy tinh thần
+giao diện repo Catan (bàn tối, giấy da, dấu sáp, hoa văn vàng, chữ có chân) nhưng làm lại theo chất Việt, viết mới,
+không chép code:
+- **Nền:** mặt bàn sơn mài đỏ đen, rắc bụi vàng. Chữ trên nền tối màu kem; thẻ người chơi và diễn biến lượt là
+  khung tối trong mờ.
+- **Giấy dó:** bàn cờ, các bảng ở trang chủ / sảnh chờ, hộp thoại và bảng "của bạn" là tờ giấy ngà có mép ám nâu
+  (CSS, không tải ảnh). Tiêu đề bảng có **con dấu đỏ** bên trái và **đường hoa văn vàng** bên phải.
+- **Bàn cờ:** khung sơn mài viền vàng hai lớp, ô giấy, dải màu bóng có chỉ vàng. Giữa bàn in chìm **mặt trống
+  đồng Đông Sơn** (ngôi sao, vòng răng cưa, chim bay; tự vẽ, đơn giản hoá). Chữ VINAPOLY đỏ son viền vàng.
+- **Biểu tượng:** thay emoji (🚌 ⚡ $ ♦ …) bằng icon nét tự vẽ (`game/Icons.tsx`): ga = tàu hoả, bến xe = xe khách,
+  điện = tia sét, nước = giọt nước, Cơ hội = dấu hỏi trong huy chương, **Khí vận = bao lì xì**, thuế = chồng xu,
+  Bắt đầu = mũi tên vòng, tù = song sắt, Bãi đậu xe / Lễ hội = **đèn lồng**, Vào tù = còng tay. Ảnh thật trong
+  `assets/` (D38) vẫn được ưu tiên.
+- **Bộ bài:** Khí vận sơn mài xanh ngọc, Cơ hội đỏ son, viền vàng, huy chương ở giữa. Thẻ rút ra có viền cùng màu.
+- **Xúc xắc** ngà trên khay gỗ lót nỉ xanh; **mặt 1 và 4 chấm đỏ** như xúc xắc châu Á.
+- **Khách sạn** mái cong kiểu đình. **Giấy chứng nhận** (thẻ ô đất) có dòng "GIẤY CHỨNG NHẬN" trên đầu.
+- **Nút** bo tròn; nút chính sơn mài đỏ viền vàng.
+- **Chữ:** EB Garamond (có đủ dấu tiếng Việt) cho mọi câu chữ; Cinzel (chỉ có chữ hoa và số, không có dấu) chỉ
+  cho logo, số tiền, mã phòng. Font lấy từ repo Catan của PO, giấy phép OFL, file kèm `public/assets/fonts/*-OFL.txt`.
+- **Một giao diện cho mọi máy:** bỏ chế độ tối riêng (giấy không đổi màu ban đêm, như bàn cờ thật).
+- Cỡ chữ và icon trong ô giữ theo D41 (đã kiểm ở 1536×730: không ô nào tràn chữ). Điện thoại: chữ VINAPOLY và
+  thẻ bộ bài nhỏ lại, nút "Thoát" nằm cuối trang thay vì nổi đè lên ô.
+- **Sau đó (PO, 18/12):** thêm nút chuyển **2D / 3D** như Catan; bản 2D này là nền cho bản 3D.
+
+**D43. Bàn cờ 2D / 3D.** ⏳ *Chờ PO xem.* Theo yêu cầu PO (18/12), giống repo Catan: nút **2D | 3D** ở đầu cột bên
+phải (điện thoại: ngay trên bàn cờ), cạnh đó là nút **Xoay bàn** (mỗi lần 90°) khi đang ở 3D. Lựa chọn và góc xoay
+được nhớ trên máy (`localStorage` `vinapoly.view`). Mặc định vẫn là 2D.
+- **Cách làm:** máy dựng không tải được thư viện 3D (three.js), và cũng không cần: bàn 3D chính là bàn 2D được
+  nghiêng ra xa (50°, điện thoại 36°) và xoay bằng CSS 3D trong phối cảnh. Ô đất vẫn là nút thật, bấm đúng ô dù bàn
+  nghiêng hay xoay (đã thử).
+- **Quân cờ đứng thẳng** trên bàn và luôn quay mặt về người xem dù bàn xoay; bóng nằm trên mặt bàn. **Bàn có độ dày**
+  (bốn cạnh sơn mài). **Xúc xắc là khối lập phương** ngà lăn rồi dừng đúng mặt đã tung (1 và 4 chấm đỏ).
+- **Bảng điều khiển nổi phẳng** (lượt của ai, xúc xắc, gợi ý, các nút, giao dịch) đặt trên giữa bàn, không nghiêng
+  theo bàn, để dễ đọc và dễ bấm. Hai bộ bài và chữ VINAPOLY vẫn nằm trên mặt bàn; bấm bộ bài để rút như 2D.
+- Nhà trong ô vẫn nằm trên mặt ô (ô cắt phần tràn, D40), chỉ vẽ cao hơn chút cho dễ nhìn khi nghiêng.
+- Điện thoại dọc chữ trên ô nhỏ hơn 2D; vẫn nên chơi 2D trên điện thoại, 3D để ngắm.
+(`client game/view3d.ts`, `Board.tsx` stage / slab / float, `GameView.tsx` ViewSwitch / Dice3D, `styles.css` "3D board")
+
+**D44. Mô hình 3D trên bàn cờ, làm từng cái một.** ⏳ *Chờ PO xem.* PO (18/12): làm mô hình 3D cho các ô (nhà tù,
+bãi đậu xe, vào tù...), từng cái một.
+- **Cách làm:** không có Blender / three.js / Tripo trên máy dựng, nên mô hình dựng bằng CSS 3D: mỗi bức tường, mái,
+  cột là một mặt phẳng đặt trong không gian (`game/models/kit.tsx`: `Box`, `GableRoof`, `PyramidRoof`, `Ground`,
+  `Face`). Mô hình nằm chung không gian 3D với quân cờ nên xoay, nghiêng theo bàn và nhìn được từ mọi phía. Đơn vị
+  là em theo cỡ chữ bàn cờ, nên mô hình to nhỏ theo ô trên mọi màn hình. Chỉ hiện ở bàn 3D; bàn 2D giữ icon.
+- **Danh sách** ô có mô hình: `game/models/index.tsx` `TILE_MODELS` (ô nào, xoay bao nhiêu độ, lệch khỏi tâm ô, chỗ
+  quân cờ đứng). Ô có mô hình ẩn icon và đưa tên ô ra một góc.
+- **Mô hình 1: Nhà tù / Thăm tù** (`models/Jail.tsx`). PO (18/12): **nhà tù chiếm trọn ô**, sân ghi chữ **NHÀ TÙ**
+  là đủ hiểu (bỏ tên ô và icon trên ô ở bàn 3D). Khu trại tường vàng kiểu Hỏa Lò (tự vẽ, đơn giản): tường bao chạy
+  sát mép ô, có gờ tối; dãy buồng giam hai hàng cửa sổ song sắt, mái ngói đỏ, nằm dọc mép ngoài bàn; chòi canh bằng
+  đá có đèn ở góc ngoài; cổng hai trụ, mái ngói nhỏ, hai cánh cổng sắt mở vào sân, quay về phía hàng ô quân cờ đi tới.
+  Chữ NHÀ TÙ sơn trắng trên nền đất của sân, đọc xuôi từ mép dưới bàn. **Người bị giam đứng trong sân; người ghé thăm
+  đứng dưới cổng, xếp hàng dọc theo cổng.**
+- Mô hình dựng trên ô như một hình vuông 10 x 10 đơn vị (1 đơn vị = 1/10 cạnh ô); bàn cờ đo cỡ ô thật nên mô hình
+  vừa khít ô trên mọi màn hình.
+- Tiếp theo (chờ PO chọn): Bãi đậu xe / Lễ hội, Vào tù, rồi các ô khác.
+- **Bãi đậu xe** (`models/Parking.tsx`, PO 2026-12-18): cũng phủ cả ô góc. Sân nhựa có vạch, chữ "BÃI ĐẬU XE"
+  và "MIỄN PHÍ" (vàng) trên sân luôn đứng thẳng, hai ô tô (đỏ, trắng; có cản, kính hông, mui), dãy bốn xe tay
+  ga đỗ xiên, chòi gác có thanh chắn ở lối vào, biển P xanh cạnh chòi, một cây bóng mát ở góc. Quân đứng giữa sân. Không có chế độ "Lễ hội" (PO: bỏ; engine vốn đã khoá `festival = false`).
+
+**D45. Ô cờ 3D kiểu bàn in (theo ảnh tham khảo của PO).** ⏳ *Chờ PO xem.* PO (18/12) gửi ảnh một bàn 3D khác làm tham
+khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi bàn 3D; bàn 2D giữ nguyên như D42.
+- **Ô nổi khối:** cả vòng ô nâng lên thành một vành dày (`--lift`), tường sơn mài viền chỉ vàng quanh mép ngoài và
+  quanh lòng giữa bàn; giữa bàn thấp như lòng chảo; khe giữa các ô lộ màu sơn mài. Quân cờ và mô hình đứng trên vành.
+- **Đầu ô in giá** ("40K", ở giữa dải), dải đầu luôn ở mép trên của ô, cả ở hai cột bên. (Bản đầu có cả số ô
+  "#12"; PO 18/12 bỏ: vô dụng và chen lấn.) Ô không phải đất cũng có
+  dải riêng: bến xe xanh đá, công ty xanh nước, thuế vàng đồng, Cơ hội đỏ son, Khí vận xanh ngọc (ghi chữ "CƠ HỘI" /
+  "KHÍ VẬN", thân ô là huy chương to). Nhóm vàng chữ tối cho dễ đọc.
+- **Tên ô đậm, to hơn**; giá chuyển lên dải đầu. Hai cột bên: icon bến xe / công ty / thuế lên dải đầu (bên trái, giá bên phải), tên dồn về
+  phía trong, dấu chủ đất và quân cờ ở phía ngoài. Hàng trên: quân cờ đứng ở đầu gần người xem của ô.
+- **Chữ luôn đứng thẳng khi xoay bàn** (PO 18/12: "xoay ngang qua thì mấy ô đất có đổi không"): bàn xoay nhưng mặt
+  từng ô (dải đầu, tên, dấu chủ đất) xoay ngược lại, nên luôn đọc xuôi từ phía người xem. Ô nào trên màn hình thành
+  ô dọc thì xếp kiểu ô dọc, thành ô ngang thì kiểu ô ngang (tên bên phải, quân cờ bên trái); quân cờ đổi chỗ đứng
+  theo hướng màn hình. Giữa bàn (hai bộ bài, chữ VINAPOLY) và chữ NHÀ TÙ trong sân cũng đứng thẳng. Bàn 2D không đổi.
+- Chưa làm: giữa bàn kiểu thành phố của ảnh tham khảo (nặng, PO dặn để sau), mô hình cho các ô góc còn lại.
+
+**D46. Tên đất theo danh lam thắng cảnh là mặc định.** Theo PO (2026-12-18): bộ tên D37 bật sẵn khi tạo phòng (cả chơi
+với máy và online); bỏ tick "Tên đất theo danh lam thắng cảnh" thì quay về tên đường. Phòng và ván lưu từ trước giữ bộ
+tên đã chọn lúc tạo (phòng trước D37 không có khoá này, vẫn là tên đường).
+(`engine types.ts DEFAULT_OPTIONS`, `client OptionsEditor`, `format.ts`, test `landmark names (D37)`)
+
+**D47. Ô góc "Bãi đậu xe miễn phí" đổi tên thành "Bò sữa Long Thành".** Theo PO (2026-12-18). Luật không đổi: vẫn là
+ô nghỉ chân (hũ tiền nếu bật luật nhà). Đổi theo: tên ô (cả bộ tên đường lẫn bộ danh lam), icon góc (chai sữa thay đèn
+lồng), chữ trên thẻ ô, dòng log ăn hũ, mã ảnh `bo-sua-long-thanh`, RULES.md.
+- Mô hình 3D làm lại thành trạm dừng chân bò sữa (`models/BoSua.tsx`, thay bãi đậu xe): quầy sữa ở cuối ô với mái hiên
+  sọc xanh trắng, kệ chai sữa, két sữa; bảng hiệu xanh thật to trên mái (rộng gần hết ô, PO: to cho dễ đọc; "BÒ SỮA" nhỏ ở trên, "LONG THÀNH" to màu vàng ở dưới), đọc được cả hai mặt; tượng
+  bò sữa lang trắng đen trên bệ giữa sân; một xe khách dọc bên trái, một ô tô, hai xe tay ga. Không dùng logo của quán
+  thật nào. Quân đứng trước quầy.
+- Thẻ đưa người chơi tới đó, theo ví dụ của PO: Khí vận 3 trước là "Ăn ốc vỉa hè, đau bụng cả đêm. Trả 10." nay là
+  **"Ăn ốc vỉa hè, Tào Tháo dí! Ghé Bò sữa Long Thành trả nghiệp; qua Bắt đầu nhận 50."** (`moveTo(20)`). Tự chốt: sửa
+  thẻ này vì nó vốn đã là chuyện đau bụng; bộ thẻ không còn thẻ nào khác đi tới ô 20. Mất một thẻ trả 10, được một thẻ
+  di chuyển (đi từ ô Khí vận 2 / 17 / 33 thì qua Bắt đầu chỉ khi đi từ ô 33).
+(`engine data/board.ts`, `data/cards.ts`, `client Icons.tsx`, `TileCard.tsx`, `format.ts`, `models/BoSua.tsx`)
+
+**D48. Mô hình 3D làm bằng Sculta, vẽ bằng three.js.** ⏳ *Chờ PO xem.* Theo PO (2026-12-18): dùng Sculta
+(github.com/wrong-nebula/sculta) để làm mô hình 3D; PO chọn thêm three.js để hiện file `.glb` của nó.
+- Bàn 3D vẫn là CSS (D43). Mô hình Sculta là file `.glb` trong `client/public/assets/models/`, script nguồn ở
+  `tools/sculta/*.sculta` (cách build ở `tools/sculta/README.md`). Sculta chỉ là công cụ (GPL), không đưa vào game.
+- `GlbLayer` (tải lười, chỉ khi bật 3D): một canvas three.js phủ lên sân khấu bàn cờ, camera chép đúng perspective
+  CSS của sân khấu; mỗi mô hình đặt theo một mốc rỗng (`Glb` trong `models/kit.tsx`) nằm trong cảnh CSS, nên nghiêng,
+  xoay và nhấc theo bàn y như các khối CSS. Không có WebGL thì chỉ thiếu phần mô hình Sculta.
+- Tự chốt: canvas vẽ đè lên DOM của bàn (cả quân cờ), không nhận click. Mô hình đầu tiên: tượng bò sữa ở ô Bò sữa
+  Long Thành (thay con bò CSS). Gói: `three` và `@types/three` 0.169.0 (cùng bản với khay xúc xắc D50).
+(`client models/GlbLayer.tsx`, `kit.tsx Glb`, `Board.tsx`, `models/BoSua.tsx`, `tools/sculta/`)
+
+**D49. Mô hình 3D ô Vào tù: đồn công an phường.** ⏳ *Chờ PO xem.* Theo PO (2026-12-18): làm anh công an áo xanh
+hoặc đồn công an phường; tự chốt làm cả hai (`models/CongAn.tsx`), phủ trọn ô góc.
+- Sân lát gạch, đồn sơn vàng mái ngói đỏ, bảng hiệu đỏ chữ vàng "CÔNG AN PHƯỜNG" ngang mặt tiền, hai trụ cổng, cột cờ
+  đỏ sao vàng; chữ "VÀO TÙ" trên sân luôn đứng thẳng như ô Nhà tù. Mặt tiền quay về hàng ô quân đi tới (xoay 90°).
+- Anh công an là mô hình Sculta (`tools/sculta/congan.sculta` → `congan.glb`, D48): đồng phục xanh lá, mũ kê-pi
+  viền đỏ, cầu vai đỏ, giơ tay "dừng lại". Đứng ở cổng, xa toà nhà, vì lớp WebGL vẽ đè lên khối CSS.
+
+**D50. Xúc xắc 3D (16/12/2026; nhánh khác đặt số D42, trùng với D42 Giao diện nên đổi thành D50 khi gộp).** ✅ Đã làm. (Trên `dev` mới chỉ có phần xúc xắc; phần còn lại của D42 bên nhánh đó —
 gợi ý dưới xúc xắc, toast sự kiện, âm thanh, hình ô, font, luật chơi — nằm ở nhánh `feat/p0-shared-art`.)
 - Theo cơ chế của Catan, tự viết mới, không chép code: `client/src/game/Dice3D.tsx` + `dice3d/physics.ts` (mô phỏng
   rắn nhỏ: khối hộp bo góc, va chạm sàn/thành/hai con, ma sát, ngủ) + `dice3d/view.ts` (three.js: khay sơn mài – nỉ
@@ -456,3 +569,4 @@ gợi ý dưới xúc xắc, toast sự kiện, âm thanh, hình ô, font, luậ
   bàn rộng hơn (1,7fr → 2,15fr) để khay vừa giữa hai bộ thẻ.
 - Test: `client/test/physics.test.ts` (đúng mặt trên, nằm phẳng trong khay, tất định); `pnpm test` chạy cả client.
 (`client GameView.tsx, Dice3D.tsx, dice3d/*, styles.css, package.json (three 0.169.0), test/physics.test.ts`)
+- Khi gộp với D43: xúc xắc khối CSS cũ của bàn 3D bỏ đi; bàn 3D dùng cùng khay xúc xắc này trong bảng điều khiển nổi.

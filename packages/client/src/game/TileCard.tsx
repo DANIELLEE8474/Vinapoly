@@ -82,7 +82,7 @@ export function TileCard({
                     ? 'Lễ hội: chọn 1 ô của bạn, tiền thuê x2 cho tới lễ hội kế.'
                     : view.init.options.freeParkingPot
                       ? `Hũ tiền hiện có ${money(view.pot)}.`
-                      : 'Nghỉ chân, không có gì xảy ra.',
+                      : 'Ghé làm ly sữa, nghỉ chân. Không có gì xảy ra.',
                   goToJail: 'Đi thẳng vào tù, không qua Bắt đầu.',
                 }[t.corner]
               }

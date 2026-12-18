@@ -11,7 +11,7 @@ function Dice2D({ dice, rollKey }: { dice: [number, number]; rollKey: string }) 
   return (
     <div className="dice dice2d" key={rollKey} aria-hidden>
       {dice.map((n, k) => (
-        <div key={k} className="die">
+        <div key={k} className={`die face-${n}`}>
           {Array.from({ length: 9 }, (_, i) => (
             <span key={i} className={PIPS[n]?.includes(i) ? 'pip' : ''} />
           ))}

@@ -19,6 +19,8 @@ import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
+import { IconChance, IconEnvelope, IconTrophy, IconTurn } from './Icons';
+import { useBoardView, type BoardMode } from './view3d';
 import { Dice3D } from './Dice3D';
 
 export interface LogLine {
@@ -65,7 +67,7 @@ function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; cou
       title={`${DECK_LABEL[deck]} · còn ${count} thẻ`}
     >
       <span className="deck-art" aria-hidden>
-        {deck === 'chance' ? '?' : '♦'}
+        {deck === 'chance' ? <IconChance /> : <IconEnvelope />}
       </span>
       <span className="deck-name">{DECK_LABEL[deck].toUpperCase()}</span>
       {drawing && <span className="deck-hint">{canDraw ? 'Bấm để rút' : 'Đang rút…'}</span>}
@@ -124,6 +126,9 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
         <button type="button" className="modal-x" aria-label="Đóng thẻ" onClick={onClose}>
           ×
         </button>
+        <span className="card-icon" aria-hidden>
+          {c.deck === 'chance' ? <IconChance /> : <IconEnvelope />}
+        </span>
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
         <CardText text={cardText(card)} />
         <button className="btn" onClick={onClose}>
@@ -150,6 +155,26 @@ function ExitConfirm({ note, onStay, onLeave }: { note: string; onStay: () => vo
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** 2D / 3D switch and, in 3D, the turn button: top of the side column; on phones above the board. */
+function ViewSwitch({ mode, onMode, onTurn, where }: { mode: BoardMode; onMode: (m: BoardMode) => void; onTurn: () => void; where: 'side' | 'top' }) {
+  return (
+    <div className={`view-switch at-${where}`}>
+      <div className="seg" role="group" aria-label="Kiểu bàn cờ">
+        {(['2d', '3d'] as const).map((m) => (
+          <button key={m} type="button" className={mode === m ? 'on' : ''} aria-pressed={mode === m} onClick={() => onMode(m)}>
+            {m.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      {mode === '3d' && (
+        <button type="button" className="turn-btn" onClick={onTurn} title="Xoay bàn cờ 90°">
+          <IconTurn /> Xoay bàn
+        </button>
+      )}
     </div>
   );
 }
@@ -276,42 +301,45 @@ export function GameView(props: GameViewProps) {
     ((ph.k === 'debt' && view.debts[0]?.debtor === me) || (view.turn.current === me && (ph.k === 'postRoll' || ph.k === 'buy')));
   const worth = (id: PlayerId) => netWorth(view as unknown as GameState, id);
 
-  const center = (
-    <div className="center-inner">
-      <div className="center-top">
-        <DeckCard
-          deck="chest"
-          count={view.decks.chest}
-          drawing={!held && ph.k === 'draw' && ph.deck === 'chest'}
-          canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
-          onDraw={() => draw && act(draw)}
-        />
-        <div className="center-mid">
-          <div className="brand">
-            Vinapoly <small>Cờ Tỷ Phú</small>
-          </div>
-          {view.winner ? (
-            <div className="banner win">🏆 {name(view.winner)} thắng!</div>
-          ) : (
-            <div className="banner">
-              <span className="dot" style={{ background: waitingFor ? playerColor(waitingFor) : '#999' }} />
-              {waitingFor === me ? 'Tới bạn' : `Đang chờ ${name(waitingFor)}`}
-              {props.deadline ? <Countdown deadline={props.deadline} /> : null}
-            </div>
-          )}
-          <div className="dice-stage">
-            <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
-          </div>
-        </div>
-        <DeckCard
-          deck="chance"
-          count={view.decks.chance}
-          drawing={!held && ph.k === 'draw' && ph.deck === 'chance'}
-          canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
-          onDraw={() => draw && act(draw)}
-        />
-      </div>
-
+  const boardView = useBoardView();
+  const is3d = boardView.mode === '3d';
+  const deckChest = (
+    <DeckCard
+      deck="chest"
+      count={view.decks.chest}
+      drawing={!held && ph.k === 'draw' && ph.deck === 'chest'}
+      canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
+      onDraw={() => draw && act(draw)}
+    />
+  );
+  const deckChance = (
+    <DeckCard
+      deck="chance"
+      count={view.decks.chance}
+      drawing={!held && ph.k === 'draw' && ph.deck === 'chance'}
+      canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
+      onDraw={() => draw && act(draw)}
+    />
+  );
+  const brand = (
+    <div className="brand">
+      Vinapoly <small>Cờ Tỷ Phú</small>
+    </div>
+  );
+  const banner = view.winner ? (
+    <div className="banner win">
+      <IconTrophy /> {name(view.winner)} thắng!
+    </div>
+  ) : (
+    <div className="banner">
+      <span className="dot" style={{ background: waitingFor ? playerColor(waitingFor) : '#999' }} />
+      {waitingFor === me ? 'Tới bạn' : `Đang chờ ${name(waitingFor)}`}
+      {props.deadline ? <Countdown deadline={props.deadline} /> : null}
+    </div>
+  );
+  // What to do now: prompts, buttons and a pending trade (on the board in 2D, floating over it in 3D).
+  const controls = (
+    <>
       {!held && ph.k === 'draw' && (
         <div className="prompt">
           {draw ? (
@@ -462,15 +490,54 @@ export function GameView(props: GameViewProps) {
           </div>
         </div>
       )}
+    </>
+  );
+
+  const center = is3d ? (
+    // 3D: only the decks and the name lie on the board; the rest floats (see `float`).
+    <div className="center-inner">
+      <div className="center-top">
+        {deckChest}
+        <div className="center-mid">{brand}</div>
+        {deckChance}
+      </div>
+    </div>
+  ) : (
+    <div className="center-inner">
+      <div className="center-top">
+        {deckChest}
+        <div className="center-mid">
+          {brand}
+          {banner}
+          <div className="dice-stage">
+            <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
+          </div>
+        </div>
+        {deckChance}
+      </div>
+      {controls}
+    </div>
+  );
+  const float = (
+    <div className="float-panel">
+      {banner}
+      <div className="dice-stage">
+        <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
+      </div>
+      {controls}
     </div>
   );
 
   return (
     <div className="game">
       <div className="board-wrap">
+        <ViewSwitch where="top" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} />
         <Board
           view={view}
           pawns={pawns}
+          mode={boardView.mode}
+          spin={boardView.spin}
+          float={float}
           selected={selected}
           onSelect={(t) => {
             const pick = legal.find((a) => a.t === 'pickTile' && a.tile === t);
@@ -484,6 +551,7 @@ export function GameView(props: GameViewProps) {
 
       <aside className="side">
         <div className="side-scroll">
+          <ViewSwitch where="side" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} />
           {props.topRight}
           {view.players.map((p) => {
             const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);

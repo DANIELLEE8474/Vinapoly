@@ -1,4 +1,4 @@
-import { cardText as cardTextIn, tileLabel, type ColorGroup, type GameEvent, type PlayerId } from '@vinapoly/engine';
+import { DEFAULT_OPTIONS, cardText as cardTextIn, tileLabel, type ColorGroup, type GameEvent, type PlayerId } from '@vinapoly/engine';
 
 /** Game money shown as thousands of đồng: 1500 -> "1.500K". */
 export const money = (n: number): string => `${n.toLocaleString('vi-VN')}K`;
@@ -30,7 +30,7 @@ export const GROUP_NAMES: Record<ColorGroup, string> = {
 };
 
 // D37: which set of street names the game on screen uses. GameView sets it from the game's options on every render.
-let landmarkNames = false;
+let landmarkNames = DEFAULT_OPTIONS.landmarkNames;
 export const setLandmarkNames = (on: boolean): void => {
   landmarkNames = on;
 };
@@ -94,7 +94,7 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'autoPay':
       return `${name(e.player)} ${e.on ? 'bật' : 'tắt'} tự động chi tiền.`;
     case 'potTaken':
-      return `${name(e.player)} ăn hũ Bãi đậu xe: ${money(e.amount)}!`;
+      return `${name(e.player)} ăn hũ ở Bò sữa Long Thành: ${money(e.amount)}!`;
     case 'card':
       return null; // shown as a card popup + its own line in the log component
     case 'jailed':

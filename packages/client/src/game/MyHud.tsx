@@ -106,7 +106,19 @@ export function MyHud({
                     <TileArt tile={t} where="deed" />
                     <span className="deed-name">{tileName(t)}</span>
                     <span className="deed-foot">
-                      {ps.mortgaged ? 'Thế chấp' : ps.houses === 5 ? '🏨 KS' : ps.houses > 0 ? '🏠'.repeat(ps.houses) : tile.kind === 'station' ? 'Bến xe' : tile.kind === 'utility' ? 'Công ty' : ''}
+                      {ps.mortgaged ? (
+                        'Thế chấp'
+                      ) : ps.houses > 0 ? (
+                        <span className="houses" style={{ '--c': playerColor(me) } as CSSProperties} aria-label={ps.houses === 5 ? 'Khách sạn' : `${ps.houses} nhà`}>
+                          {ps.houses === 5 ? <span className="hotel" /> : Array.from({ length: ps.houses }, (_, k) => <span key={k} className="house" />)}
+                        </span>
+                      ) : tile.kind === 'station' ? (
+                        'Bến xe'
+                      ) : tile.kind === 'utility' ? (
+                        'Công ty'
+                      ) : (
+                        ''
+                      )}
                     </span>
                   </button>
                 );
