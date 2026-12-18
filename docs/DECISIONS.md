@@ -443,3 +443,29 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   dòng giá 1,15; icon trong ô 1,5 → 1,25em (ô góc giữ nguyên); chừa cho quân cờ: cột bên 40% → 32%, hàng trên / dưới
   2,9 → 2,6em; không ngắt giữa chữ (`break-word`); cỡ chữ = min(hàng / 4,8; cột / 7,5) (bàn 786px → ~12,7px).
 
+
+## Giao diện đẹp (18/12/2026)
+
+**D42. Bộ áo mới cho bản 2D: "đọc trên sơn mài, làm trên giấy".** ⏳ *Chờ PO xem.* Theo yêu cầu PO, lấy tinh thần
+giao diện repo Catan (bàn tối, giấy da, dấu sáp, hoa văn vàng, chữ có chân) nhưng làm lại theo chất Việt, viết mới,
+không chép code:
+- **Nền:** mặt bàn sơn mài đỏ đen, rắc bụi vàng. Chữ trên nền tối màu kem; thẻ người chơi và diễn biến lượt là
+  khung tối trong mờ.
+- **Giấy dó:** bàn cờ, các bảng ở trang chủ / sảnh chờ, hộp thoại và bảng "của bạn" là tờ giấy ngà có mép ám nâu
+  (CSS, không tải ảnh). Tiêu đề bảng có **con dấu đỏ** bên trái và **đường hoa văn vàng** bên phải.
+- **Bàn cờ:** khung sơn mài viền vàng hai lớp, ô giấy, dải màu bóng có chỉ vàng. Giữa bàn in chìm **mặt trống
+  đồng Đông Sơn** (ngôi sao, vòng răng cưa, chim bay; tự vẽ, đơn giản hoá). Chữ VINAPOLY đỏ son viền vàng.
+- **Biểu tượng:** thay emoji (🚌 ⚡ $ ♦ …) bằng icon nét tự vẽ (`game/Icons.tsx`): ga = tàu hoả, bến xe = xe khách,
+  điện = tia sét, nước = giọt nước, Cơ hội = dấu hỏi trong huy chương, **Khí vận = bao lì xì**, thuế = chồng xu,
+  Bắt đầu = mũi tên vòng, tù = song sắt, Bãi đậu xe / Lễ hội = **đèn lồng**, Vào tù = còng tay. Ảnh thật trong
+  `assets/` (D38) vẫn được ưu tiên.
+- **Bộ bài:** Khí vận sơn mài xanh ngọc, Cơ hội đỏ son, viền vàng, huy chương ở giữa. Thẻ rút ra có viền cùng màu.
+- **Xúc xắc** ngà trên khay gỗ lót nỉ xanh; **mặt 1 và 4 chấm đỏ** như xúc xắc châu Á.
+- **Khách sạn** mái cong kiểu đình. **Giấy chứng nhận** (thẻ ô đất) có dòng "GIẤY CHỨNG NHẬN" trên đầu.
+- **Nút** bo tròn; nút chính sơn mài đỏ viền vàng.
+- **Chữ:** EB Garamond (có đủ dấu tiếng Việt) cho mọi câu chữ; Cinzel (chỉ có chữ hoa và số, không có dấu) chỉ
+  cho logo, số tiền, mã phòng. Font lấy từ repo Catan của PO, giấy phép OFL, file kèm `public/assets/fonts/*-OFL.txt`.
+- **Một giao diện cho mọi máy:** bỏ chế độ tối riêng (giấy không đổi màu ban đêm, như bàn cờ thật).
+- Cỡ chữ và icon trong ô giữ theo D41 (đã kiểm ở 1536×730: không ô nào tràn chữ). Điện thoại: chữ VINAPOLY và
+  thẻ bộ bài nhỏ lại, nút "Thoát" nằm cuối trang thay vì nổi đè lên ô.
+- **Sau đó (PO, 18/12):** thêm nút chuyển **2D / 3D** như Catan; bản 2D này là nền cho bản 3D.

@@ -3,6 +3,7 @@ import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapo
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
+import { DrumFace } from './Icons';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -211,7 +212,10 @@ export function Board({
           </button>
         );
       })}
-      <div className="board-center">{children}</div>
+      <div className="board-center">
+        <DrumFace className="drum" />
+        {children}
+      </div>
       <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
     </div>
   );

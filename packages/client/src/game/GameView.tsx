@@ -19,6 +19,7 @@ import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
+import { IconChance, IconEnvelope, IconTrophy } from './Icons';
 
 export interface LogLine {
   id: number;
@@ -64,7 +65,7 @@ function DeckCard({ deck, count, drawing, canDraw, onDraw }: { deck: DeckId; cou
       title={`${DECK_LABEL[deck]} · còn ${count} thẻ`}
     >
       <span className="deck-art" aria-hidden>
-        {deck === 'chance' ? '?' : '♦'}
+        {deck === 'chance' ? <IconChance /> : <IconEnvelope />}
       </span>
       <span className="deck-name">{DECK_LABEL[deck].toUpperCase()}</span>
       {drawing && <span className="deck-hint">{canDraw ? 'Bấm để rút' : 'Đang rút…'}</span>}
@@ -123,6 +124,9 @@ function CardPopup({ card, onClose }: { card: string; onClose: () => void }) {
         <button type="button" className="modal-x" aria-label="Đóng thẻ" onClick={onClose}>
           ×
         </button>
+        <span className="card-icon" aria-hidden>
+          {c.deck === 'chance' ? <IconChance /> : <IconEnvelope />}
+        </span>
         <div className="card-deck">{DECK_LABEL[c.deck].toUpperCase()}</div>
         <CardText text={cardText(card)} />
         <button className="btn" onClick={onClose}>
@@ -159,7 +163,7 @@ function Dice({ d }: { d: [number, number] | null }) {
   return (
     <div className="dice">
       {d.map((n, k) => (
-        <div key={k} className="die">
+        <div key={k} className={`die face-${n}`}>
           {Array.from({ length: 9 }, (_, i) => (
             <span key={i} className={pips[n].includes(i) ? 'pip' : ''} />
           ))}
@@ -289,7 +293,9 @@ export function GameView(props: GameViewProps) {
             Vinapoly <small>Cờ Tỷ Phú</small>
           </div>
           {view.winner ? (
-            <div className="banner win">🏆 {name(view.winner)} thắng!</div>
+            <div className="banner win">
+              <IconTrophy /> {name(view.winner)} thắng!
+            </div>
           ) : (
             <div className="banner">
               <span className="dot" style={{ background: waitingFor ? playerColor(waitingFor) : '#999' }} />

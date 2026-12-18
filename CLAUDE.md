@@ -12,6 +12,10 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   `applyAction` -> action `apply` sets phase 'resolving' and queues `todo` tasks -> `settle()` runs until a
   decision is needed. Debts queue in `state.debts`; bankruptcy auctions in `state.auctionQueue`.
 - Do not use the MONOPOLY name, logo, board art or card wording anywhere (see the note in RULES.md).
+- Look (D42): dark red-lacquer table, paper sheets (board, panels, dialogs, own HUD) with a red seal and gold
+  flourish on titles, all in `client/src/styles.css` tokens (no dark-mode variant). Fonts in `client/public/assets/fonts`
+  (EB Garamond for Vietnamese text; Cinzel has no Vietnamese marks: logo, money, codes only). Tile / deck icons and
+  the Đông Sơn drum face are SVG in `game/Icons.tsx`; never emoji on the board. Next: a 2D / 3D board switch.
 
 ## Tooling (nothing installed system-wide)
 
