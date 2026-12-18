@@ -25,7 +25,9 @@ browsers via `packages/e2e/run.mjs`, e2e rooms), `data/rooms/`, `node_modules/`,
 new tools must write into `.local/`, not the user profile or temp. With CI=true use
 `pnpm install --no-frozen-lockfile` after changing dependencies.
 
-- tests: `pnpm test`; fuzz: `pnpm fuzz [games] [startSeed]`; typecheck: `pnpm typecheck`
+- tests: `pnpm test` (engine + server + client); fuzz: `pnpm fuzz [games] [startSeed]`; typecheck: `pnpm typecheck`
+- client: 3D dice (D42) in `client/src/game/{Dice3D.tsx,dice3d/}` (three.js lazy chunk, own physics in `physics.ts`,
+  rolled face aligned on top, 2D fallback on reduced-motion/no WebGL/`?dice=2d`).
 - server: `pnpm start` (port 8080, serves `packages/client/dist`, rooms saved in `data/rooms/`)
 - e2e: `pnpm e2e:install` once, then `pnpm build && pnpm e2e` (server on 127.0.0.1:8090; use 127.0.0.1, not localhost, on Windows)
 - Stop servers by the PID listening on their port, never by process name.

@@ -481,3 +481,39 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .pawn.pawn-art { width: 1.9em; height: 2.6em; left: -0.95em; display: block; }
 .pawn.pawn-art img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0.06em 0.1em 0.06em rgba(0, 0, 0, 0.35)); }
 
+
+/* ---------- 3D dice (D42): three.js tray in the board centre, 2D dice as the fallback */
+/* The middle column of the centre is wider so the dice tray fits between the decks. */
+.center-top { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr) minmax(0, 1fr); gap: 3%; }
+.deck-card { max-width: 8.6em; }
+.dice-stage { width: 100%; display: flex; justify-content: center; min-width: 0; }
+.dice3d {
+  position: relative; width: min(100%, 23em); height: 11em; flex: none; user-select: none;
+  margin: -0.4em auto -0.2em;
+}
+.dice3d-canvas { width: 100%; height: 100%; display: block; opacity: 1; transition: opacity 0.25s; }
+.dice3d-loading .dice3d-canvas { opacity: 0; }
+.dice3d-2d { display: flex; align-items: center; justify-content: center; }
+.dice3d-2d .dice { gap: 14px; }
+.dice3d-empty { font-size: 2.6em; color: var(--muted); font-weight: 800; }
+.dice-sum {
+  position: absolute; right: 3%; bottom: 6%; min-width: 2.1em; height: 2.1em; padding: 0 0.35em; border-radius: 999px;
+  background: var(--paper); border: 2px solid var(--gold); color: var(--lacquer); font-weight: 800; font-size: 1.3em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2em; box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+  transform: scale(0.6); opacity: 0; transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.2s;
+}
+.dice3d.landed .dice-sum { transform: scale(1); opacity: 1; }
+.dice-sum.seven { border-color: var(--warn); color: var(--warn); }
+.dice-sum.doubles { background: var(--gold-soft); }
+.dice-sum small { font-size: 0.52em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+@media (max-width: 900px) {
+  .dice3d { width: min(100%, 19.5em); height: 9.3em; margin: -0.5em auto -0.3em; }
+  .dice-sum { font-size: 1.1em; }
+}
+@media (max-width: 900px) { .deck-card { max-width: 7em; } }
+@media (max-width: 560px) {
+  .dice3d { width: min(100%, 17.5em); height: 8.4em; }
+  .center-top { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2.1fr) minmax(0, 0.85fr); gap: 2%; }
+}
+@media (prefers-reduced-motion: reduce) { .dice-sum { transition: none; } }

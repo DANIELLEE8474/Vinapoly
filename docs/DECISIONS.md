@@ -443,3 +443,16 @@ màu che (hoặc ngược lại). (D39 "bàn cờ luôn vuông" đã làm rồi 
   dòng giá 1,15; icon trong ô 1,5 → 1,25em (ô góc giữ nguyên); chừa cho quân cờ: cột bên 40% → 32%, hàng trên / dưới
   2,9 → 2,6em; không ngắt giữa chữ (`break-word`); cỡ chữ = min(hàng / 4,8; cột / 7,5) (bàn 786px → ~12,7px).
 
+
+**D42. Xúc xắc 3D (16/12/2026).** ✅ Đã làm. (Trên `dev` mới chỉ có phần xúc xắc; phần còn lại của D42 —
+gợi ý dưới xúc xắc, toast sự kiện, âm thanh, hình ô, font, luật chơi — nằm ở nhánh `feat/p0-shared-art`.)
+- Theo cơ chế của Catan, tự viết mới, không chép code: `client/src/game/Dice3D.tsx` + `dice3d/physics.ts` (mô phỏng
+  rắn nhỏ: khối hộp bo góc, va chạm sàn/thành/hai con, ma sát, ngủ) + `dice3d/view.ts` (three.js: khay sơn mài – nỉ
+  đỏ – viền vàng, xúc xắc ngà chấm đỏ; một canvas WebGL giữ suốt ván, three.js tải lười thành chunk riêng).
+- Server vẫn quyết định kết quả: mặt đã đổ được xoay về đúng phía trên trong ~0,34 s cuối; animation không bao giờ
+  quyết định số. Bàn chờ xúc xắc (cùng quân cờ) dừng rồi mới hiện lời nhắc / nút, tránh lộ kết quả sớm. Tổng điểm
+  hiện trong huy hiệu góc khay (7 tô đỏ, đôi tô vàng).
+- Fallback 2D (`.dice` cũ) khi `prefers-reduced-motion`, không có WebGL, hoặc `?dice=2d`. Cột giữa phần trên tâm
+  bàn rộng hơn (1,7fr → 2,15fr) để khay vừa giữa hai bộ thẻ.
+- Test: `client/test/physics.test.ts` (đúng mặt trên, nằm phẳng trong khay, tất định); `pnpm test` chạy cả client.
+(`client GameView.tsx, Dice3D.tsx, dice3d/*, styles.css, package.json (three 0.169.0), test/physics.test.ts`)
