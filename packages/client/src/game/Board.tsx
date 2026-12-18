@@ -99,7 +99,24 @@ export function usePawnHops(players: PlayerView['players']): PawnHops {
 }
 
 /** Tokens drawn over the board, at the tiles `usePawnHops` has walked them to. */
-function TokenLayer({ players, current, pawns, unit }: { players: PlayerView['players']; current: PlayerId; pawns: PawnHops; unit: ModelUnit | null }) {
+function TokenLayer({
+  players,
+  current,
+  pawns,
+  unit,
+  quarter,
+}: {
+  players: PlayerView['players'];
+  current: PlayerId;
+  pawns: PawnHops;
+  /** Set on the 3D board. */
+  unit: ModelUnit | null;
+  /** Quarter turns of the 3D board (0-3). */
+  quarter: number;
+}) {
+  // Screen directions in board axes for this turn: "down" (towards the viewer) and "left".
+  const down: [number, number] = [[0, 1], [1, 0], [0, -1], [-1, 0]][quarter] as [number, number];
+  const left: [number, number] = [-down[1], down[0]];
   const alive = players.filter((p) => !p.bankrupt);
   const { shown, hops } = pawns;
 
@@ -124,22 +141,30 @@ function TokenLayer({ players, current, pawns, unit }: { players: PlayerView['pl
         const model = unit ? modelOn(tile) : undefined;
         const at = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside);
         const spot = at && unit && [at[0] * unit.em, at[1] * unit.em];
-        // Side by side along the model's own x (e.g. along the jail's gateway), not across its walls.
-        if (spot && model) {
-          const r = (model.turn * Math.PI) / 180;
-          [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
-        }
+        // Side by side along the model's own x (e.g. along the jail's gateway), not across its walls; elsewhere on
+        // the 3D board, side by side across the screen whatever the turn.
+        const r = spot && model ? (model.turn * Math.PI) / 180 : unit ? (-quarter * Math.PI) / 2 : 0;
+        if (r) [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
         // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
+        // 3D: pawns stand where the upright face leaves room: at the screen-bottom of a tall tile, on the screen-left
+        // of a wide one (the name keeps to the right), at the screen-bottom of a corner.
+        const wide = (side === 'left' || side === 'right') !== (quarter % 2 === 1);
+        const toward = side === 'corner' || !wide ? down : left;
+        const reach = side === 'corner' ? 0.36 : wide ? 0.3 : 0.32;
         const [x, y] = spot
           ? [`${trackPos(col, 0.5)} + ${spot[0]}em`, `${trackPos(row, 0.5)} + ${spot[1]}em`]
-          : {
-              bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
-              // 3D: the top row's pawns stand at the tile's near end too, clear of the band and the name.
-              top: unit ? [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.6em`] : [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
-              left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
-              right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
-              corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
-            }[side];
+          : unit
+            ? [
+                `${trackPos(col, 0.5 + reach * toward[0] + (wide ? 0.12 * down[0] : 0))}`,
+                `${trackPos(row, 0.5 + reach * toward[1] + (wide ? 0.12 * down[1] : 0))}`,
+              ]
+            : {
+                bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
+                top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
+                left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
+                right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
+                corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
+              }[side];
         return (
           <div
             key={p.id}
@@ -242,6 +267,8 @@ export function Board({
   const is3d = mode === '3d';
   const boardRef = useRef<HTMLDivElement>(null);
   const unit = useModelUnit(boardRef, is3d);
+  const quarter = is3d ? ((Math.round(spin / 90) % 4) + 4) % 4 : 0;
+  const quarterOdd = quarter % 2 === 1;
   return (
     <div className={`board-stage${is3d ? ' is3d' : ''}`} style={{ '--spin': `${is3d ? spin : 0}deg` } as CSSProperties}>
       <div className="board" ref={boardRef}>
@@ -271,34 +298,39 @@ export function Board({
           const { row, col, side } = cellOf(i);
           const ps = view.props[i];
           const festivalHere = festival === i || view.fever?.tile === i;
+          // On screen after the turn: does the tile look wide (a side column at 0°, a row at 90°) or tall?
+          const wide = (side === 'left' || side === 'right') !== quarterOdd;
           return (
             <button
               key={i}
-              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
+              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${is3d ? (side === 'corner' ? '' : wide ? ' o-wide' : ' o-tall') + (quarterOdd ? ' q-odd' : '') : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
               style={{ gridRow: row, gridColumn: col }}
               onClick={() => onSelect(i)}
               title={tileName(i)}
             >
-              {t.kind !== 'corner' && (
-                // The colour band. 2D: a plain strip on land tiles only. 3D (D45): every tile's head, with the tile's
-                // number and its price (or what it is), as on a printed board.
-                <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
-                  <span className="band-no">{i}</span>
-                  {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
-                  <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
-                    {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}
-                  </span>
+              {/* D45: the tile's face; on the 3D board it turns back against the board's turn, so it reads upright. */}
+              <div className="tile-face">
+                {t.kind !== 'corner' && (
+                  // The colour band. 2D: a plain strip on land tiles only. 3D (D45): every tile's head, with the tile's
+                  // number and its price (or what it is), as on a printed board.
+                  <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
+                    <span className="band-no">{i}</span>
+                    {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
+                    <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
+                      {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}
+                    </span>
+                  </div>
+                )}
+                <div className="tile-body">
+                  <TileArt tile={i} where="board" />
+                  <span className="tname">{tileName(i)}</span>
+                  {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
+                  {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
+                  {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}
                 </div>
-              )}
-              <div className="tile-body">
-                <TileArt tile={i} where="board" />
-                <span className="tname">{tileName(i)}</span>
-                {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
-                {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
-                {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}
+                {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
+                {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
               </div>
-              {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
-              {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
             </button>
           );
         })}
@@ -319,7 +351,7 @@ export function Board({
             })}
           </div>
         )}
-        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} />
+        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} quarter={quarter} />
       </div>
       {is3d && float && <div className="board-float">{float}</div>}
     </div>

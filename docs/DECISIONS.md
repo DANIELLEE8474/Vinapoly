@@ -511,4 +511,8 @@ khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi
   "KHÍ VẬN", thân ô là huy chương to). Nhóm vàng chữ tối cho dễ đọc.
 - **Tên ô đậm, to hơn**; giá chuyển lên dải đầu. Hai cột bên: icon bến xe / công ty / thuế lên dải đầu, tên dồn về
   phía trong, dấu chủ đất và quân cờ ở phía ngoài. Hàng trên: quân cờ đứng ở đầu gần người xem của ô.
+- **Chữ luôn đứng thẳng khi xoay bàn** (PO 18/12: "xoay ngang qua thì mấy ô đất có đổi không"): bàn xoay nhưng mặt
+  từng ô (dải đầu, tên, dấu chủ đất) xoay ngược lại, nên luôn đọc xuôi từ phía người xem. Ô nào trên màn hình thành
+  ô dọc thì xếp kiểu ô dọc, thành ô ngang thì kiểu ô ngang (tên bên phải, quân cờ bên trái); quân cờ đổi chỗ đứng
+  theo hướng màn hình. Giữa bàn (hai bộ bài, chữ VINAPOLY) và chữ NHÀ TÙ trong sân cũng đứng thẳng. Bàn 2D không đổi.
 - Chưa làm: giữa bàn kiểu thành phố của ảnh tham khảo (nặng, PO dặn để sau), mô hình cho các ô góc còn lại.

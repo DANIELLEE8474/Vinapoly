@@ -1,7 +1,7 @@
 // Nhà tù / Thăm tù (D44): the whole corner tile is an old colonial prison compound in the spirit of Hà Nội's Hỏa Lò,
 // our own simple model. Ochre walls run along the tile's edges with a dark coping; an iron gate between two pillars
 // under a small tiled roof; a cell block with rows of barred windows under a terracotta roof; a stone watchtower in
-// the back corner; "NHÀ TÙ" painted across the yard (PO 2026-12-18: the yard's words name the tile).
+// the back corner; "NHÀ TÙ" painted across the yard (PO 2026-12-18: the yard's words name the tile), always upright.
 // Units: a tenth of the tile's side (the tile is 10 x 10). Built with the gate on its south side (+y); the registry
 // turns it so the gate opens towards the tiles pawns come from.
 import { Box, Face, GableRoof, Ground, Group, PyramidRoof } from './kit';
@@ -27,7 +27,14 @@ export function JailModel() {
     <Group className="model-jail">
       {/* The yard: packed earth, with the name painted across it. */}
       <Ground at={[0, 0]} w={2 * H} d={2 * H} mat="m-yard" />
-      <Face w={5.8} h={1.8} className="m-yard-words" tf={`translate3d(-2.75em, 1.35em, 0.09em) rotateZ(${-JAIL_TURN}deg)`}>
+      {/* The words turn back against the board's turn too (like the tiles' faces), so they always read upright; placed
+          where they fit the open yard both lying across it and standing along it. */}
+      <Face
+        w={5.8}
+        h={1.8}
+        className="m-yard-words"
+        tf={`translate3d(-1.4em, 1.3em, 0.09em) rotateZ(${-JAIL_TURN}deg) rotateZ(calc(-1 * var(--spin, 0deg)))`}
+      >
         <span>NHÀ TÙ</span>
       </Face>
       {/* Perimeter walls; the south wall is split by the gate. */}
