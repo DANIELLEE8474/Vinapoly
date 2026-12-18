@@ -127,5 +127,5 @@ export function PyramidRoof({ at, b, ph, o = 0.12, mat }: { at: [number, number,
 
 /** A flat patch lying on the board (z just above the tile, so it never fights with it). */
 export function Ground({ at, w, d, mat, turn = 0 }: { at: [number, number]; w: number; d: number; mat: string; turn?: number }) {
-  return <Face w={w} h={d} side="top" className={mat} tf={`translate3d(${em(at[0])}, ${em(at[1])}, 0.02em) rotateZ(${turn}deg)`} />;
+  return <Face w={w} h={d} side="top" className={mat} tf={`translate3d(${em(at[0])}, ${em(at[1])}, 0.05em) rotateZ(${turn}deg)`} />;
 }

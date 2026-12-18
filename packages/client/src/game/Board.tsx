@@ -3,7 +3,7 @@ import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapo
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
-import { DrumFace } from './Icons';
+import { DrumFace, tileIcon } from './Icons';
 import type { BoardMode } from './view3d';
 import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
 
@@ -134,7 +134,8 @@ function TokenLayer({ players, current, pawns, unit }: { players: PlayerView['pl
           ? [`${trackPos(col, 0.5)} + ${spot[0]}em`, `${trackPos(row, 0.5)} + ${spot[1]}em`]
           : {
               bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
-              top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
+              // 3D: the top row's pawns stand at the tile's near end too, clear of the band and the name.
+              top: unit ? [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.6em`] : [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
               left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
               right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
               corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
@@ -251,6 +252,19 @@ export function Board({
             <span className="slab slab-n" aria-hidden />
             <span className="slab slab-e" aria-hidden />
             <span className="slab slab-w" aria-hidden />
+            {/* D45: the ring of tiles is raised; walls round its outer edge and round the sunken middle. */}
+            <div className="ring-walls rim" aria-hidden>
+              <span className="wall wall-n" />
+              <span className="wall wall-s" />
+              <span className="wall wall-e" />
+              <span className="wall wall-w" />
+            </div>
+            <div className="ring-walls well" aria-hidden style={{ gridRow: '2 / 11', gridColumn: '2 / 11' }}>
+              <span className="wall wall-n" />
+              <span className="wall wall-s" />
+              <span className="wall wall-e" />
+              <span className="wall wall-w" />
+            </div>
           </>
         )}
         {BOARD.map((t, i) => {
@@ -265,7 +279,17 @@ export function Board({
               onClick={() => onSelect(i)}
               title={tileName(i)}
             >
-              {t.kind === 'land' && <div className="band" style={{ background: GROUP_COLORS[t.group] }} />}
+              {t.kind !== 'corner' && (
+                // The colour band. 2D: a plain strip on land tiles only. 3D (D45): every tile's head, with the tile's
+                // number and its price (or what it is), as on a printed board.
+                <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
+                  <span className="band-no">{i}</span>
+                  {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
+                  <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
+                    {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}
+                  </span>
+                </div>
+              )}
               <div className="tile-body">
                 <TileArt tile={i} where="board" />
                 <span className="tname">{tileName(i)}</span>

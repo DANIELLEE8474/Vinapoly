@@ -501,3 +501,14 @@ bãi đậu xe, vào tù...), từng cái một.
 - Mô hình dựng trên ô như một hình vuông 10 x 10 đơn vị (1 đơn vị = 1/10 cạnh ô); bàn cờ đo cỡ ô thật nên mô hình
   vừa khít ô trên mọi màn hình.
 - Tiếp theo (chờ PO chọn): Bãi đậu xe / Lễ hội, Vào tù, rồi các ô khác.
+
+**D45. Ô cờ 3D kiểu bàn in (theo ảnh tham khảo của PO).** ⏳ *Chờ PO xem.* PO (18/12) gửi ảnh một bàn 3D khác làm tham
+khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi bàn 3D; bàn 2D giữ nguyên như D42.
+- **Ô nổi khối:** cả vòng ô nâng lên thành một vành dày (`--lift`), tường sơn mài viền chỉ vàng quanh mép ngoài và
+  quanh lòng giữa bàn; giữa bàn thấp như lòng chảo; khe giữa các ô lộ màu sơn mài. Quân cờ và mô hình đứng trên vành.
+- **Đầu ô in số ô và giá** ("#12 … 40K"), dải đầu luôn ở mép trên của ô, cả ở hai cột bên. Ô không phải đất cũng có
+  dải riêng: bến xe xanh đá, công ty xanh nước, thuế vàng đồng, Cơ hội đỏ son, Khí vận xanh ngọc (ghi chữ "CƠ HỘI" /
+  "KHÍ VẬN", thân ô là huy chương to). Nhóm vàng chữ tối cho dễ đọc.
+- **Tên ô đậm, to hơn**; giá chuyển lên dải đầu. Hai cột bên: icon bến xe / công ty / thuế lên dải đầu, tên dồn về
+  phía trong, dấu chủ đất và quân cờ ở phía ngoài. Hàng trên: quân cờ đứng ở đầu gần người xem của ô.
+- Chưa làm: giữa bàn kiểu thành phố của ảnh tham khảo (nặng, PO dặn để sau), mô hình cho các ô góc còn lại.
