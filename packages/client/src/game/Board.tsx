@@ -4,6 +4,7 @@ import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
 import { DrumFace } from './Icons';
+import type { BoardMode } from './view3d';
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -177,46 +178,69 @@ export function Board({
   onSelect,
   pawns,
   children,
+  mode = '2d',
+  spin = 0,
+  float,
 }: {
   view: PlayerView;
   selected: number | null;
   onSelect: (tile: number) => void;
   pawns: PawnHops;
+  /** What lies in the board's middle (on the board plane). */
   children: ReactNode;
+  /** D43: '3d' tilts and turns the board in perspective. */
+  mode?: BoardMode;
+  /** Degrees the 3D board is turned clockwise. */
+  spin?: number;
+  /** 3D only: controls drawn flat over the board's middle, so they stay easy to read and press. */
+  float?: ReactNode;
 }) {
   const festival = view.festivalTile;
+  const is3d = mode === '3d';
   return (
-    <div className="board">
-      {BOARD.map((t, i) => {
-        const { row, col, side } = cellOf(i);
-        const ps = view.props[i];
-        const festivalHere = festival === i || view.fever?.tile === i;
-        return (
-          <button
-            key={i}
-            className={`tile side-${side} kind-${t.kind}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
-            style={{ gridRow: row, gridColumn: col }}
-            onClick={() => onSelect(i)}
-            title={tileName(i)}
-          >
-            {t.kind === 'land' && <div className="band" style={{ background: GROUP_COLORS[t.group] }} />}
-            <div className="tile-body">
-              <TileArt tile={i} where="board" />
-              <span className="tname">{tileName(i)}</span>
-              {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
-              {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
-              {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}
-            </div>
-            {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
-            {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
-          </button>
-        );
-      })}
-      <div className="board-center">
-        <DrumFace className="drum" />
-        {children}
+    <div className={`board-stage${is3d ? ' is3d' : ''}`} style={{ '--spin': `${is3d ? spin : 0}deg` } as CSSProperties}>
+      <div className="board">
+        {is3d && (
+          // The board's thickness: four lacquered sides hanging under its edges.
+          <>
+            <span className="slab slab-s" aria-hidden />
+            <span className="slab slab-n" aria-hidden />
+            <span className="slab slab-e" aria-hidden />
+            <span className="slab slab-w" aria-hidden />
+          </>
+        )}
+        {BOARD.map((t, i) => {
+          const { row, col, side } = cellOf(i);
+          const ps = view.props[i];
+          const festivalHere = festival === i || view.fever?.tile === i;
+          return (
+            <button
+              key={i}
+              className={`tile side-${side} kind-${t.kind}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
+              style={{ gridRow: row, gridColumn: col }}
+              onClick={() => onSelect(i)}
+              title={tileName(i)}
+            >
+              {t.kind === 'land' && <div className="band" style={{ background: GROUP_COLORS[t.group] }} />}
+              <div className="tile-body">
+                <TileArt tile={i} where="board" />
+                <span className="tname">{tileName(i)}</span>
+                {'price' in t && !ps?.owner && <span className="tprice">{money(t.price)}</span>}
+                {t.kind === 'tax' && <span className="tprice">{money(t.amount)}</span>}
+                {ps?.owner && <Houses n={ps.houses} color={playerColor(ps.owner)} />}
+              </div>
+              {ps?.owner && <div className="owner-mark" style={{ background: playerColor(ps.owner) }} />}
+              {festivalHere && <div className="festival-mark" title="Tiền thuê x2">x2</div>}
+            </button>
+          );
+        })}
+        <div className="board-center">
+          <DrumFace className="drum" />
+          {children}
+        </div>
+        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
       </div>
-      <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} />
+      {is3d && float && <div className="board-float">{float}</div>}
     </div>
   );
 }
