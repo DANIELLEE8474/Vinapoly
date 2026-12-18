@@ -492,8 +492,12 @@ bãi đậu xe, vào tù...), từng cái một.
   là em theo cỡ chữ bàn cờ, nên mô hình to nhỏ theo ô trên mọi màn hình. Chỉ hiện ở bàn 3D; bàn 2D giữ icon.
 - **Danh sách** ô có mô hình: `game/models/index.tsx` `TILE_MODELS` (ô nào, xoay bao nhiêu độ, lệch khỏi tâm ô, chỗ
   quân cờ đứng). Ô có mô hình ẩn icon và đưa tên ô ra một góc.
-- **Mô hình 1: Nhà tù / Thăm tù** (`models/Jail.tsx`): khu trại tường vàng kiểu nhà tù Hỏa Lò (tự vẽ, đơn giản),
-  tường bao có gờ tối, cổng sắt giữa hai trụ dưới mái ngói nhỏ, dãy buồng giam hai hàng cửa sổ song sắt dưới mái ngói
-  đỏ, chòi canh bằng đá có đèn ở góc sau. Cổng quay về phía Bắt đầu (và phía người xem). **Người đang bị giam đứng
-  trong sân trại, người chỉ ghé thăm đứng ngoài cổng.**
+- **Mô hình 1: Nhà tù / Thăm tù** (`models/Jail.tsx`). PO (18/12): **nhà tù chiếm trọn ô**, sân ghi chữ **NHÀ TÙ**
+  là đủ hiểu (bỏ tên ô và icon trên ô ở bàn 3D). Khu trại tường vàng kiểu Hỏa Lò (tự vẽ, đơn giản): tường bao chạy
+  sát mép ô, có gờ tối; dãy buồng giam hai hàng cửa sổ song sắt, mái ngói đỏ, nằm dọc mép ngoài bàn; chòi canh bằng
+  đá có đèn ở góc ngoài; cổng hai trụ, mái ngói nhỏ, hai cánh cổng sắt mở vào sân, quay về phía hàng ô quân cờ đi tới.
+  Chữ NHÀ TÙ sơn trắng trên nền đất của sân, đọc xuôi từ mép dưới bàn. **Người bị giam đứng trong sân; người ghé thăm
+  đứng dưới cổng, xếp hàng dọc theo cổng.**
+- Mô hình dựng trên ô như một hình vuông 10 x 10 đơn vị (1 đơn vị = 1/10 cạnh ô); bàn cờ đo cỡ ô thật nên mô hình
+  vừa khít ô trên mọi màn hình.
 - Tiếp theo (chờ PO chọn): Bãi đậu xe / Lễ hội, Vào tù, rồi các ô khác.

@@ -23,8 +23,10 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   localStorage `vinapoly.view`, default 2D. Playwright clicks on tilted tiles: click the bounding box centre with
   `page.mouse`, its own click point can miss under 3D transforms.
 - 3D models (D44, one at a time): CSS 3D faces from `game/models/kit.tsx` (board axes x right, y to the bottom edge,
-  z up; em of the board font), listed in `game/models/index.tsx` `TILE_MODELS` (tile, turn, shift, pawn spots),
-  drawn in Board's `.model-layer` on the 3D board only; materials `.m-*` in styles.css. Done: jail (`Jail.tsx`).
+  z up), built on their tile as a 10 x 10 square: 1em in `.model-layer` = a tenth of a corner tile's side, measured
+  by Board (`useModelUnit`). Listed in `game/models/index.tsx` `TILE_MODELS` (tile, turn, shift, pawn spots; pawns
+  line up along the model's own x), drawn on the 3D board only, the tile's own text hidden (`.has-model`); materials
+  `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard).
   Check a model with close-ups at the four turns (spin 0 / 90 / 180 / 270).
 
 ## Tooling (nothing installed system-wide)

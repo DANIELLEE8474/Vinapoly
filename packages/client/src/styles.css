@@ -905,10 +905,18 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .m-face.sh-w { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.12); }
 .m-face.sh-e { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.24); }
 .m-face.sh-n { box-shadow: inset 0 0 0 100em rgba(30, 12, 0, 0.32); }
-/* Where a model stands, the tile shows its name in a corner instead of the icon. */
-.is3d .tile.has-model .glyph { display: none; }
-.is3d .tile.corner-jail .tile-body { justify-content: flex-start; align-items: flex-end; text-align: right; padding: 0.5em 0.6em; }
-.is3d .tile.corner-jail .tname { max-width: 40%; font-size: 0.95em; line-height: 1.1; }
+/* A model fills its tile and names it itself (the jail's yard says NHÀ TÙ): the tile's own icon and name step aside
+   (the button keeps its title, so it is still named for screen readers). */
+.is3d .tile.has-model .tile-body { visibility: hidden; }
+/* Words painted on the ground: whitewash letters, a little worn. */
+.m-yard-words { display: flex; align-items: center; justify-content: center; }
+.m-yard-words span {
+  font: 800 1.22em/1 var(--font-body); letter-spacing: 0.06em; white-space: nowrap;
+  color: rgba(255, 248, 232, 0.86);
+  text-shadow: 0 0 0.04em rgba(255, 255, 255, 0.5), 0.03em 0.05em 0 rgba(70, 40, 15, 0.35);
+  -webkit-mask: radial-gradient(rgba(0, 0, 0, 0.55) 0.06em, #000 0.09em) 0 0 / 0.35em 0.35em;
+}
+@media (max-width: 900px) { .m-yard-words span { -webkit-mask: none; } }
 
 /* Nhà tù (game/models/Jail.tsx): ochre plaster, dark coping, terracotta tiles, barred windows, a stone tower. */
 .m-yard {
