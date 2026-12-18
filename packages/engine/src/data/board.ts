@@ -56,7 +56,7 @@ export const BOARD: readonly Tile[] = [
   { kind: 'chest', name: 'Khí vận' },
   land('Bà Triệu', 'orange', 50, [20, 30, 70, 190, 250, 320], 20),
   land('Hai Bà Trưng', 'orange', 60, [20, 30, 80, 200, 270, 340], 20),
-  { kind: 'corner', name: 'Bãi đậu xe miễn phí', corner: 'freeParking' },
+  { kind: 'corner', name: 'Bò sữa Long Thành', corner: 'freeParking' },
   land('Lý Thường Kiệt', 'red', 60, [20, 30, 90, 240, 300, 350], 30),
   { kind: 'chance', name: 'Cơ hội' },
   land('Tràng Tiền', 'red', 60, [20, 30, 90, 240, 300, 350], 30),

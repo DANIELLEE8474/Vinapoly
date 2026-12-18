@@ -61,7 +61,7 @@ export const CARDS: readonly Card[] = [
   // Khí vận
   c('chest', 1, 'Chốt được deal, sếp thưởng nóng. Về ô Bắt đầu, nhận 50.', { k: 'moveTo', tile: 0 }),
   c('chest', 2, 'Trúng vé số, đãi cả xóm. Nhận 50.', { k: 'gain', amount: 50 }),
-  c('chest', 3, 'Ăn ốc vỉa hè, đau bụng cả đêm. Trả 10.', { k: 'pay', amount: 10 }),
+  c('chest', 3, 'Ăn ốc vỉa hè, Tào Tháo dí! Ghé Bò sữa Long Thành trả nghiệp; qua Bắt đầu nhận 50.', { k: 'moveTo', tile: 20 }),
   c('chest', 4, 'Bán coin đúng đỉnh. Nhận 10.', { k: 'gain', amount: 10 }),
   c('chest', 5, 'Có chú làm công an phường. Thẻ Ra tù miễn phí.', { k: 'jailFree' }),
   c('chest', 6, 'Đánh bài ngày Tết, bị báo công an. Vào tù.', { k: 'goToJail' }),

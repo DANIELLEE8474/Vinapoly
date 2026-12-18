@@ -94,7 +94,7 @@ export function describe(e: GameEvent, name: (id: PlayerId | null) => string): s
     case 'autoPay':
       return `${name(e.player)} ${e.on ? 'bật' : 'tắt'} tự động chi tiền.`;
     case 'potTaken':
-      return `${name(e.player)} ăn hũ Bãi đậu xe: ${money(e.amount)}!`;
+      return `${name(e.player)} ăn hũ ở Bò sữa Long Thành: ${money(e.amount)}!`;
     case 'card':
       return null; // shown as a card popup + its own line in the log component
     case 'jailed':

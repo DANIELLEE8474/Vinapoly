@@ -69,7 +69,7 @@ Cột "Thuê" = không nhà · 1 nhà · 2 · 3 · 4 · khách sạn. Giá trị
 | 17 | Khí vận | Thẻ | — | Rút thẻ | — |
 | 18 | Bà Triệu | Cam | 50 | 20 · 30 · 70 · 190 · 250 · 320 | 20 |
 | 19 | Hai Bà Trưng | Cam | 60 | 20 · 30 · 80 · 200 · 270 · 340 | 20 |
-| 20 | Bãi đậu xe miễn phí | Góc | — | Không có gì xảy ra | — |
+| 20 | Bò sữa Long Thành | Góc | — | Không có gì xảy ra | — |
 | 21 | Lý Thường Kiệt | Đỏ | 60 | 20 · 30 · 90 · 240 · 300 · 350 | 30 |
 | 22 | Cơ hội | Thẻ | — | Rút thẻ | — |
 | 23 | Tràng Tiền | Đỏ | 60 | 20 · 30 · 90 · 240 · 300 · 350 | 30 |
@@ -205,7 +205,7 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 | --- | --- | --- |
 | 1 | Chốt được deal, sếp thưởng nóng. Về ô Bắt đầu, nhận 50. | `moveTo(0)` |
 | 2 | Trúng vé số, đãi cả xóm. Nhận 50. | `gain(50)` |
-| 3 | Ăn ốc vỉa hè, đau bụng cả đêm. Trả 10. | `pay(10)` |
+| 3 | Ăn ốc vỉa hè, Tào Tháo dí! Ghé Bò sữa Long Thành trả nghiệp; qua Bắt đầu nhận 50. | `moveTo(20)` |
 | 4 | Bán coin đúng đỉnh. Nhận 10. | `gain(10)` |
 | 5 | Có chú làm công an phường. Thẻ Ra tù miễn phí. | `jailFreeCard` |
 | 6 | Đánh bài ngày Tết, bị báo công an. Vào tù. | `goToJail` |
@@ -241,10 +241,10 @@ Thẻ "Ra tù miễn phí" được giữ lại (không trả về đáy) cho đ
 
 Cân bằng bộ mở rộng: tiền ra/vào ngân hàng của 6 thẻ Cơ hội là +30 −30 = 0, của 6 thẻ Khí vận là −10 −10 +10 = −10; lì xì và mừng đỗ chỉ chuyển tiền giữa người chơi. Nên bật bộ này không làm lạm phát tiền. Luật mất lượt: nếu đang ở tù thì lượt bị mất vẫn tính là một lượt trong tù.
 
-## Thuế, Bãi đậu xe, thế chấp & giao dịch
+## Thuế, Bò sữa Long Thành, thế chấp & giao dịch
 
 - **Thuế thu nhập (ô 4):** nộp 50. **Thuế xa xỉ (ô 38):** nộp 20. Tiền về ngân hàng.
-- **Bãi đậu xe miễn phí (ô 20):** luật gốc không có gì xảy ra. (Luật nhà "hũ tiền" ở mục dưới.)
+- **Bò sữa Long Thành (ô 20, góc "nghỉ chân"):** luật gốc không có gì xảy ra. (Luật nhà "hũ tiền" ở mục dưới.)
 
 **Thế chấp**
 
@@ -306,14 +306,14 @@ Khi tạo phòng (online hay chơi với máy) **chỉ chọn được tiền kh
 
 | Flag | Luật | Mặc định |
 | --- | --- | --- |
-| `freeParkingPot` | Tiền thuế/phạt dồn vào hũ ở Bãi đậu xe; ai dừng ở đó ăn hết | Tắt |
+| `freeParkingPot` | Tiền thuế/phạt dồn vào hũ ở Bò sữa Long Thành; ai dừng ở đó ăn hết | Tắt |
 | `doubleOnGo` | Dừng đúng ô Bắt đầu nhận 100 thay vì 50 | Tắt |
 | `auction` | Từ chối mua thì ô được đem ra đấu giá cho mọi người | Tắt |
 | `noRentInJail` | Chủ đất đang ở tù không thu thuê | Tắt |
 | `landmarkNames` | Tên đất theo danh lam thắng cảnh (bảng ở trên); chọn được khi tạo phòng | Tắt |
 | `chooseNotes` | Trả tiền bằng từng tờ, tự chọn tờ trong ví (xem Đơn vị tiền) | **Bật** |
 | `buildOnVisit` | Kiểu online VN: dừng ở đất mình thì xây thêm 1 cấp, không cần trọn nhóm (xem mục Xây nhà) | **Bật** |
-| `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bãi đậu xe) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |
+| `festival` | Kiểu ZingPlay: dừng ô Lễ hội (thay Bò sữa Long Thành) → chọn 1 ô của mình, thuê x2 cho đến khi có lễ hội mới | Tắt |
 | `rentMult` | Hệ số tiền thuê: x1 (đúng bảng) · x1,5 · x2 · x3, áp cho đất, bến xe, công ty | x2 |
 | `startCash` | Tiền khởi đầu: 380K (1 tờ mỗi mệnh giá) hoặc 760K (2 tờ mỗi mệnh giá), xem D28 | 380 |
 | `turnTimer` | Giây tối đa mỗi lượt trước khi tự kết thúc | 60 |

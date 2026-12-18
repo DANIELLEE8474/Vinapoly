@@ -525,3 +525,14 @@ khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi
 với máy và online); bỏ tick "Tên đất theo danh lam thắng cảnh" thì quay về tên đường. Phòng và ván lưu từ trước giữ bộ
 tên đã chọn lúc tạo (phòng trước D37 không có khoá này, vẫn là tên đường).
 (`engine types.ts DEFAULT_OPTIONS`, `client OptionsEditor`, `format.ts`, test `landmark names (D37)`)
+
+**D47. Ô góc "Bãi đậu xe miễn phí" đổi tên thành "Bò sữa Long Thành".** Theo PO (2026-12-18). Luật không đổi: vẫn là
+ô nghỉ chân (hũ tiền nếu bật luật nhà). Đổi theo: tên ô (cả bộ tên đường lẫn bộ danh lam), icon góc (chai sữa thay đèn
+lồng), chữ trên thẻ ô, dòng log ăn hũ, chữ trên sân mô hình 3D ("BÒ SỮA / LONG THÀNH", mô hình vẫn là bãi xe của quán),
+mã ảnh `bo-sua-long-thanh`, RULES.md.
+- Thẻ đưa người chơi tới đó, theo ví dụ của PO: Khí vận 3 trước là "Ăn ốc vỉa hè, đau bụng cả đêm. Trả 10." nay là
+  **"Ăn ốc vỉa hè, Tào Tháo dí! Ghé Bò sữa Long Thành trả nghiệp; qua Bắt đầu nhận 50."** (`moveTo(20)`). Tự chốt: sửa
+  thẻ này vì nó vốn đã là chuyện đau bụng; bộ thẻ không còn thẻ nào khác đi tới ô 20. Mất một thẻ trả 10, được một thẻ
+  di chuyển (đi từ ô Khí vận 2 / 17 / 33 thì qua Bắt đầu chỉ khi đi từ ô 33).
+(`engine data/board.ts`, `data/cards.ts`, `client Icons.tsx`, `TileCard.tsx`, `format.ts`, `models/Parking.tsx`)
+
