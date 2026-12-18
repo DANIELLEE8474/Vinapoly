@@ -539,3 +539,13 @@ lồng), chữ trên thẻ ô, dòng log ăn hũ, mã ảnh `bo-sua-long-thanh`,
   di chuyển (đi từ ô Khí vận 2 / 17 / 33 thì qua Bắt đầu chỉ khi đi từ ô 33).
 (`engine data/board.ts`, `data/cards.ts`, `client Icons.tsx`, `TileCard.tsx`, `format.ts`, `models/BoSua.tsx`)
 
+**D48. Mô hình 3D làm bằng Sculta, vẽ bằng three.js.** ⏳ *Chờ PO xem.* Theo PO (2026-12-18): dùng Sculta
+(github.com/wrong-nebula/sculta) để làm mô hình 3D; PO chọn thêm three.js để hiện file `.glb` của nó.
+- Bàn 3D vẫn là CSS (D43). Mô hình Sculta là file `.glb` trong `client/public/assets/models/`, script nguồn ở
+  `tools/sculta/*.sculta` (cách build ở `tools/sculta/README.md`). Sculta chỉ là công cụ (GPL), không đưa vào game.
+- `GlbLayer` (tải lười, chỉ khi bật 3D): một canvas three.js phủ lên sân khấu bàn cờ, camera chép đúng perspective
+  CSS của sân khấu; mỗi mô hình đặt theo một mốc rỗng (`Glb` trong `models/kit.tsx`) nằm trong cảnh CSS, nên nghiêng,
+  xoay và nhấc theo bàn y như các khối CSS. Không có WebGL thì chỉ thiếu phần mô hình Sculta.
+- Tự chốt: canvas vẽ đè lên DOM của bàn (cả quân cờ), không nhận click. Mô hình đầu tiên: tượng bò sữa ở ô Bò sữa
+  Long Thành (thay con bò CSS). Gói mới: `three` 0.187.0, `@types/three`.
+(`client models/GlbLayer.tsx`, `kit.tsx Glb`, `Board.tsx`, `models/BoSua.tsx`, `tools/sculta/`)

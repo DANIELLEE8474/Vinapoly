@@ -1,12 +1,12 @@
 // Bò sữa Long Thành (D44, D47; the free-parking corner): the whole corner tile is a roadside rest stop on the
 // Sài Gòn - Vũng Tàu road, our own simple model (no real shop's logo). A milk shop at the back under a big green
 // signboard, a striped awning over a counter of milk bottles and crates of milk out front; a black-and-white dairy
-// cow statue on a plinth in the middle of the lot; a long-distance coach (xe khách) pulled in along one side, a car and two
+// cow statue (built with Sculta: `tools/sculta/bosua-cow.sculta`, drawn by the WebGL layer, D48) on a plinth in the middle of the lot; a long-distance coach (xe khách) pulled in along one side, a car and two
 // scooters.
 // Units: a tenth of the tile's side (the tile is 10 x 10). Built with the entrance on its south side (+y), which on
 // the board faces the side column pawns come up from.
 import type { ReactNode } from 'react';
-import { Box, Ground, Group } from './kit';
+import { Box, Glb, Ground, Group } from './kit';
 
 /** Half the lot (the kerb's centre line), just inside the tile's edge. */
 const H = 4.65;
@@ -54,31 +54,6 @@ function Bike({ at, paint }: { at: [number, number]; paint: string }) {
       <Box at={[0.55, 0, 1.02]} w={0.1} d={0.82} h={0.08} mat="m-steel" />
       <Box at={[0.55, -0.36, 1.1]} w={0.05} d={0.05} h={0.2} mat="m-steel" />
       <Box at={[0.55, 0.36, 1.1]} w={0.05} d={0.05} h={0.2} mat="m-steel" />
-    </Group>
-  );
-}
-
-/** A Holstein cow statue standing along x (head to +x) on a low plinth: body, four legs, a pink udder, a head with
- *  a pink muzzle, ears and small horns, a tail. */
-function Cow({ at, turn = 0, k = 1 }: { at: [number, number]; turn?: number; k?: number }) {
-  const P = 0.22 * k; // plinth height
-  const leg = (x: number, y: number) => <Box at={[x * k, y * k, P]} w={0.2 * k} d={0.2 * k} h={0.62 * k} mat="m-cow-leg" />;
-  return (
-    <Group at={[at[0], at[1], 0]} turn={turn}>
-      <Box at={[0.1 * k, 0, 0]} w={2.3 * k} d={1.15 * k} h={P} mat="m-plinth" />
-      {leg(-0.5, -0.24)}
-      {leg(-0.5, 0.24)}
-      {leg(0.55, -0.24)}
-      {leg(0.55, 0.24)}
-      <Box at={[-0.42 * k, 0, P + k * 0.44]} w={0.34 * k} d={0.3 * k} h={0.2 * k} mat="m-udder" />
-      <Box at={[0, 0, P + k * 0.6]} w={1.5 * k} d={0.72 * k} h={0.66 * k} mat="m-cow" faces={{ e: { className: 'm-cow-white' } }} />
-      <Box at={[0.92 * k, 0, P + k * 1.0]} w={0.42 * k} d={0.44 * k} h={0.46 * k} mat="m-cow" faces={{ e: { className: 'm-cow-face' } }} />
-      <Box at={[1.17 * k, 0, P + k * 1.0]} w={0.12 * k} d={0.4 * k} h={0.22 * k} mat="m-muzzle" />
-      <Box at={[0.9 * k, -0.32 * k, P + k * 1.3]} w={0.12 * k} d={0.22 * k} h={0.1 * k} mat="m-cow-leg" />
-      <Box at={[0.9 * k, 0.32 * k, P + k * 1.3]} w={0.12 * k} d={0.22 * k} h={0.1 * k} mat="m-cow-leg" />
-      <Box at={[0.86 * k, -0.14 * k, P + k * 1.46]} w={0.08 * k} d={0.08 * k} h={0.14 * k} mat="m-horn" />
-      <Box at={[0.86 * k, 0.14 * k, P + k * 1.46]} w={0.08 * k} d={0.08 * k} h={0.14 * k} mat="m-horn" />
-      <Box at={[-0.8 * k, 0, P + k * 0.55]} w={0.06 * k} d={0.06 * k} h={0.66 * k} mat="m-cow-leg" />
     </Group>
   );
 }
@@ -164,7 +139,7 @@ export function BoSuaModel(): ReactNode {
       <Bike at={[3.55, -0.95]} paint="m-paint-red" />
       <Bike at={[3.55, -0.05]} paint="m-paint-blue" />
       {/* The cow statue by the entrance, facing the road. */}
-      <Cow at={[0.35, 1.6]} turn={-90} k={1.55} />
+      <Glb src="/assets/models/bosua-cow.glb" at={[0.35, 1.6, 0]} turn={-90} scale={1.5} />
     </Group>
   );
 }

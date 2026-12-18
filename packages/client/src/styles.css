@@ -896,6 +896,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
 /* ---------- 3D models on the board (D44): CSS 3D faces from game/models/kit.tsx, only on the 3D board */
 .model-layer { position: absolute; inset: 3px; pointer-events: none; transform-style: preserve-3d; }
+.glb-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .model-spot { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
 .m-group { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 .m-face { position: absolute; left: 0; top: 0; backface-visibility: hidden; }
@@ -1140,7 +1141,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .m-paint-black { --paint: #2a2a2c; }
 .m-paint-green { --paint: #2f8a5a; }
 
-/* Bò sữa Long Thành: the shop, its signboard, the coach and the cow statue. */
+/* Bò sữa Long Thành: the shop, its signboard and the coach (the cow statue is a Sculta .glb, D48). */
 .m-shop { background: linear-gradient(to top, #8c8578 0 0.12em, #f4efe2 0.12em); }
 .m-shop-front {
   background:
@@ -1191,22 +1192,3 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 }
 .m-coach-back { background: linear-gradient(#2c4553 0 0) 50% 25% / 80% 28% no-repeat, #f2f0ea !important; }
 .m-coach-roof { background: #dedad0; }
-.m-plinth { background: linear-gradient(#d9d4c8, #bdb6a6); }
-.m-cow {
-  background:
-    radial-gradient(ellipse 0.28em 0.2em at 22% 35%, #1b1a19 97%, transparent),
-    radial-gradient(ellipse 0.22em 0.26em at 70% 62%, #1b1a19 97%, transparent),
-    radial-gradient(ellipse 0.14em 0.12em at 48% 18%, #1b1a19 97%, transparent),
-    #f6f3ec;
-}
-.m-cow-white { background: #f6f3ec !important; }
-.m-cow-face {
-  background:
-    radial-gradient(circle at 30% 40%, #1b1a19 0 0.035em, transparent 0.045em),
-    radial-gradient(circle at 70% 40%, #1b1a19 0 0.035em, transparent 0.045em),
-    linear-gradient(#1b1a19 0 0) 0 0 / 100% 30% no-repeat,
-    #f6f3ec !important;
-}
-.m-cow-leg { background: #2a2826; }
-.m-udder, .m-muzzle { background: #f0a8a8; }
-.m-horn { background: #e9dfc4; }

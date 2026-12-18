@@ -129,3 +129,19 @@ export function PyramidRoof({ at, b, ph, o = 0.12, mat }: { at: [number, number,
 export function Ground({ at, w, d, mat, turn = 0 }: { at: [number, number]; w: number; d: number; mat: string; turn?: number }) {
   return <Face w={w} h={d} side="top" className={mat} tf={`translate3d(${em(at[0])}, ${em(at[1])}, 0.05em) rotateZ(${turn}deg)`} />;
 }
+
+/**
+ * A model built with Sculta as a .glb (D48), drawn by the WebGL layer (`GlbLayer`) exactly where this empty anchor
+ * sits in the CSS scene: it follows the board's tilt, turn and lift like every CSS part. The .glb is Z-up in model
+ * units (1 = a tenth of the tile's side, the same as `at`), its +X to the model's x, its +Y to the model's north (-y).
+ */
+export function Glb({ src, at = [0, 0, 0], turn = 0, scale = 1 }: { src: string; at?: [number, number, number]; turn?: number; scale?: number }) {
+  return (
+    <div
+      className="m-group glb-anchor"
+      data-glb={src}
+      data-scale={scale}
+      style={{ transform: `translate3d(${em(at[0])}, ${em(at[1])}, ${em(at[2])}) rotateZ(${turn}deg)` }}
+    />
+  );
+}
