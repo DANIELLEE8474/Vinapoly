@@ -5,7 +5,7 @@ Thả file ảnh vào thư mục này, **đặt tên đúng mã bên dưới** (
 chữ; ô khác: icon). Xem DECISIONS D38.
 
 Hình hiện ở 3 chỗ: trên ô bàn cờ (khoảng 42% chiều cao ô), banner trên thẻ ô đất, thẻ đất trong HUD. Nên dùng ảnh
-ngang khoảng 4:3, rộng 400–600px, `.webp` cho nhẹ. Ô góc (Bắt đầu, Nhà tù, Bãi đậu xe, Vào tù) hiện vừa khung, không cắt.
+ngang khoảng 4:3, rộng 400–600px, `.webp` cho nhẹ. Ô góc (Bắt đầu, Nhà tù, Bò sữa Long Thành, Vào tù) hiện vừa khung, không cắt.
 
 Ô đất khi bật "Tên đất theo danh lam thắng cảnh" lấy hình ở `../landmarks/` (mã riêng).
 
@@ -30,7 +30,7 @@ ngang khoảng 4:3, rộng 400–600px, `.webp` cho nhẹ. Ô góc (Bắt đầu
 | `kim-lien` | Kim Liên | 16 |
 | `ba-trieu` | Bà Triệu | 18 |
 | `hai-ba-trung` | Hai Bà Trưng | 19 |
-| `bai-dau-xe-mien-phi` | Bãi đậu xe miễn phí | 20 |
+| `bo-sua-long-thanh` | Bò sữa Long Thành | 20 |
 | `ly-thuong-kiet` | Lý Thường Kiệt | 21 |
 | `trang-tien` | Tràng Tiền | 23 |
 | `hang-bai` | Hàng Bài | 24 |

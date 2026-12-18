@@ -106,7 +106,17 @@ export const IconJail = () => (
   </Svg>
 );
 
-/** Bãi đậu xe / Lễ hội: a festival lantern (đèn lồng). */
+/** Bò sữa Long Thành (the free-parking corner): a glass milk bottle with a cap. */
+export const IconMilk = () => (
+  <Svg>
+    <path d="M9.5 2h5v2.5h-5z" />
+    <path d="M9.5 4.5 8 8.5v11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-11l-1.5-4" />
+    <path d="M8 12h8v7.5a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z" fill="currentColor" fillOpacity={0.18} />
+    <path d="M10.5 15.5c.6-.6 1.4-.6 2 0s1.4.6 2 0" />
+  </Svg>
+);
+
+/** Lễ hội (switched off, D11): a festival lantern (đèn lồng). */
 export const IconLantern = () => (
   <Svg>
     <path d="M12 1.5v2.5M9 4h6" />
@@ -159,7 +169,7 @@ export function tileIcon(tile: number): ReactNode {
     case 'tax':
       return <IconCoins />;
     case 'corner':
-      return { go: <IconStart />, jail: <IconJail />, freeParking: <IconLantern />, goToJail: <IconCuffs /> }[t.corner];
+      return { go: <IconStart />, jail: <IconJail />, freeParking: <IconMilk />, goToJail: <IconCuffs /> }[t.corner];
     default:
       return null;
   }

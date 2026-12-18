@@ -26,7 +26,7 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   z up), built on their tile as a 10 x 10 square: 1em in `.model-layer` = a tenth of a corner tile's side, measured
   by Board (`useModelUnit`). Listed in `game/models/index.tsx` `TILE_MODELS` (tile, turn, shift, pawn spots; pawns
   line up along the model's own x), drawn on the 3D board only, the tile's own text hidden (`.has-model`); materials
-  `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard), parking (`Parking.tsx`, fills its tile, "BÃI ĐẬU XE").
+  `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard), Bò sữa Long Thành (`BoSua.tsx`, D47: rest stop with milk shop, signboard, cow statue, coach).
   Check a model with close-ups at the four turns (spin 0 / 90 / 180 / 270).
 - 3D tiles (D45): the ring is raised by `--lift` (registered `@property` length, set on `.board`, so every layer
   lifts by the same px); every non-corner tile has a `.band` head with `.band-price` / `.band-label` (no tile numbers: PO)

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { FREE_PARKING, JAIL } from '@vinapoly/engine';
 import { Group } from './kit';
 import { JailModel, JAIL_SPOTS, JAIL_TURN } from './Jail';
-import { ParkingModel, PARKING_SPOT } from './Parking';
+import { BoSuaModel, BO_SUA_SPOT } from './BoSua';
 
 export interface TileModel {
   tile: number;
@@ -22,8 +22,8 @@ export interface TileModel {
 export const TILE_MODELS: TileModel[] = [
   // The whole jail tile (PO 2026-12-18); the gate opens towards the tiles pawns come from (Bắt đầu's side).
   { tile: JAIL, turn: JAIL_TURN, shift: [0, 0], draw: () => <JailModel />, spots: JAIL_SPOTS },
-  // The whole free-parking tile; the entrance faces the side column pawns come up from.
-  { tile: FREE_PARKING, turn: 0, shift: [0, 0], draw: () => <ParkingModel />, spots: { inside: PARKING_SPOT, outside: PARKING_SPOT } },
+  // The whole free-parking corner, Bò sữa Long Thành (D47); the entrance faces the side column pawns come up from.
+  { tile: FREE_PARKING, turn: 0, shift: [0, 0], draw: () => <BoSuaModel />, spots: { inside: BO_SUA_SPOT, outside: BO_SUA_SPOT } },
 ];
 
 export const modelOn = (tile: number): TileModel | undefined => TILE_MODELS.find((m) => m.tile === tile);
