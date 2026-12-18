@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BOARD, BOARD_SIZE, JAIL, type PlayerId, type PlayerView } from '@vinapoly/engine';
 import { GROUP_COLORS, money, playerColor, tileName } from './format';
 import { TileArt } from './TileArt';
@@ -6,6 +6,9 @@ import { Pawn } from './Pawn';
 import { DrumFace, tileIcon } from './Icons';
 import type { BoardMode } from './view3d';
 import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
+
+/** D48: the WebGL layer for Sculta-built .glb models, loaded with the 3D board only (three.js stays out of the 2D game). */
+const GlbLayer = lazy(() => import('./models/GlbLayer'));
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
@@ -352,6 +355,11 @@ export function Board({
         )}
         <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} quarter={quarter} />
       </div>
+      {is3d && unit && (
+        <Suspense fallback={null}>
+          <GlbLayer />
+        </Suspense>
+      )}
       {is3d && float && <div className="board-float">{float}</div>}
     </div>
   );
