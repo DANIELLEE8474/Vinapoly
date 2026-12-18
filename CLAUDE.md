@@ -15,7 +15,13 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
 - Look (D42): dark red-lacquer table, paper sheets (board, panels, dialogs, own HUD) with a red seal and gold
   flourish on titles, all in `client/src/styles.css` tokens (no dark-mode variant). Fonts in `client/public/assets/fonts`
   (EB Garamond for Vietnamese text; Cinzel has no Vietnamese marks: logo, money, codes only). Tile / deck icons and
-  the Đông Sơn drum face are SVG in `game/Icons.tsx`; never emoji on the board. Next: a 2D / 3D board switch.
+  the Đông Sơn drum face are SVG in `game/Icons.tsx`; never emoji on the board.
+- 2D / 3D (D43): pure CSS 3D, no three.js. `.board-stage.is3d` tilts (`--tilt`) and turns (`--spin`) the same
+  `.board` under a perspective (`preserve-3d`: never put `filter` / `overflow` other than visible on `.board`, the
+  token layer or `.token3d`, it flattens them); pawns stand via `rotate: x -tilt` after un-turning `.token3d`;
+  controls float flat in `.board-float` (`float` prop of Board); dice are cubes (`Dice3D`, `CUBE_FACE`). Choice in
+  localStorage `vinapoly.view`, default 2D. Playwright clicks on tilted tiles: click the bounding box centre with
+  `page.mouse`, its own click point can miss under 3D transforms.
 
 ## Tooling (nothing installed system-wide)
 

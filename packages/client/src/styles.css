@@ -781,3 +781,115 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .exit-btn { position: static; justify-self: start; margin: 4px 6px 0; }
   .pcard { padding: 9px 12px; }
 }
+
+/* ---------- 2D / 3D switch (D43), top of the side column, on the lacquer */
+.view-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.view-switch.at-top { display: none; }
+@media (max-width: 900px) {
+  .view-switch.at-top { display: flex; justify-content: center; margin: 2px 0 4px; }
+  .view-switch.at-side { display: none; }
+}
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--scrim); border: 1px solid var(--scrim-line); }
+.seg button, .turn-btn {
+  border: 0; border-radius: 999px; padding: 3px 14px; min-height: 1.9em; cursor: pointer;
+  background: transparent; color: var(--on-dark-muted); font: 700 0.9em var(--font-logo); letter-spacing: 0.06em;
+}
+.seg button:hover, .turn-btn:hover { color: var(--on-dark); }
+.seg button.on { background: linear-gradient(var(--gold-hi), var(--gold)); color: var(--lacquer-2); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.turn-btn {
+  display: inline-flex; align-items: center; gap: 6px; font: 600 0.92em var(--font-body); letter-spacing: 0;
+  background: var(--scrim); border: 1px solid var(--scrim-line); color: var(--on-dark);
+}
+.turn-btn .icon { width: 1.15em; height: 1.15em; }
+
+/* ---------- the 3D board (D43): the same board tilted away and turned under a perspective; tiles stay buttons */
+.board-stage { position: relative; }
+.board-stage.is3d {
+  --tilt: 50deg;
+  --thick: 20px;
+  height: calc(100vh - 78px); min-height: 560px;
+  display: grid; place-items: center;
+  perspective: 1700px; perspective-origin: 50% 30%;
+}
+.is3d .board {
+  /* Square, and small enough that the near edge (enlarged by the perspective) stays in the column. */
+  --size: min((100cqi - 12px) * 0.8, (100vh - 78px) * 1.08);
+  width: var(--size); height: var(--size); min-height: 0; margin: 0;
+  transform: translateY(-3%) rotateX(var(--tilt)) rotateZ(var(--spin));
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+  box-shadow: 0 0 0 2px var(--gold-lo), 0 0 0 4px #3a0705, 0 0 0 6px var(--gold), 0 0 0 9px #2a0503, 0 0 70px 20px rgba(0, 0, 0, 0.55);
+  font-size: clamp(7px, calc(var(--size) / 64), 14px);
+}
+/* The board's thickness: lacquered sides hanging under the four edges (away from the viewer, -z). */
+.slab { position: absolute; pointer-events: none; background: linear-gradient(#7a1a12, #3a0705 60%, #1c0302); }
+.slab-s { left: -9px; right: -9px; top: calc(100% + 9px); height: var(--thick); transform-origin: top; transform: rotateX(-90deg); }
+.slab-n { left: -9px; right: -9px; bottom: calc(100% + 9px); height: var(--thick); transform-origin: bottom; transform: rotateX(90deg); }
+.slab-e { top: -9px; bottom: -9px; left: calc(100% + 9px); width: var(--thick); transform-origin: left; transform: rotateY(90deg); }
+.slab-w { top: -9px; bottom: -9px; right: calc(100% + 9px); width: var(--thick); transform-origin: right; transform: rotateY(-90deg); }
+.slab::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(245, 217, 141, 0.18) 50%, transparent); }
+/* Pawns stand up: each turned back against the board's turn, then raised against its tilt. */
+.is3d .token-layer, .is3d .token3d { transform-style: preserve-3d; }
+.is3d .token3d { transform: rotateZ(calc(-1 * var(--spin))); transition: left 0.24s ease-out, top 0.24s ease-out, transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.is3d .pawn { rotate: x calc(-1 * var(--tilt)); font-size: 1.25em; }
+.is3d .pawn-shadow { font-size: 1.25em; }
+/* Houses lie on the tiles (the tiles clip their contents), so they are drawn a little taller to read under the tilt. */
+.is3d .tile .houses { transform: scaleY(1.35); transform-origin: bottom; }
+/* Controls float flat over the board's middle: easy to read and press whatever the tilt and turn. */
+.board-float { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.float-panel {
+  position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%);
+  width: min(31em, 52%); max-height: 46%; overflow-y: auto; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px; border-radius: 18px;
+  color: var(--ink); font-size: 15px;
+  background: var(--paper-bg); box-shadow: var(--paper-rim), 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--gold);
+}
+.float-panel:empty { display: none; }
+.float-panel .dice { align-self: center; }
+
+/* 3D dice: ivory cubes that tumble and land on the rolled face (faces placed as CUBE_FACE in view3d.ts). */
+.dice3d { gap: 18px; padding: 12px 18px; }
+.cube-wrap { width: 2.9em; height: 2.9em; perspective: 500px; }
+.cube {
+  --half: 1.45em;
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  transform: translateY(0) rotateX(-22deg) rotateY(28deg) rotateX(var(--rx)) rotateY(var(--ry));
+  animation: cube-roll 1s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.cube-wrap:nth-child(2) .cube { animation-duration: 1.15s; }
+@keyframes cube-roll {
+  from { transform: translateY(-1.6em) rotateX(-22deg) rotateY(28deg) rotateX(calc(var(--rx) + 720deg)) rotateY(calc(var(--ry) + 450deg)); }
+  70% { transform: translateY(0.12em) rotateX(-22deg) rotateY(28deg) rotateX(calc(var(--rx) - 8deg)) rotateY(calc(var(--ry) + 6deg)); }
+}
+.cube-face {
+  position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 0.28em;
+  border-radius: 20%; background: radial-gradient(circle at 32% 28%, #fffdf6, #f1e6cf 60%, #dccaa6);
+  box-shadow: inset 0 0 0 1px #c4b090, inset -0.1em -0.12em 0.25em rgba(90, 60, 20, 0.25);
+  backface-visibility: hidden;
+}
+.cube-face.f1 { transform: translateZ(var(--half)); }
+.cube-face.f2 { transform: rotateY(90deg) translateZ(var(--half)); }
+.cube-face.f3 { transform: rotateX(90deg) translateZ(var(--half)); }
+.cube-face.f4 { transform: rotateX(-90deg) translateZ(var(--half)); }
+.cube-face.f5 { transform: rotateY(-90deg) translateZ(var(--half)); }
+.cube-face.f6 { transform: rotateY(180deg) translateZ(var(--half)); }
+.cube-face span.pip { border-radius: 50%; margin: 17%; background: radial-gradient(circle at 40% 35%, #4a3a30, #17100c 70%); box-shadow: inset 0 0.05em 0.05em rgba(0, 0, 0, 0.6); }
+.cube-face.face-1 span.pip, .cube-face.face-4 span.pip { background: radial-gradient(circle at 40% 35%, #e04b3a, #9c1a10 70%); }
+.cube-face.face-1 span.pip { margin: 6%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is3d .board, .is3d .token3d { transition: none; }
+  .cube { animation: none; }
+}
+@media (max-width: 900px) {
+  /* Phones: a gentler tilt and a bigger board, so the tile names stay readable. */
+  .board-stage.is3d { --tilt: 36deg; --thick: 12px; height: 88vw; min-height: 0; perspective: 1300px; perspective-origin: 50% 40%; }
+  .is3d .board { --size: calc((100cqi - 12px) * 0.94); font-size: clamp(5px, calc(var(--size) / 62), 11px); transform: translateY(-3%) rotateX(var(--tilt)) rotateZ(var(--spin)); }
+  /* The controls stay over the board (below it the sticky "Lan" panel would cover them), only smaller. */
+  .float-panel { top: 56%; width: 66%; max-height: 64%; padding: 7px 9px; gap: 5px; font-size: 12px; border-radius: 12px; }
+  .float-panel .btn { min-height: 2em; padding: 2px 11px; }
+  .float-panel .prompt { padding: 4px 8px; }
+  .dice3d { gap: 12px; padding: 7px 12px; }
+  .cube-wrap { width: 2.3em; height: 2.3em; }
+  .cube { --half: 1.15em; }
+}

@@ -469,3 +469,17 @@ không chép code:
 - Cỡ chữ và icon trong ô giữ theo D41 (đã kiểm ở 1536×730: không ô nào tràn chữ). Điện thoại: chữ VINAPOLY và
   thẻ bộ bài nhỏ lại, nút "Thoát" nằm cuối trang thay vì nổi đè lên ô.
 - **Sau đó (PO, 18/12):** thêm nút chuyển **2D / 3D** như Catan; bản 2D này là nền cho bản 3D.
+
+**D43. Bàn cờ 2D / 3D.** ⏳ *Chờ PO xem.* Theo yêu cầu PO (18/12), giống repo Catan: nút **2D | 3D** ở đầu cột bên
+phải (điện thoại: ngay trên bàn cờ), cạnh đó là nút **Xoay bàn** (mỗi lần 90°) khi đang ở 3D. Lựa chọn và góc xoay
+được nhớ trên máy (`localStorage` `vinapoly.view`). Mặc định vẫn là 2D.
+- **Cách làm:** máy dựng không tải được thư viện 3D (three.js), và cũng không cần: bàn 3D chính là bàn 2D được
+  nghiêng ra xa (50°, điện thoại 36°) và xoay bằng CSS 3D trong phối cảnh. Ô đất vẫn là nút thật, bấm đúng ô dù bàn
+  nghiêng hay xoay (đã thử).
+- **Quân cờ đứng thẳng** trên bàn và luôn quay mặt về người xem dù bàn xoay; bóng nằm trên mặt bàn. **Bàn có độ dày**
+  (bốn cạnh sơn mài). **Xúc xắc là khối lập phương** ngà lăn rồi dừng đúng mặt đã tung (1 và 4 chấm đỏ).
+- **Bảng điều khiển nổi phẳng** (lượt của ai, xúc xắc, gợi ý, các nút, giao dịch) đặt trên giữa bàn, không nghiêng
+  theo bàn, để dễ đọc và dễ bấm. Hai bộ bài và chữ VINAPOLY vẫn nằm trên mặt bàn; bấm bộ bài để rút như 2D.
+- Nhà trong ô vẫn nằm trên mặt ô (ô cắt phần tràn, D40), chỉ vẽ cao hơn chút cho dễ nhìn khi nghiêng.
+- Điện thoại dọc chữ trên ô nhỏ hơn 2D; vẫn nên chơi 2D trên điện thoại, 3D để ngắm.
+(`client game/view3d.ts`, `Board.tsx` stage / slab / float, `GameView.tsx` ViewSwitch / Dice3D, `styles.css` "3D board")
