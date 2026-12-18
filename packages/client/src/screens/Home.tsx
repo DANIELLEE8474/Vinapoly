@@ -164,7 +164,7 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
           </div>
         </div>
       )}
-      <footer className="muted small">Bản chơi riêng cho bạn bè. Tên đường phố chỉ để vui.</footer>
+      <footer className="muted small">Bản chơi riêng cho bạn bè. Tên đất chỉ để vui.</footer>
     </div>
   );
 }

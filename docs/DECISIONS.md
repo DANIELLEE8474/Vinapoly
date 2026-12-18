@@ -390,7 +390,7 @@ góc dưới, đầy đủ thông tin, thẻ bài, tờ tiền đàng hoàng.
 
 ## Bộ tên đất (03/12/2026)
 
-**D37. Bộ tên danh lam thắng cảnh, tick để bật, mặc định tắt.** ⏳ *Chờ PO xem bảng tên.* Theo PO: thêm một bộ tên đất
+**D37. Bộ tên danh lam thắng cảnh, tick để bật, mặc định tắt (nay mặc định bật, xem D46).** ⏳ *Chờ PO xem bảng tên.* Theo PO: thêm một bộ tên đất
 là các tỉnh / thành ở Việt Nam có danh lam thắng cảnh đặc trưng, nhắc tới ai cũng biết; để sau này thêm hình.
 - Luật nhà `landmarkNames` (mặc định tắt), ô tick "Tên đất theo danh lam thắng cảnh" khi tạo phòng (cả chơi với máy
   và online). Chỉ đổi chữ hiển thị: giá, nhóm màu, tiền thuê giữ nguyên; engine không đổi luật nào.
@@ -520,3 +520,8 @@ khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi
   ô dọc thì xếp kiểu ô dọc, thành ô ngang thì kiểu ô ngang (tên bên phải, quân cờ bên trái); quân cờ đổi chỗ đứng
   theo hướng màn hình. Giữa bàn (hai bộ bài, chữ VINAPOLY) và chữ NHÀ TÙ trong sân cũng đứng thẳng. Bàn 2D không đổi.
 - Chưa làm: giữa bàn kiểu thành phố của ảnh tham khảo (nặng, PO dặn để sau), mô hình cho các ô góc còn lại.
+
+**D46. Tên đất theo danh lam thắng cảnh là mặc định.** Theo PO (2026-12-18): bộ tên D37 bật sẵn khi tạo phòng (cả chơi
+với máy và online); bỏ tick "Tên đất theo danh lam thắng cảnh" thì quay về tên đường. Phòng và ván lưu từ trước giữ bộ
+tên đã chọn lúc tạo (phòng trước D37 không có khoá này, vẫn là tên đường).
+(`engine types.ts DEFAULT_OPTIONS`, `client OptionsEditor`, `format.ts`, test `landmark names (D37)`)

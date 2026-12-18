@@ -501,8 +501,9 @@ describe('paying with notes (D31)', () => {
 describe('landmark names (D37)', () => {
   const lands = OWNABLE_TILES.filter((t) => BOARD[t].kind === 'land');
 
-  it('is off by default', () => {
-    expect(createGame({ seed: 'x', playerCount: 2 }).init.options.landmarkNames).toBe(false);
+  it('is on by default (D46)', () => {
+    expect(createGame({ seed: 'x', playerCount: 2 }).init.options.landmarkNames).toBe(true);
+    expect(createGame({ seed: 'x', playerCount: 2, options: { landmarkNames: false } }).init.options.landmarkNames).toBe(false);
   });
 
   it('names every street, and only streets, with unique places and picture slugs', () => {
