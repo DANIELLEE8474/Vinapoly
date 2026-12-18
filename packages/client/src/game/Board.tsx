@@ -314,7 +314,6 @@ export function Board({
                   // The colour band. 2D: a plain strip on land tiles only. 3D (D45): every tile's head, with the tile's
                   // number and its price (or what it is), as on a printed board.
                   <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
-                    <span className="band-no">{i}</span>
                     {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
                     <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
                       {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}

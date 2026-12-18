@@ -1004,7 +1004,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
 /* ---------- 3D tiles (D45): raised plaques with a printed head (number + price), after the PO's reference */
 /* 2D keeps its look: a plain colour strip on land tiles only, no numbers. */
-.band-no, .band-price, .band-label, .band-icon { display: none; }
+.band-price, .band-label, .band-icon { display: none; }
 .tile:not(.kind-land) .band { display: none; }
 .ring-walls { display: none; }
 
@@ -1027,21 +1027,17 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 /* The middle sits in the well: a touch darker, as if in the shade of the ring. */
 .is3d .board-center { box-shadow: 0 0 0 1px var(--gold), inset 0 0 0 4px rgba(255, 250, 235, 0.35), inset 0 0 60px rgba(90, 45, 10, 0.45); }
 
-/* Every tile's head: the band runs across the top, the tile's number on the left, the price (or what it is) on the right. */
+/* Every tile's head: the band runs across the top with the price (or what it is) in the middle; a wide tile's
+   bến xe / công ty / thuế icon sits on its left. */
 .is3d .tile .band {
   order: -1; width: auto !important; height: 1.75em !important; flex: none;
-  display: flex; align-items: center; justify-content: space-between; gap: 0.3em; padding: 0 0.4em;
+  display: flex; align-items: center; justify-content: center; gap: 0.3em; padding: 0 0.4em;
   color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--gold-lo) !important;
 }
 .is3d .tile .band::after { background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.15)); }
-.is3d .band-no, .is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
-.is3d .band-no { font: 700 0.78em/1 var(--font-logo); opacity: 0.85; }
-.is3d .band-no::before { content: '#'; opacity: 0.7; margin-right: 0.05em; }
+.is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
 .is3d .band-price { font: 800 0.92em/1 var(--font-logo); letter-spacing: 0.02em; }
 .is3d .band-label { font: 800 0.86em/1 var(--font-body); letter-spacing: 0.04em; }
-/* Chance / Khí vận heads carry only their name, centred (the narrow tiles have no room for the number too). */
-.is3d .band-chance, .is3d .band-chest { justify-content: center !important; }
-.is3d .band-chance .band-no, .is3d .band-chest .band-no { display: none; }
 .is3d .band-station { background: linear-gradient(#4b5d78, #34445c); }
 .is3d .band-utility { background: linear-gradient(#2e8197, #1f6476); }
 .is3d .band-tax { background: linear-gradient(#b8892f, #8f6518); }
@@ -1067,7 +1063,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .is3d .owner-mark { width: 1.15em; height: 1.15em; }
 /* Wide tiles: the name keeps to the right, so the owner's mark goes to the left corner with the pawns. */
 .is3d .o-wide .owner-mark { right: auto; left: 3px; }
-/* Wide tiles are short: a bến xe / công ty / thuế icon moves up into the head, next to the number. */
+/* Wide tiles are short: a bến xe / công ty / thuế icon moves up into the head, the price goes right. */
 .is3d .o-wide .band-icon { display: inline-flex; margin-right: auto; position: relative; z-index: 1; }
 .is3d .band-icon .icon { width: 1.15em; height: 1.15em; }
 .is3d .o-wide:not(.kind-chance):not(.kind-chest) .glyph { display: none; }
@@ -1079,7 +1075,6 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 @media (max-width: 900px) {
   .is3d .board { --lift: 0.5em; }
   .is3d .tile .band { height: 1.6em !important; padding: 0 0.25em; }
-  .is3d .band-no { display: none; }
   .is3d .tname { font-size: 1.05em; }
 }
 
