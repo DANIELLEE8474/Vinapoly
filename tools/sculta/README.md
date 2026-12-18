@@ -34,3 +34,4 @@ before trying it on the board. Then check the model on the 3D board at the four 
 | Script | Output | Where |
 | --- | --- | --- |
 | `bosua-cow.sculta` | `bosua-cow.glb` | the cow statue at Bò sữa Long Thành (`models/BoSua.tsx`, scale 1.5) |
+| `congan.sculta` | `congan.glb` | the police officer at the Vào tù corner (`models/CongAn.tsx`, scale 1.25) |

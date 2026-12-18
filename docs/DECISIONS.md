@@ -549,3 +549,10 @@ lồng), chữ trên thẻ ô, dòng log ăn hũ, mã ảnh `bo-sua-long-thanh`,
 - Tự chốt: canvas vẽ đè lên DOM của bàn (cả quân cờ), không nhận click. Mô hình đầu tiên: tượng bò sữa ở ô Bò sữa
   Long Thành (thay con bò CSS). Gói mới: `three` 0.187.0, `@types/three`.
 (`client models/GlbLayer.tsx`, `kit.tsx Glb`, `Board.tsx`, `models/BoSua.tsx`, `tools/sculta/`)
+
+**D49. Mô hình 3D ô Vào tù: đồn công an phường.** ⏳ *Chờ PO xem.* Theo PO (2026-12-18): làm anh công an áo xanh
+hoặc đồn công an phường; tự chốt làm cả hai (`models/CongAn.tsx`), phủ trọn ô góc.
+- Sân lát gạch, đồn sơn vàng mái ngói đỏ, bảng hiệu đỏ chữ vàng "CÔNG AN PHƯỜNG" ngang mặt tiền, hai trụ cổng, cột cờ
+  đỏ sao vàng; chữ "VÀO TÙ" trên sân luôn đứng thẳng như ô Nhà tù. Mặt tiền quay về hàng ô quân đi tới (xoay 90°).
+- Anh công an là mô hình Sculta (`tools/sculta/congan.sculta` → `congan.glb`, D48): đồng phục xanh lá, mũ kê-pi
+  viền đỏ, cầu vai đỏ, giơ tay "dừng lại". Đứng ở cổng, xa toà nhà, vì lớp WebGL vẽ đè lên khối CSS.

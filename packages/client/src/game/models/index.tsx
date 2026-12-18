@@ -3,10 +3,11 @@
 // Units: a model is built on its tile as a 10 x 10 square (1 unit = a tenth of the tile's side); Board measures the
 // tile and sets that size, so a model fills its tile exactly on every screen.
 import type { ReactNode } from 'react';
-import { FREE_PARKING, JAIL } from '@vinapoly/engine';
+import { FREE_PARKING, GO_TO_JAIL, JAIL } from '@vinapoly/engine';
 import { Group } from './kit';
 import { JailModel, JAIL_SPOTS, JAIL_TURN } from './Jail';
 import { BoSuaModel, BO_SUA_SPOT } from './BoSua';
+import { CongAnModel, CONG_AN_SPOT, CONG_AN_TURN } from './CongAn';
 
 export interface TileModel {
   tile: number;
@@ -24,6 +25,8 @@ export const TILE_MODELS: TileModel[] = [
   { tile: JAIL, turn: JAIL_TURN, shift: [0, 0], draw: () => <JailModel />, spots: JAIL_SPOTS },
   // The whole free-parking corner, Bò sữa Long Thành (D47); the entrance faces the side column pawns come up from.
   { tile: FREE_PARKING, turn: 0, shift: [0, 0], draw: () => <BoSuaModel />, spots: { inside: BO_SUA_SPOT, outside: BO_SUA_SPOT } },
+  // The whole go-to-jail corner, a ward police station (D49); its front faces the top row pawns come along.
+  { tile: GO_TO_JAIL, turn: CONG_AN_TURN, shift: [0, 0], draw: () => <CongAnModel />, spots: { inside: CONG_AN_SPOT, outside: CONG_AN_SPOT } },
 ];
 
 export const modelOn = (tile: number): TileModel | undefined => TILE_MODELS.find((m) => m.tile === tile);

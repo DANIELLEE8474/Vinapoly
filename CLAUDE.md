@@ -26,7 +26,9 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   z up), built on their tile as a 10 x 10 square: 1em in `.model-layer` = a tenth of a corner tile's side, measured
   by Board (`useModelUnit`). Listed in `game/models/index.tsx` `TILE_MODELS` (tile, turn, shift, pawn spots; pawns
   line up along the model's own x), drawn on the 3D board only, the tile's own text hidden (`.has-model`); materials
-  `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard), Bò sữa Long Thành (`BoSua.tsx`, D47: rest stop with milk shop, signboard, coach; the cow statue is a Sculta .glb, D48).
+  `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard), Bò sữa Long Thành (`BoSua.tsx`, D47: rest stop with milk shop, signboard, coach; the cow statue is a Sculta .glb, D48),
+  Vào tù (`CongAn.tsx`, D49: ward police station, the officer a Sculta .glb). Keep .glb pieces clear of CSS parts
+  that could stand in front of them: the WebGL layer always draws over the DOM.
   Check a model with close-ups at the four turns (spin 0 / 90 / 180 / 270).
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
