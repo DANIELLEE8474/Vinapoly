@@ -30,7 +30,7 @@ export const GROUP_NAMES: Record<ColorGroup, string> = {
 };
 
 // D37: which set of street names the game on screen uses. GameView sets it from the game's options on every render.
-let landmarkNames = DEFAULT_OPTIONS.landmarkNames;
+let landmarkNames: boolean = DEFAULT_OPTIONS.landmarkNames ?? false;
 export const setLandmarkNames = (on: boolean): void => {
   landmarkNames = on;
 };
