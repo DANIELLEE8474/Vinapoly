@@ -845,41 +845,12 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   background: var(--paper-bg); box-shadow: var(--paper-rim), 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--gold);
 }
 .float-panel:empty { display: none; }
-.float-panel .dice { align-self: center; }
-
-/* 3D dice: ivory cubes that tumble and land on the rolled face (faces placed as CUBE_FACE in view3d.ts). */
-.dice3d { gap: 18px; padding: 12px 18px; }
-.cube-wrap { width: 2.9em; height: 2.9em; perspective: 500px; }
-.cube {
-  --half: 1.45em;
-  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-  transform: translateY(0) rotateX(-22deg) rotateY(28deg) rotateX(var(--rx)) rotateY(var(--ry));
-  animation: cube-roll 1s cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-.cube-wrap:nth-child(2) .cube { animation-duration: 1.15s; }
-@keyframes cube-roll {
-  from { transform: translateY(-1.6em) rotateX(-22deg) rotateY(28deg) rotateX(calc(var(--rx) + 720deg)) rotateY(calc(var(--ry) + 450deg)); }
-  70% { transform: translateY(0.12em) rotateX(-22deg) rotateY(28deg) rotateX(calc(var(--rx) - 8deg)) rotateY(calc(var(--ry) + 6deg)); }
-}
-.cube-face {
-  position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 0.28em;
-  border-radius: 20%; background: radial-gradient(circle at 32% 28%, #fffdf6, #f1e6cf 60%, #dccaa6);
-  box-shadow: inset 0 0 0 1px #c4b090, inset -0.1em -0.12em 0.25em rgba(90, 60, 20, 0.25);
-  backface-visibility: hidden;
-}
-.cube-face.f1 { transform: translateZ(var(--half)); }
-.cube-face.f2 { transform: rotateY(90deg) translateZ(var(--half)); }
-.cube-face.f3 { transform: rotateX(90deg) translateZ(var(--half)); }
-.cube-face.f4 { transform: rotateX(-90deg) translateZ(var(--half)); }
-.cube-face.f5 { transform: rotateY(-90deg) translateZ(var(--half)); }
-.cube-face.f6 { transform: rotateY(180deg) translateZ(var(--half)); }
-.cube-face span.pip { border-radius: 50%; margin: 17%; background: radial-gradient(circle at 40% 35%, #4a3a30, #17100c 70%); box-shadow: inset 0 0.05em 0.05em rgba(0, 0, 0, 0.6); }
-.cube-face.face-1 span.pip, .cube-face.face-4 span.pip { background: radial-gradient(circle at 40% 35%, #e04b3a, #9c1a10 70%); }
-.cube-face.face-1 span.pip { margin: 6%; }
+.float-panel .dice, .float-panel .dice-stage { align-self: center; }
+/* The 3D board's controls carry the same dice tray (D50), a little smaller. */
+.float-panel .dice3d { width: min(100%, 19em); height: 8.6em; margin: -0.3em auto -0.2em; }
 
 @media (prefers-reduced-motion: reduce) {
   .is3d .board, .is3d .token3d { transition: none; }
-  .cube { animation: none; }
 }
 @media (max-width: 900px) {
   /* Phones: a gentler tilt and a bigger board, so the tile names stay readable. */
@@ -889,9 +860,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .float-panel { top: 56%; width: 66%; max-height: 64%; padding: 7px 9px; gap: 5px; font-size: 12px; border-radius: 12px; }
   .float-panel .btn { min-height: 2em; padding: 2px 11px; }
   .float-panel .prompt { padding: 4px 8px; }
-  .dice3d { gap: 12px; padding: 7px 12px; }
-  .cube-wrap { width: 2.3em; height: 2.3em; }
-  .cube { --half: 1.15em; }
+  .float-panel .dice3d { width: min(100%, 15em); height: 7em; }
 }
 
 /* ---------- 3D models on the board (D44): CSS 3D faces from game/models/kit.tsx, only on the 3D board */
@@ -1228,3 +1197,39 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .m-congan-words span { font-size: 0.9em !important; color: rgba(140, 20, 12, 0.82) !important; text-shadow: none; }
+
+/* ---------- 3D dice (D50): three.js tray in the board centre, 2D dice as the fallback */
+/* The middle column of the centre is wider so the dice tray fits between the decks. */
+.center-top { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr) minmax(0, 1fr); gap: 3%; }
+.deck-card { max-width: 8.6em; }
+.dice-stage { width: 100%; display: flex; justify-content: center; min-width: 0; }
+.dice3d {
+  position: relative; width: min(100%, 23em); height: 11em; flex: none; user-select: none;
+  margin: -0.4em auto -0.2em;
+}
+.dice3d-canvas { width: 100%; height: 100%; display: block; opacity: 1; transition: opacity 0.25s; }
+.dice3d-loading .dice3d-canvas { opacity: 0; }
+.dice3d-2d { display: flex; align-items: center; justify-content: center; }
+.dice3d-2d .dice { gap: 14px; }
+.dice3d-empty { font-size: 2.6em; color: var(--muted); font-weight: 800; }
+.dice-sum {
+  position: absolute; right: 3%; bottom: 6%; min-width: 2.1em; height: 2.1em; padding: 0 0.35em; border-radius: 999px;
+  background: var(--paper); border: 2px solid var(--gold); color: var(--lacquer); font-weight: 800; font-size: 1.3em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2em; box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+  transform: scale(0.6); opacity: 0; transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.2s;
+}
+.dice3d.landed .dice-sum { transform: scale(1); opacity: 1; }
+.dice-sum.seven { border-color: var(--warn); color: var(--warn); }
+.dice-sum.doubles { background: var(--gold-soft); }
+.dice-sum small { font-size: 0.52em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+@media (max-width: 900px) {
+  .dice3d { width: min(100%, 19.5em); height: 9.3em; margin: -0.5em auto -0.3em; }
+  .dice-sum { font-size: 1.1em; }
+}
+@media (max-width: 900px) { .deck-card { max-width: 7em; } }
+@media (max-width: 560px) {
+  .dice3d { width: min(100%, 17.5em); height: 8.4em; }
+  .center-top { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2.1fr) minmax(0, 0.85fr); gap: 2%; }
+}
+@media (prefers-reduced-motion: reduce) { .dice-sum { transition: none; } }

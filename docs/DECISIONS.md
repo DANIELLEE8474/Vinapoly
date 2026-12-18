@@ -547,7 +547,7 @@ lồng), chữ trên thẻ ô, dòng log ăn hũ, mã ảnh `bo-sua-long-thanh`,
   CSS của sân khấu; mỗi mô hình đặt theo một mốc rỗng (`Glb` trong `models/kit.tsx`) nằm trong cảnh CSS, nên nghiêng,
   xoay và nhấc theo bàn y như các khối CSS. Không có WebGL thì chỉ thiếu phần mô hình Sculta.
 - Tự chốt: canvas vẽ đè lên DOM của bàn (cả quân cờ), không nhận click. Mô hình đầu tiên: tượng bò sữa ở ô Bò sữa
-  Long Thành (thay con bò CSS). Gói mới: `three` 0.187.0, `@types/three`.
+  Long Thành (thay con bò CSS). Gói: `three` và `@types/three` 0.169.0 (cùng bản với khay xúc xắc D50).
 (`client models/GlbLayer.tsx`, `kit.tsx Glb`, `Board.tsx`, `models/BoSua.tsx`, `tools/sculta/`)
 
 **D49. Mô hình 3D ô Vào tù: đồn công an phường.** ⏳ *Chờ PO xem.* Theo PO (2026-12-18): làm anh công an áo xanh
@@ -556,3 +556,17 @@ hoặc đồn công an phường; tự chốt làm cả hai (`models/CongAn.tsx`
   đỏ sao vàng; chữ "VÀO TÙ" trên sân luôn đứng thẳng như ô Nhà tù. Mặt tiền quay về hàng ô quân đi tới (xoay 90°).
 - Anh công an là mô hình Sculta (`tools/sculta/congan.sculta` → `congan.glb`, D48): đồng phục xanh lá, mũ kê-pi
   viền đỏ, cầu vai đỏ, giơ tay "dừng lại". Đứng ở cổng, xa toà nhà, vì lớp WebGL vẽ đè lên khối CSS.
+
+**D50. Xúc xắc 3D (16/12/2026; nhánh khác đặt số D42, trùng với D42 Giao diện nên đổi thành D50 khi gộp).** ✅ Đã làm. (Trên `dev` mới chỉ có phần xúc xắc; phần còn lại của D42 bên nhánh đó —
+gợi ý dưới xúc xắc, toast sự kiện, âm thanh, hình ô, font, luật chơi — nằm ở nhánh `feat/p0-shared-art`.)
+- Theo cơ chế của Catan, tự viết mới, không chép code: `client/src/game/Dice3D.tsx` + `dice3d/physics.ts` (mô phỏng
+  rắn nhỏ: khối hộp bo góc, va chạm sàn/thành/hai con, ma sát, ngủ) + `dice3d/view.ts` (three.js: khay sơn mài – nỉ
+  đỏ – viền vàng, xúc xắc ngà chấm đỏ; một canvas WebGL giữ suốt ván, three.js tải lười thành chunk riêng).
+- Server vẫn quyết định kết quả: mặt đã đổ được xoay về đúng phía trên trong ~0,34 s cuối; animation không bao giờ
+  quyết định số. Bàn chờ xúc xắc (cùng quân cờ) dừng rồi mới hiện lời nhắc / nút, tránh lộ kết quả sớm. Tổng điểm
+  hiện trong huy hiệu góc khay (7 tô đỏ, đôi tô vàng).
+- Fallback 2D (`.dice` cũ) khi `prefers-reduced-motion`, không có WebGL, hoặc `?dice=2d`. Cột giữa phần trên tâm
+  bàn rộng hơn (1,7fr → 2,15fr) để khay vừa giữa hai bộ thẻ.
+- Test: `client/test/physics.test.ts` (đúng mặt trên, nằm phẳng trong khay, tất định); `pnpm test` chạy cả client.
+(`client GameView.tsx, Dice3D.tsx, dice3d/*, styles.css, package.json (three 0.169.0), test/physics.test.ts`)
+- Khi gộp với D43: xúc xắc khối CSS cũ của bàn 3D bỏ đi; bàn 3D dùng cùng khay xúc xắc này trong bảng điều khiển nổi.

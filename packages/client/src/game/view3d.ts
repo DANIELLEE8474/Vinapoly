@@ -48,13 +48,3 @@ export function useBoardView(): BoardViewState {
     turn: () => setV((s) => ({ ...s, spin: s.spin + 90 })),
   };
 }
-
-/** Rotation of a cube that shows face `n` to the viewer (see `.cube` faces in styles.css). */
-export const CUBE_FACE: Record<number, { rx: number; ry: number }> = {
-  1: { rx: 0, ry: 0 },
-  2: { rx: 0, ry: -90 },
-  3: { rx: -90, ry: 0 },
-  4: { rx: 90, ry: 0 },
-  5: { rx: 0, ry: 90 },
-  6: { rx: 0, ry: 180 },
-};

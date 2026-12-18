@@ -16,10 +16,10 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   flourish on titles, all in `client/src/styles.css` tokens (no dark-mode variant). Fonts in `client/public/assets/fonts`
   (EB Garamond for Vietnamese text; Cinzel has no Vietnamese marks: logo, money, codes only). Tile / deck icons and
   the Đông Sơn drum face are SVG in `game/Icons.tsx`; never emoji on the board.
-- 2D / 3D (D43): pure CSS 3D (three.js only for Sculta .glb models, D48). `.board-stage.is3d` tilts (`--tilt`) and turns (`--spin`) the same
+- 2D / 3D (D43): pure CSS 3D (three.js only for Sculta .glb models, D48, and the dice tray, D50). `.board-stage.is3d` tilts (`--tilt`) and turns (`--spin`) the same
   `.board` under a perspective (`preserve-3d`: never put `filter` / `overflow` other than visible on `.board`, the
   token layer or `.token3d`, it flattens them); pawns stand via `rotate: x -tilt` after un-turning `.token3d`;
-  controls float flat in `.board-float` (`float` prop of Board); dice are cubes (`Dice3D`, `CUBE_FACE`). Choice in
+  controls float flat in `.board-float` (`float` prop of Board), with the dice tray (D50) in them. Choice in
   localStorage `vinapoly.view`, default 2D. Playwright clicks on tilted tiles: click the bounding box centre with
   `page.mouse`, its own click point can miss under 3D transforms.
 - 3D models (D44, one at a time): CSS 3D faces from `game/models/kit.tsx` (board axes x right, y to the bottom edge,
@@ -33,7 +33,7 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and
-  walks each anchor's CSS transforms (glTF Y-up mapped back to the board's z-up). The only three.js in the game.
+  walks each anchor's CSS transforms (glTF Y-up mapped back to the board's z-up). With the dice tray (D50), the only three.js in the game.
 - 3D tiles (D45): the ring is raised by `--lift` (registered `@property` length, set on `.board`, so every layer
   lifts by the same px); every non-corner tile has a `.band` head with `.band-price` / `.band-label` (no tile numbers: PO)
   (hidden in 2D, where only land tiles show a plain strip). The board's middle stays flat: PO asked not to build
@@ -54,7 +54,9 @@ browsers via `packages/e2e/run.mjs`, e2e rooms), `data/rooms/`, `node_modules/`,
 new tools must write into `.local/`, not the user profile or temp. With CI=true use
 `pnpm install --no-frozen-lockfile` after changing dependencies.
 
-- tests: `pnpm test`; fuzz: `pnpm fuzz [games] [startSeed]`; typecheck: `pnpm typecheck`
+- tests: `pnpm test` (engine + server + client); fuzz: `pnpm fuzz [games] [startSeed]`; typecheck: `pnpm typecheck`
+- client: 3D dice (D50) in `client/src/game/{Dice3D.tsx,dice3d/}` (three.js lazy chunk, own physics in `physics.ts`,
+  rolled face aligned on top, 2D fallback on reduced-motion/no WebGL/`?dice=2d`).
 - server: `pnpm start` (port 8080, serves `packages/client/dist`, rooms saved in `data/rooms/`)
 - e2e: `pnpm e2e:install` once, then `pnpm build && pnpm e2e` (server on 127.0.0.1:8090; use 127.0.0.1, not localhost, on Windows)
 - Stop servers by the PID listening on their port, never by process name.

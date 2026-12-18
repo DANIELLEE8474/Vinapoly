@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BOARD,
   CARD_BY_ID,
@@ -20,7 +20,8 @@ import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
 import { IconChance, IconEnvelope, IconTrophy, IconTurn } from './Icons';
-import { CUBE_FACE, useBoardView, type BoardMode } from './view3d';
+import { useBoardView, type BoardMode } from './view3d';
+import { Dice3D } from './Dice3D';
 
 export interface LogLine {
   id: number;
@@ -158,46 +159,6 @@ function ExitConfirm({ note, onStay, onLeave }: { note: string; onStay: () => vo
   );
 }
 
-/** Which of a die face's 3x3 cells hold a pip. */
-const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
-function Dice({ d }: { d: [number, number] | null }) {
-  if (!d) return null;
-  return (
-    <div className="dice">
-      {d.map((n, k) => (
-        <div key={k} className={`die face-${n}`}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <span key={i} className={PIPS[n].includes(i) ? 'pip' : ''} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 3D board (D43): the dice are ivory cubes that tumble and land showing the roll. */
-function Dice3D({ d }: { d: [number, number] | null }) {
-  if (!d) return null;
-  return (
-    <div className="dice dice3d" aria-label={`Xúc xắc: ${d[0]} và ${d[1]}`}>
-      {d.map((n, k) => (
-        <div key={k} className="cube-wrap">
-          <div className="cube" style={{ '--rx': `${CUBE_FACE[n].rx}deg`, '--ry': `${CUBE_FACE[n].ry}deg` } as CSSProperties}>
-            {[1, 2, 3, 4, 5, 6].map((f) => (
-              <div key={f} className={`cube-face f${f} face-${f}`}>
-                {Array.from({ length: 9 }, (_, i) => (
-                  <span key={i} className={PIPS[f].includes(i) ? 'pip' : ''} />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** 2D / 3D switch and, in 3D, the turn button: top of the side column; on phones above the board. */
 function ViewSwitch({ mode, onMode, onTurn, where }: { mode: BoardMode; onMode: (m: BoardMode) => void; onTurn: () => void; where: 'side' | 'top' }) {
   return (
@@ -265,6 +226,23 @@ export function GameView(props: GameViewProps) {
   // Pawns hop tile by tile; what a move caused (log lines, prompts, a drawn card, the buttons) waits until they land.
   const pawns = usePawnHops(view.players);
   const moving = pawns.moving;
+  // The dice: a fresh roll throws the 3D dice (or tumbles the 2D ones); the table waits for them to rest.
+  const rollCount = view.log.filter((l) => l.action.t === 'roll').length;
+  const lastDice = view.turn.lastDice;
+  const diceKey = `${rollCount}:${lastDice ? `${lastDice[0]}-${lastDice[1]}` : 'none'}`;
+  const [rolling, setRolling] = useState(false);
+  const prevDiceKey = useRef(diceKey);
+  useEffect(() => {
+    if (diceKey === prevDiceKey.current) return;
+    prevDiceKey.current = diceKey;
+    if (!lastDice) return;
+    setRolling(true);
+    const safety = setTimeout(() => setRolling(false), 3400);
+    return () => clearTimeout(safety);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diceKey]);
+  const onDiceLand = useCallback(() => setRolling(false), []);
+  const held = moving || rolling;
   const settledId = useRef(0);
   if (!moving) settledId.current = props.log[props.log.length - 1]?.id ?? 0;
   const log = useMemo(() => (moving ? props.log.filter((l) => l.id <= settledId.current) : props.log), [props.log, moving]);
@@ -325,13 +303,12 @@ export function GameView(props: GameViewProps) {
 
   const boardView = useBoardView();
   const is3d = boardView.mode === '3d';
-  const rolls = view.log.filter((l) => l.action.t === 'roll').length;
   const deckChest = (
     <DeckCard
       deck="chest"
       count={view.decks.chest}
-      drawing={!moving && ph.k === 'draw' && ph.deck === 'chest'}
-      canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
+      drawing={!held && ph.k === 'draw' && ph.deck === 'chest'}
+      canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chest' && !props.busy}
       onDraw={() => draw && act(draw)}
     />
   );
@@ -339,8 +316,8 @@ export function GameView(props: GameViewProps) {
     <DeckCard
       deck="chance"
       count={view.decks.chance}
-      drawing={!moving && ph.k === 'draw' && ph.deck === 'chance'}
-      canDraw={!moving && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
+      drawing={!held && ph.k === 'draw' && ph.deck === 'chance'}
+      canDraw={!held && !!draw && ph.k === 'draw' && ph.deck === 'chance' && !props.busy}
       onDraw={() => draw && act(draw)}
     />
   );
@@ -363,7 +340,7 @@ export function GameView(props: GameViewProps) {
   // What to do now: prompts, buttons and a pending trade (on the board in 2D, floating over it in 3D).
   const controls = (
     <>
-      {!moving && ph.k === 'draw' && (
+      {!held && ph.k === 'draw' && (
         <div className="prompt">
           {draw ? (
             <>
@@ -376,13 +353,13 @@ export function GameView(props: GameViewProps) {
           )}
         </div>
       )}
-      {!moving && ph.k === 'buy' && (
+      {!held && ph.k === 'buy' && (
         <div className="prompt">
           {name(view.turn.current)} dừng ở <b>{tileName(ph.tile)}</b>
           {isOwnable(BOARD[ph.tile]) && <> — giá {money((BOARD[ph.tile] as { price: number }).price)}</>}
         </div>
       )}
-      {!moving && ph.k === 'auction' && (
+      {!held && ph.k === 'auction' && (
         <div className="prompt">
           {ph.seller ? <>{name(ph.seller)} bán </> : 'Đấu giá '}
           <b>{tileName(ph.tile)}</b>: {ph.high ? `${name(ph.high.player)} đang trả ${money(ph.high.amount)}` : 'chưa ai trả'}
@@ -390,30 +367,30 @@ export function GameView(props: GameViewProps) {
           Tới lượt trả giá: <b>{name(ph.active[ph.turn])}</b> · còn lại {ph.active.map(name).join(', ')}
         </div>
       )}
-      {!moving && ph.k === 'debt' && view.debts[0] && (
+      {!held && ph.k === 'debt' && view.debts[0] && (
         <div className="prompt warn">
           {name(view.debts[0].debtor)} nợ {money(view.debts[0].amount)}. Bấm vào ô đất của mình để bán nhà, thế chấp hoặc
           đem đất ra đấu giá (không ai mua thì ngân hàng chào mua). Hết cách thì tuyên bố phá sản.
         </div>
       )}
-      {!moving && ph.k === 'pay' && view.debts[0] && view.debts[0].debtor !== me && (
+      {!held && ph.k === 'pay' && view.debts[0] && view.debts[0].debtor !== me && (
         <div className="prompt">
           {name(view.debts[0].debtor)} đang đếm tiền trả {money(view.debts[0].amount)}…
         </div>
       )}
-      {!moving && ph.k === 'bankOffer' && (
+      {!held && ph.k === 'bankOffer' && (
         <div className="prompt">
           Không ai mua <b>{tileName(ph.tile)}</b>. Ngân hàng chào mua giá <b>{money(ph.amount)}</b>
           {ph.player !== me && <> — chờ {name(ph.player)} quyết định</>}.
         </div>
       )}
-      {!moving && ph.k === 'pickTile' && (
+      {!held && ph.k === 'pickTile' && (
         <div className="prompt">
           {name(ph.player)}: bấm chọn 1 ô của bạn trên bàn để {ph.reason === 'festival' ? 'mở Lễ hội' : 'gây sốt đất'} (thuê x2).
         </div>
       )}
 
-      <fieldset className="actions" disabled={!!props.busy || moving} style={moving ? { visibility: 'hidden' } : undefined}>
+      <fieldset className="actions" disabled={!!props.busy || held} style={held ? { visibility: 'hidden' } : undefined}>
         {has('roll') && (
           <button className="btn primary" onClick={() => act(has('roll')!)}>
             {mePlayer?.inJail ? 'Thử tung đôi' : 'Tung xúc xắc'}
@@ -532,7 +509,9 @@ export function GameView(props: GameViewProps) {
         <div className="center-mid">
           {brand}
           {banner}
-          <Dice key={rolls} d={view.turn.lastDice} />
+          <div className="dice-stage">
+            <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
+          </div>
         </div>
         {deckChance}
       </div>
@@ -542,7 +521,9 @@ export function GameView(props: GameViewProps) {
   const float = (
     <div className="float-panel">
       {banner}
-      <Dice3D key={rolls} d={view.turn.lastDice} />
+      <div className="dice-stage">
+        <Dice3D dice={lastDice} rollKey={diceKey} onLand={onDiceLand} />
+      </div>
       {controls}
     </div>
   );
@@ -670,7 +651,7 @@ export function GameView(props: GameViewProps) {
           onCancel={() => setPaying(null)}
         />
       )}
-      {!moving && ph.k === 'pay' && view.debts[0]?.debtor === me && mePlayer && (
+      {!held && ph.k === 'pay' && view.debts[0]?.debtor === me && mePlayer && (
         <PayDialog
           key={`${view.log.length}`}
           title={debtTitle(view.debts[0], name)}

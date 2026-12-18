@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
-    "test": "pnpm --filter @vinapoly/engine --filter @vinapoly/server test",
+    "test": "pnpm --filter @vinapoly/engine --filter @vinapoly/server --filter @vinapoly/client test",
     "typecheck": "pnpm -r typecheck",
     "fuzz": "pnpm --filter @vinapoly/engine fuzz",
     "dev": "pnpm --filter @vinapoly/client dev",
