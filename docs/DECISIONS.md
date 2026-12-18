@@ -501,6 +501,9 @@ bãi đậu xe, vào tù...), từng cái một.
 - Mô hình dựng trên ô như một hình vuông 10 x 10 đơn vị (1 đơn vị = 1/10 cạnh ô); bàn cờ đo cỡ ô thật nên mô hình
   vừa khít ô trên mọi màn hình.
 - Tiếp theo (chờ PO chọn): Bãi đậu xe / Lễ hội, Vào tù, rồi các ô khác.
+- **Bãi đậu xe** (`models/Parking.tsx`, PO 2026-12-18): cũng phủ cả ô góc. Sân nhựa có vạch, chữ "BÃI ĐẬU XE"
+  trên sân luôn đứng thẳng, hai ô tô (đỏ, trắng), dãy năm xe máy, chòi gác có thanh chắn ở lối vào, biển P xanh
+  cạnh chòi. Quân đứng giữa sân. Không có chế độ "Lễ hội" (PO: bỏ; engine vốn đã khoá `festival = false`).
 
 **D45. Ô cờ 3D kiểu bàn in (theo ảnh tham khảo của PO).** ⏳ *Chờ PO xem.* PO (18/12) gửi ảnh một bàn 3D khác làm tham
 khảo: làm các ô trước, **chưa làm giữa bàn** (nặng). Chỉ đổi bàn 3D; bàn 2D giữ nguyên như D42.
