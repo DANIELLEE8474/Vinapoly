@@ -1001,3 +1001,86 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
     linear-gradient(#2a2422, #2a2422) 0 0.95em / 100% 0.08em no-repeat,
     repeating-linear-gradient(90deg, transparent 0 0.1em, #2a2422 0.1em 0.17em, transparent 0.17em 0.27em);
 }
+
+/* ---------- 3D tiles (D45): raised plaques with a printed head (number + price), after the PO's reference */
+/* 2D keeps its look: a plain colour strip on land tiles only, no numbers. */
+.band-no, .band-price, .band-label, .band-icon { display: none; }
+.tile:not(.kind-land) .band { display: none; }
+.ring-walls { display: none; }
+
+/* The ring's height, computed once in px on .board (registered, so children inherit a length, not "0.6em" to be
+   read against their own font: the models' layer has another font size and must stand at exactly this height). */
+@property --lift { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.is3d .board { --lift: 0.6em; }
+/* The ring of tiles stands on a raised step; pawns and models stand on it. */
+.is3d .tile { transform: translateZ(var(--lift)); flex-direction: column !important; border-radius: 4px; }
+.is3d .token-layer, .is3d .model-layer { transform: translateZ(var(--lift)); }
+.is3d .ring-walls { display: block; position: absolute; inset: 3px; transform-style: preserve-3d; pointer-events: none; }
+.is3d .ring-walls.well { inset: 0; }
+.is3d .wall { position: absolute; background: linear-gradient(#3a0705, #5c0e0a); }
+.is3d .wall::after { content: ''; position: absolute; inset: 0; border-top: 1px solid rgba(245, 217, 141, 0.55); }
+/* Walls rise (+z) from the board to the tiles' height: hinged on the edge, turned up. */
+.is3d .wall-n { left: 0; right: 0; top: 0; height: var(--lift); transform-origin: top; transform: rotateX(90deg); }
+.is3d .wall-s { left: 0; right: 0; bottom: 0; height: var(--lift); transform-origin: bottom; transform: rotateX(-90deg); }
+.is3d .wall-e { top: 0; bottom: 0; right: 0; width: var(--lift); transform-origin: right; transform: rotateY(90deg); }
+.is3d .wall-w { top: 0; bottom: 0; left: 0; width: var(--lift); transform-origin: left; transform: rotateY(-90deg); }
+/* The middle sits in the well: a touch darker, as if in the shade of the ring. */
+.is3d .board-center { box-shadow: 0 0 0 1px var(--gold), inset 0 0 0 4px rgba(255, 250, 235, 0.35), inset 0 0 60px rgba(90, 45, 10, 0.45); }
+
+/* Every tile's head: the band runs across the top, the tile's number on the left, the price (or what it is) on the right. */
+.is3d .tile .band {
+  order: -1; width: auto !important; height: 1.75em !important; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.3em; padding: 0 0.4em;
+  color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--gold-lo) !important;
+}
+.is3d .tile .band::after { background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.15)); }
+.is3d .band-no, .is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
+.is3d .band-no { font: 700 0.78em/1 var(--font-logo); opacity: 0.85; }
+.is3d .band-no::before { content: '#'; opacity: 0.7; margin-right: 0.05em; }
+.is3d .band-price { font: 800 0.92em/1 var(--font-logo); letter-spacing: 0.02em; }
+.is3d .band-label { font: 800 0.86em/1 var(--font-body); letter-spacing: 0.04em; }
+/* Chance / Khí vận heads carry only their name, centred (the narrow tiles have no room for the number too). */
+.is3d .band-chance, .is3d .band-chest { justify-content: center !important; }
+.is3d .band-chance .band-no, .is3d .band-chest .band-no { display: none; }
+.is3d .band-station { background: linear-gradient(#4b5d78, #34445c); }
+.is3d .band-utility { background: linear-gradient(#2e8197, #1f6476); }
+.is3d .band-tax { background: linear-gradient(#b8892f, #8f6518); }
+.is3d .band-chance { background: linear-gradient(#e06a45, var(--vermilion)); }
+.is3d .band-chest { background: linear-gradient(#2f8c79, var(--jade)); }
+.is3d .band-yellow { color: #3b2a10; text-shadow: none; }
+
+/* The name under the head, bigger and bold; the price lives in the head now. */
+.is3d .tile-body { justify-content: flex-start !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 0.35em 0.3em 0 !important; gap: 0.2em; }
+.is3d .tname { font-size: 1.2em; font-weight: 800; line-height: 1.08; }
+.is3d .tprice { display: none; }
+/* Side columns: the pawns stand on the outer part, so the name keeps to the inner part as in 2D. */
+.is3d .side-left .tname, .is3d .side-right .tname { font-size: 1.04em; }
+.is3d .side-left .tile-body { align-items: flex-end !important; text-align: right !important; padding-left: 34% !important; padding-right: 0.45em !important; }
+.is3d .side-right .tile-body { align-items: flex-start !important; text-align: left !important; padding-right: 34% !important; padding-left: 0.45em !important; }
+/* Chance and Khí vận: the head says what it is, the body is one big medallion. */
+.is3d .kind-chance .tname, .is3d .kind-chest .tname { display: none; }
+.is3d .kind-chance .glyph .icon, .is3d .kind-chest .glyph .icon { width: 2.6em; height: 2.6em; }
+.is3d .kind-chance .tile-body, .is3d .kind-chest .tile-body { justify-content: center !important; padding-bottom: 1.6em !important; }
+.is3d .kind-chance { background: radial-gradient(circle at 50% 45%, rgba(255, 246, 220, 0.95), rgba(255, 246, 220, 0) 60%), linear-gradient(#fbe9c6, #f3d79c); }
+.is3d .kind-chest { background: radial-gradient(circle at 50% 45%, rgba(240, 255, 248, 0.9), rgba(240, 255, 248, 0) 60%), linear-gradient(#e9f3e4, #d3e6cf); }
+.is3d .glyph .icon { width: 1.6em; height: 1.6em; }
+.is3d .owner-mark { width: 1.15em; height: 1.15em; }
+/* Left column: the name keeps to the right (inner) side, so the owner's mark goes to the outer corner with the pawns. */
+.is3d .side-left .owner-mark { right: auto; left: 3px; }
+/* Side columns are short: a bến xe / công ty / thuế icon moves up into the head, next to the number. */
+.is3d .side-left .band-icon, .is3d .side-right .band-icon { display: inline-flex; margin-right: auto; position: relative; z-index: 1; }
+.is3d .band-icon .icon { width: 1.15em; height: 1.15em; }
+.is3d .side-left:not(.kind-chance):not(.kind-chest) .glyph, .is3d .side-right:not(.kind-chance):not(.kind-chest) .glyph { display: none; }
+/* Chance / Khí vận in the side columns: the medallion in the middle of the tile. */
+.is3d .side-left.kind-chance .tile-body, .is3d .side-left.kind-chest .tile-body,
+.is3d .side-right.kind-chance .tile-body, .is3d .side-right.kind-chest .tile-body { align-items: center !important; padding: 0.2em !important; justify-content: center !important; }
+.is3d .side-left.kind-chance .glyph .icon, .is3d .side-left.kind-chest .glyph .icon,
+.is3d .side-right.kind-chance .glyph .icon, .is3d .side-right.kind-chest .glyph .icon { width: 2em; height: 2em; }
+.is3d .side-left .band, .is3d .side-right .band { height: 1.4em !important; }
+
+@media (max-width: 900px) {
+  .is3d .board { --lift: 0.5em; }
+  .is3d .tile .band { height: 1.6em !important; padding: 0 0.25em; }
+  .is3d .band-no { display: none; }
+  .is3d .tname { font-size: 1.05em; }
+}

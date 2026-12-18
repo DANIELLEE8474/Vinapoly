@@ -27,7 +27,7 @@ export function JailModel() {
     <Group className="model-jail">
       {/* The yard: packed earth, with the name painted across it. */}
       <Ground at={[0, 0]} w={2 * H} d={2 * H} mat="m-yard" />
-      <Face w={5.8} h={1.8} className="m-yard-words" tf={`translate3d(-2.75em, 1.35em, 0.04em) rotateZ(${-JAIL_TURN}deg)`}>
+      <Face w={5.8} h={1.8} className="m-yard-words" tf={`translate3d(-2.75em, 1.35em, 0.09em) rotateZ(${-JAIL_TURN}deg)`}>
         <span>NHÀ TÙ</span>
       </Face>
       {/* Perimeter walls; the south wall is split by the gate. */}
