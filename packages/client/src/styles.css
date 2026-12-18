@@ -1167,13 +1167,13 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 }
 .m-signboard { background: #1d5f33; }
 .m-signboard-face {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.06em;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.12em;
   background:
     linear-gradient(#2f8a4e, #1f6b39) 50% 50% / calc(100% - 0.2em) calc(100% - 0.2em) no-repeat,
     #fbfaf4 !important;
 }
-.m-signboard-face .sign-big { font: 800 0.8em/1 var(--font-body); letter-spacing: 0.06em; color: #fff; text-shadow: 0 0.04em 0 rgba(0, 0, 0, 0.35); }
-.m-signboard-face .sign-small { font: 800 0.42em/1 var(--font-body); letter-spacing: 0.22em; color: #ffe27a; }
+.m-signboard-face .sign-big { font: 800 1.45em/1 var(--font-body); letter-spacing: 0.04em; color: #fff; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
+.m-signboard-face .sign-small { font: 800 0.8em/1 var(--font-body); letter-spacing: 0.14em; color: #ffe27a; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
 .m-coach { background: #f2f0ea; }
 .m-coach-side {
   background:

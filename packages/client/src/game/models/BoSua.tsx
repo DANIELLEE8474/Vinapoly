@@ -119,14 +119,14 @@ export function BoSuaModel(): ReactNode {
       <Crate at={[2.6, SHOP_Y + 1.35]} />
       <Crate at={[2.3, SHOP_Y + 1.35]} z={0.32} />
       {/* The big signboard on the roof, on two posts, read from the front and the back. */}
-      {[-1.6, 3.1].map((x) => (
-        <Box key={x} at={[x, SHOP_Y - 0.2, 1.87]} w={0.12} d={0.12} h={0.4} mat="m-steel" />
+      {[-2.1, 3.6].map((x) => (
+        <Box key={x} at={[x, SHOP_Y - 0.2, 1.87]} w={0.14} d={0.14} h={0.35} mat="m-steel" />
       ))}
       <Box
-        at={[0.75, SHOP_Y - 0.2, 2.27]}
-        w={6.6}
-        d={0.14}
-        h={1.45}
+        at={[0.6, SHOP_Y - 0.2, 2.2]}
+        w={8.6}
+        d={0.16}
+        h={2.6}
         mat="m-signboard"
         faces={{
           s: { className: 'm-signboard-face', children: <SignWords /> },
