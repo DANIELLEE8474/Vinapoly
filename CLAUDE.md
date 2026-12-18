@@ -29,9 +29,12 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard).
   Check a model with close-ups at the four turns (spin 0 / 90 / 180 / 270).
 - 3D tiles (D45): the ring is raised by `--lift` (registered `@property` length, set on `.board`, so every layer
-  lifts by the same px); every non-corner tile has a `.band` head with `.band-no` / `.band-price` / `.band-label`
+  lifts by the same px); every non-corner tile has a `.band` head with `.band-price` / `.band-label` (no tile numbers: PO)
   (hidden in 2D, where only land tiles show a plain strip). The board's middle stays flat: PO asked not to build
-  the reference's city centre (too heavy).
+  the reference's city centre (too heavy). Words stay upright at any turn: each tile's `.tile-face` (display:
+  contents in 2D) turns back by -spin and takes the tile's on-screen shape (`.tile` is a size container; `q-odd`
+  swaps cqw / cqh); 3D tile rules key on the on-screen shape `.o-wide` / `.o-tall`, never on `.side-*`; pawns stand
+  by screen direction (`down` / `left` in TokenLayer); the centre and the jail's words turn back too.
 
 ## Tooling (nothing installed system-wide)
 

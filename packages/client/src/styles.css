@@ -909,7 +909,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
    (the button keeps its title, so it is still named for screen readers). */
 .is3d .tile.has-model .tile-body { visibility: hidden; }
 /* Words painted on the ground: whitewash letters, a little worn. */
-.m-yard-words { display: flex; align-items: center; justify-content: center; }
+.m-yard-words { display: flex; align-items: center; justify-content: center; transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .m-yard-words span {
   font: 800 1.22em/1 var(--font-body); letter-spacing: 0.06em; white-space: nowrap;
   color: rgba(255, 248, 232, 0.86);
@@ -1004,7 +1004,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
 /* ---------- 3D tiles (D45): raised plaques with a printed head (number + price), after the PO's reference */
 /* 2D keeps its look: a plain colour strip on land tiles only, no numbers. */
-.band-no, .band-price, .band-label, .band-icon { display: none; }
+.band-price, .band-label, .band-icon { display: none; }
 .tile:not(.kind-land) .band { display: none; }
 .ring-walls { display: none; }
 
@@ -1027,21 +1027,17 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 /* The middle sits in the well: a touch darker, as if in the shade of the ring. */
 .is3d .board-center { box-shadow: 0 0 0 1px var(--gold), inset 0 0 0 4px rgba(255, 250, 235, 0.35), inset 0 0 60px rgba(90, 45, 10, 0.45); }
 
-/* Every tile's head: the band runs across the top, the tile's number on the left, the price (or what it is) on the right. */
+/* Every tile's head: the band runs across the top with the price (or what it is) in the middle; a wide tile's
+   bến xe / công ty / thuế icon sits on its left. */
 .is3d .tile .band {
   order: -1; width: auto !important; height: 1.75em !important; flex: none;
-  display: flex; align-items: center; justify-content: space-between; gap: 0.3em; padding: 0 0.4em;
+  display: flex; align-items: center; justify-content: center; gap: 0.3em; padding: 0 0.4em;
   color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--gold-lo) !important;
 }
 .is3d .tile .band::after { background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.15)); }
-.is3d .band-no, .is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
-.is3d .band-no { font: 700 0.78em/1 var(--font-logo); opacity: 0.85; }
-.is3d .band-no::before { content: '#'; opacity: 0.7; margin-right: 0.05em; }
+.is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
 .is3d .band-price { font: 800 0.92em/1 var(--font-logo); letter-spacing: 0.02em; }
 .is3d .band-label { font: 800 0.86em/1 var(--font-body); letter-spacing: 0.04em; }
-/* Chance / Khí vận heads carry only their name, centred (the narrow tiles have no room for the number too). */
-.is3d .band-chance, .is3d .band-chest { justify-content: center !important; }
-.is3d .band-chance .band-no, .is3d .band-chest .band-no { display: none; }
 .is3d .band-station { background: linear-gradient(#4b5d78, #34445c); }
 .is3d .band-utility { background: linear-gradient(#2e8197, #1f6476); }
 .is3d .band-tax { background: linear-gradient(#b8892f, #8f6518); }
@@ -1053,10 +1049,10 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .is3d .tile-body { justify-content: flex-start !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 0.35em 0.3em 0 !important; gap: 0.2em; }
 .is3d .tname { font-size: 1.2em; font-weight: 800; line-height: 1.08; }
 .is3d .tprice { display: none; }
-/* Side columns: the pawns stand on the outer part, so the name keeps to the inner part as in 2D. */
-.is3d .side-left .tname, .is3d .side-right .tname { font-size: 1.04em; }
-.is3d .side-left .tile-body { align-items: flex-end !important; text-align: right !important; padding-left: 34% !important; padding-right: 0.45em !important; }
-.is3d .side-right .tile-body { align-items: flex-start !important; text-align: left !important; padding-right: 34% !important; padding-left: 0.45em !important; }
+/* Tiles that look wide on screen (the side columns, or the top / bottom rows once the board is turned a quarter):
+   the pawns stand on the left part, the name keeps to the right. */
+.is3d .o-wide .tname { font-size: 1.04em; }
+.is3d .o-wide .tile-body { align-items: flex-end !important; text-align: right !important; padding-left: 34% !important; padding-right: 0.45em !important; }
 /* Chance and Khí vận: the head says what it is, the body is one big medallion. */
 .is3d .kind-chance .tname, .is3d .kind-chest .tname { display: none; }
 .is3d .kind-chance .glyph .icon, .is3d .kind-chest .glyph .icon { width: 2.6em; height: 2.6em; }
@@ -1065,22 +1061,35 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .is3d .kind-chest { background: radial-gradient(circle at 50% 45%, rgba(240, 255, 248, 0.9), rgba(240, 255, 248, 0) 60%), linear-gradient(#e9f3e4, #d3e6cf); }
 .is3d .glyph .icon { width: 1.6em; height: 1.6em; }
 .is3d .owner-mark { width: 1.15em; height: 1.15em; }
-/* Left column: the name keeps to the right (inner) side, so the owner's mark goes to the outer corner with the pawns. */
-.is3d .side-left .owner-mark { right: auto; left: 3px; }
-/* Side columns are short: a bến xe / công ty / thuế icon moves up into the head, next to the number. */
-.is3d .side-left .band-icon, .is3d .side-right .band-icon { display: inline-flex; margin-right: auto; position: relative; z-index: 1; }
+/* Wide tiles: the name keeps to the right, so the owner's mark goes to the left corner with the pawns. */
+.is3d .o-wide .owner-mark { right: auto; left: 3px; }
+/* Wide tiles are short: a bến xe / công ty / thuế icon moves up into the head, the price goes right. */
+.is3d .o-wide .band-icon { display: inline-flex; margin-right: auto; position: relative; z-index: 1; }
 .is3d .band-icon .icon { width: 1.15em; height: 1.15em; }
-.is3d .side-left:not(.kind-chance):not(.kind-chest) .glyph, .is3d .side-right:not(.kind-chance):not(.kind-chest) .glyph { display: none; }
-/* Chance / Khí vận in the side columns: the medallion in the middle of the tile. */
-.is3d .side-left.kind-chance .tile-body, .is3d .side-left.kind-chest .tile-body,
-.is3d .side-right.kind-chance .tile-body, .is3d .side-right.kind-chest .tile-body { align-items: center !important; padding: 0.2em !important; justify-content: center !important; }
-.is3d .side-left.kind-chance .glyph .icon, .is3d .side-left.kind-chest .glyph .icon,
-.is3d .side-right.kind-chance .glyph .icon, .is3d .side-right.kind-chest .glyph .icon { width: 2em; height: 2em; }
-.is3d .side-left .band, .is3d .side-right .band { height: 1.4em !important; }
+.is3d .o-wide:not(.kind-chance):not(.kind-chest) .glyph { display: none; }
+/* Chance / Khí vận on a wide tile: the medallion in the middle. */
+.is3d .o-wide.kind-chance .tile-body, .is3d .o-wide.kind-chest .tile-body { align-items: center !important; padding: 0.2em !important; justify-content: center !important; }
+.is3d .o-wide.kind-chance .glyph .icon, .is3d .o-wide.kind-chest .glyph .icon { width: 2em; height: 2em; }
+.is3d .o-wide .band { height: 1.4em !important; }
 
 @media (max-width: 900px) {
   .is3d .board { --lift: 0.5em; }
   .is3d .tile .band { height: 1.6em !important; padding: 0 0.25em; }
-  .is3d .band-no { display: none; }
   .is3d .tname { font-size: 1.05em; }
 }
+
+/* Upright tiles (PO 2026-12-18): the board turns, each tile's face turns back, so the words always read from the
+   viewer. The face is laid out in the tile's on-screen shape (width and height swap on a quarter turn), read from
+   the tile's own size (a size container). 2D: the face is not a box at all (display: contents). */
+.tile-face { display: contents; }
+.is3d .tile { container-type: size; }
+.is3d .tile-face {
+  display: flex; flex-direction: column; position: absolute; left: 50%; top: 50%; width: 100cqw; height: 100cqh;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--spin)));
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.is3d .tile.q-odd .tile-face { width: 100cqh; height: 100cqw; }
+.is3d .tile-face .tile-body { flex: 1; }
+/* The board's middle turns back too: the decks and the name stay upright. */
+.is3d .board-center .center-inner { transform: rotate(calc(-1 * var(--spin))); transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .is3d .tile-face, .is3d .board-center .center-inner, .m-yard-words { transition: none; } }
