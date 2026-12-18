@@ -1103,7 +1103,23 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   box-shadow: inset 0 0 0.8em rgba(0, 0, 0, 0.45) !important;
 }
 .m-paint { background: rgba(250, 248, 238, 0.92); box-shadow: none !important; }
-.m-lot-words span { font-size: 0.72em !important; letter-spacing: 0.04em; color: rgba(255, 250, 235, 0.9) !important; }
+.m-lot-words { flex-direction: column; gap: 0.12em; }
+.m-lot-words span { font-size: 0.98em !important; letter-spacing: 0.05em; color: rgba(255, 250, 235, 0.92) !important; }
+.m-lot-words small {
+  font: 800 0.66em/1 var(--font-body); letter-spacing: 0.16em; color: #f2c94c;
+  border-top: 0.06em solid #f2c94c; border-bottom: 0.06em solid #f2c94c; padding: 0.1em 0.25em 0.06em 0.41em;
+}
+.m-bumper { background: #2b2b2d; }
+.m-glass-side { background: linear-gradient(90deg, #2c3d47 0 6%, #9fbfd2 6% 46%, #2c3d47 46% 52%, #8fb0c4 52% 94%, #2c3d47 94%) !important; }
+.m-bike-front { background: radial-gradient(circle at 50% 30%, #fff6c8 0 0.07em, transparent 0.09em), var(--paint) !important; }
+.m-soil { background: radial-gradient(rgba(0, 0, 0, 0.25) 0.04em, transparent 0.06em) 0 0 / 0.25em 0.25em, #5b3f28 !important; }
+.m-trunk { background: linear-gradient(90deg, #6b4a2f, #4a3220); }
+.m-leaf {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.16) 0.06em, transparent 0.1em) 0 0 / 0.32em 0.32em,
+    radial-gradient(rgba(0, 0, 0, 0.18) 0.07em, transparent 0.11em) 0.15em 0.12em / 0.4em 0.4em,
+    linear-gradient(#4f9a4a, #3a7a3a);
+}
 .m-kerb { background: repeating-linear-gradient(90deg, #d9d4c8 0 0.8em, #b9b2a3 0.8em 0.84em); }
 .m-kerb-top { background: linear-gradient(#eeeae0, #d9d4c8) !important; }
 .m-tyre { background: radial-gradient(circle at 50% 50%, #6b6b6b 0 18%, #1d1c1b 22%); }
