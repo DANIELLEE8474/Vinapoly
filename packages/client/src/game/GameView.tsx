@@ -552,9 +552,69 @@ export function GameView(props: GameViewProps) {
     </div>
   );
 
+  // The players' cards: in the side column on the 2D board; on the 3D board (PO 2026-12-20, as the Katan table's
+  // medallions) a compact strip floating over the board's far edge, so the board can take the room.
+  const playerCards = (
+    <>
+          {view.players.map((p) => {
+        const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);
+        return (
+          <div
+            key={p.id}
+            className={`pcard${p.id === view.turn.current ? ' current' : ''}${p.bankrupt ? ' out' : ''}${p.id === me ? ' me' : ''}`}
+            style={{ borderColor: playerColor(p.id) }}
+            onClick={() => props.onPickPlayer?.(p.id)}
+          >
+            <div className="pc-head">
+              <span className="token" style={{ background: playerColor(p.id) }} />
+              <b>{name(p.id)}</b>
+              {props.bots?.includes(p.id) && <span className="tag">bot</span>}
+              {p.id === me && <span className="tag">bạn</span>}
+              {p.inJail && <span className="tag warn">trong tù</span>}
+              {p.bankrupt && <span className="tag">phá sản</span>}
+              <span className="cash">{money(p.cash)}</span>
+            </div>
+
+            {!p.bankrupt && (
+              <div className="pc-tiles">
+                {tiles.map((t) => (
+                  <span
+                    key={t}
+                    className={`land-chip${view.props[t].mortgaged ? ' mortgaged' : ''}`}
+                    title={view.props[t].mortgaged ? `${tileName(t)} (thế chấp)` : tileName(t)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelected(t);
+                    }}
+                  >
+                    <span
+                      className="mini"
+                      style={{ background: BOARD[t].kind === 'land' ? undefined : '#666' }}
+                      data-group={BOARD[t].kind === 'land' ? (BOARD[t] as { group: string }).group : undefined}
+                    >
+                      {view.props[t].houses ? (view.props[t].houses === 5 ? 'K' : view.props[t].houses) : ''}
+                    </span>
+                    <span className="land-name">{tileName(t)}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+            {!p.bankrupt && (
+              <div className="pc-foot">
+                {p.jailCards.length > 0 && <span className="tag">thẻ ra tù ×{p.jailCards.length}</span>}
+                <span className="worth">Tài sản {money(worth(p.id))}</span>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+
   return (
-    <div className="game">
+    <div className={`game${is3d ? ' g3d' : ''}`}>
       <div className="board-wrap">
+        {is3d && <div className="pstrip">{playerCards}</div>}
         <ViewSwitch where="top" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} pieces={pieces} onPieces={setPieces} />
         <Board
           view={view}
@@ -578,58 +638,7 @@ export function GameView(props: GameViewProps) {
         <div className="side-scroll">
           <ViewSwitch where="side" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} pieces={pieces} onPieces={setPieces} />
           {props.topRight}
-          {view.players.map((p) => {
-            const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);
-            return (
-              <div
-                key={p.id}
-                className={`pcard${p.id === view.turn.current ? ' current' : ''}${p.bankrupt ? ' out' : ''}${p.id === me ? ' me' : ''}`}
-                style={{ borderColor: playerColor(p.id) }}
-                onClick={() => props.onPickPlayer?.(p.id)}
-              >
-                <div className="pc-head">
-                  <span className="token" style={{ background: playerColor(p.id) }} />
-                  <b>{name(p.id)}</b>
-                  {props.bots?.includes(p.id) && <span className="tag">bot</span>}
-                  {p.id === me && <span className="tag">bạn</span>}
-                  {p.inJail && <span className="tag warn">trong tù</span>}
-                  {p.bankrupt && <span className="tag">phá sản</span>}
-                  <span className="cash">{money(p.cash)}</span>
-                </div>
-
-                {!p.bankrupt && (
-                  <div className="pc-tiles">
-                    {tiles.map((t) => (
-                      <span
-                        key={t}
-                        className={`land-chip${view.props[t].mortgaged ? ' mortgaged' : ''}`}
-                        title={view.props[t].mortgaged ? `${tileName(t)} (thế chấp)` : tileName(t)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelected(t);
-                        }}
-                      >
-                        <span
-                          className="mini"
-                          style={{ background: BOARD[t].kind === 'land' ? undefined : '#666' }}
-                          data-group={BOARD[t].kind === 'land' ? (BOARD[t] as { group: string }).group : undefined}
-                        >
-                          {view.props[t].houses ? (view.props[t].houses === 5 ? 'K' : view.props[t].houses) : ''}
-                        </span>
-                        <span className="land-name">{tileName(t)}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {!p.bankrupt && (
-                  <div className="pc-foot">
-                    {p.jailCards.length > 0 && <span className="tag">thẻ ra tù ×{p.jailCards.length}</span>}
-                    <span className="worth">Tài sản {money(worth(p.id))}</span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {!is3d && playerCards}
           <div className="bankinfo">
             Ngân hàng: {view.bank.houses} nhà · {view.bank.hotels} khách sạn
             {view.init.options.freeParkingPot && <> · Hũ {money(view.pot)}</>}

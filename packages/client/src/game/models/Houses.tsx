@@ -17,33 +17,37 @@ export interface TileBox {
   band: number;
 }
 
-const HOUSE_W = 0.82;
-const HOUSE_STEP = 1.25;
+// Sized to the narrow (tall on screen) tile: four in a row fill its band. PO 2026-12-20: bigger, they were hard to
+// see; tall walls and roofs read best under the board's tilt.
+const HOUSE_W = 0.95;
+const HOUSE_STEP = 1.2;
+/** Wide tiles have twice the room along the band: their buildings are drawn this much bigger. */
+const WIDE_GROW = 1.3;
 
 /** One house: walls with a door and a window on the front, a gable roof with the ridge across the screen. */
 function House({ x }: { x: number }) {
-  const d = 0.82;
-  const h = 0.7;
+  const d = 0.95;
+  const h = 0.95;
   return (
     <Group at={[x, 0, 0]} className="m-built">
       <Ground at={[0.12, 0.1]} w={HOUSE_W + 0.25} d={d + 0.2} mat="m-house-shadow" />
       <Box at={[0, 0, 0]} w={HOUSE_W} d={d} h={h} mat="m-house" faces={{ s: { className: 'm-house-front' } }} />
-      <GableRoof at={[0, 0, h]} w={HOUSE_W} d={d} rh={0.55} o={0.1} mat="m-house-roof" gable="m-house" />
+      <GableRoof at={[0, 0, h]} w={HOUSE_W} d={d} rh={0.72} o={0.1} mat="m-house-roof" gable="m-house" />
     </Group>
   );
 }
 
 /** The hotel: a long block with two rows of lit windows, a red-tiled roof and a gold sign over the door. */
 function Hotel({ wide }: { wide: boolean }) {
-  const w = wide ? 3.6 : 3.3;
-  const d = 1.15;
-  const h = 1.35;
+  const w = wide ? 3.6 : 4.1;
+  const d = 1.3;
+  const h = 1.75;
   return (
     <Group className="m-built">
       <Ground at={[0.15, 0.12]} w={w + 0.3} d={d + 0.25} mat="m-house-shadow" />
       <Box at={[0, 0, 0]} w={w} d={d} h={h} mat="m-hotel" faces={{ s: { className: 'm-hotel-front' }, n: { className: 'm-hotel-front' } }} />
-      <GableRoof at={[0, 0, h]} w={w} d={d} rh={0.6} o={0.14} mat="m-hotel-roof" gable="m-hotel" />
-      <Box at={[0, d / 2 + 0.04, 0.95]} w={1.2} d={0.08} h={0.3} mat="m-hotel-sign" />
+      <GableRoof at={[0, 0, h]} w={w} d={d} rh={0.75} o={0.14} mat="m-hotel-roof" gable="m-hotel" />
+      <Box at={[0, d / 2 + 0.04, 1.25]} w={1.4} d={0.08} h={0.34} mat="m-hotel-sign" />
     </Group>
   );
 }
@@ -64,17 +68,18 @@ export function TileBuildings({ n, color, box, set = null }: { n: number; color:
   if (!n) return null;
   // The band's middle, from the tile's centre, towards the top of the screen.
   const y = -(box.h / 2 - box.band / 2);
+  const grow = box.w > box.h ? WIDE_GROW : 1;
   return (
     <div className="m-group m-upright" style={{ '--c': color } as CSSProperties}>
-      <Group at={[0, y, 0]}>
+      <Group at={[0, y, 0]} scale={grow}>
         {set ? (
           n === 5 ? (
-            <SetPiece key="hotel" model={set.hotel} color={color} shadow={[3.4, 1.6]} />
+            <SetPiece key="hotel" model={set.hotel} color={color} shadow={[4.2, 1.8]} />
           ) : (
             Array.from({ length: n }, (_, k) => <SetPiece key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} model={set.house} color={color} shadow={[1.2, 1.1]} />)
           )
         ) : n === 5 ? (
-          <Hotel key="hotel" wide={box.w > box.h} />
+          <Hotel key="hotel" wide={grow > 1} />
         ) : (
           Array.from({ length: n }, (_, k) => <House key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} />)
         )}

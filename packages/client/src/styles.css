@@ -863,6 +863,35 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .float-panel .dice3d { width: min(100%, 15em); height: 7em; }
 }
 
+/* ---------- 3D table layout (PO 2026-12-20, after the Katan table: the board takes the room, the players float as
+   compact medallions over its far edge, the side column keeps only the own HUD and the turn's log) */
+.board-wrap { position: relative; }
+.pstrip {
+  position: absolute; top: 2px; left: 0; right: 0; z-index: 12; pointer-events: none;
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 8px;
+}
+.pstrip .pcard {
+  pointer-events: auto; padding: 5px 12px 5px 9px; font-size: 0.9em; border-radius: 999px; border-left-width: 4px;
+  background: rgba(32, 8, 5, 0.78); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.pstrip .pcard.me { background: linear-gradient(180deg, rgba(110, 72, 20, 0.85), rgba(60, 30, 8, 0.85)); }
+.pstrip .pc-head { flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
+.pstrip .pc-head .token { width: 1.2em; height: 1.2em; }
+.pstrip .pc-head .cash { margin-left: 6px; font-size: 1.05em; }
+.pstrip .pc-tiles, .pstrip .pc-foot { display: none; }
+.pstrip .pcard.current::before { top: -0.85em; right: 50%; transform: translateX(50%); }
+@media (min-width: 901px) {
+  .game.g3d { grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding-top: 6px; }
+  /* A softer perspective: the near edge grows less, so the board can fill more of the column without spilling. */
+  .board-stage.is3d { height: calc(100vh - 20px); perspective: 2400px; perspective-origin: 50% 34%; }
+  .is3d .board { --size: min((100cqi - 12px) * 0.86, (100vh - 20px) * 1.06); transform: translateY(-7%) rotateX(var(--tilt)) rotateZ(var(--spin)); }
+  .g3d .side { height: calc(100vh - 20px); top: 6px; }
+}
+@media (max-width: 900px) {
+  /* Phones: the strip scrolls sideways above the board instead of floating over it. */
+  .pstrip { position: static; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 8px 4px 4px; scrollbar-width: none; }
+}
+
 /* ---------- 3D models on the board (D44): CSS 3D faces from game/models/kit.tsx, only on the 3D board */
 .model-layer { position: absolute; inset: 3px; pointer-events: none; transform-style: preserve-3d; }
 .glb-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

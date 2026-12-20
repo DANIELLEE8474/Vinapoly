@@ -4,6 +4,7 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
 `packages/engine` (pure rules), `packages/server` (rooms/WebSocket), `packages/client` (React/Vite),
 `packages/e2e` (Playwright). The user is the PO and writes in Vietnamese; UI text is Vietnamese.
 
+- Git (PO 2026-12-20): commit and push straight to `dev`, no branch or PR (the PO deploys from `main`).
 - Rules source of truth: `docs/RULES.md` (exported from the PO's Claude Doc). Open questions are decided
   without asking and logged in `docs/DECISIONS.md` (D1, D2, ...); add new ones there.
 - Architecture is modelled on the PO's other repo `../Catan` (pure engine + seeded RNG + replay, authoritative
@@ -38,6 +39,9 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   repo (`../Catan` `client/public/assets/models/<set>-settlement.glb` = house, `<set>-capital.glb` = hotel; Y-up, meshopt,
   `player...` materials tinted with the owner's colour via `Glb tint`); only the model files are taken, never code.
   Trial: chosen on the 3D board ("Nhà: ..."), localStorage `vinapoly.pieces`, one set (Phố Hội) for every owner.
+- 3D table layout (D54, after the Katan table): on the 3D board the players' cards are a compact strip `.pstrip`
+  floating over the board's far edge (`playerCards` in GameView; 2D keeps them in the side column), the side column is
+  300px (`.game.g3d`, desktop only: keep 3D layout rules inside `@media (min-width: 901px)`, the phone layout is one column).
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

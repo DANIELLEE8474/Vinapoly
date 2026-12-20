@@ -601,3 +601,15 @@ làm thử"):
   (lưu trên máy, `vinapoly.pieces`), áp cho mọi chủ đất. Khi có cửa hàng thì mỗi người chơi mang bộ mình đã mua.
 - Lưu ý: lớp WebGL luôn vẽ đè lên DOM, nên nhà của bộ có thể che một phần quân cờ / ô góc đứng ngay sau nó.
 (`client game/pieceSets.ts`, `models/Houses.tsx`, `models/GlbLayer.tsx`, `models/kit.tsx`, `GameView.tsx`)
+
+**D54. Bố cục bàn 3D theo bàn Katan; nhà to hơn.** Theo PO (20/12/2026: "mấy căn nhà có vẻ quá nhỏ, khó nhìn, có thể
+do bố cục thông tin người chơi; xem repo Catan rồi làm theo"). Bàn Katan chiếm trọn màn hình, thông tin nổi gọn trên
+mép bàn. Tự chốt, chỉ cho bàn 3D (bàn 2D giữ nguyên):
+- Thẻ người chơi thành **dải huy hiệu gọn** (chấm màu, tên, tag, tiền; nhãn ĐANG ĐI) nổi trên mép xa của bàn; đất của
+  từng người xem ở ví của mình / thẻ ô. Cột phải hẹp lại (340 → 300px), chỉ còn nút xem, ngân hàng, diễn biến lượt và ví.
+  Điện thoại: dải cuộn ngang trên bàn.
+- Bàn to hơn (~15%): sân khấu cao gần trọn màn hình, phối cảnh dịu hơn (1700 → 2400px) nên mép gần phóng ít hơn và
+  bàn dùng được 86% bề ngang cột (trước 80%) mà không tràn.
+- Nhà / khách sạn tự thân to hơn: nhà cao 0,95 (trước 0,7), mái cao hơn, rộng 0,95; khách sạn 4,1 × 1,3 × 1,75; ô
+  ngang (gấp đôi chỗ dọc dải) vẽ nhà to thêm 1,3 lần (`WIDE_GROW`). Bộ Phố Hội to theo (khách sạn 4,3 → 4,9).
+(`client GameView.tsx` `playerCards` / `.pstrip`, `styles.css`, `models/Houses.tsx`, `models/kit.tsx Group scale`, `pieceSets.ts`)

@@ -42,9 +42,25 @@ export function Face({
 }
 
 /** A group of parts at a point, turned about z (radians are not used: degrees, clockwise seen from above). */
-export function Group({ at = [0, 0, 0], turn = 0, children, className = '' }: { at?: [number, number, number]; turn?: number; children: ReactNode; className?: string }) {
+export function Group({
+  at = [0, 0, 0],
+  turn = 0,
+  scale = 1,
+  children,
+  className = '',
+}: {
+  at?: [number, number, number];
+  turn?: number;
+  /** Uniform size of everything in the group. */
+  scale?: number;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={`m-group ${className}`} style={{ transform: `translate3d(${em(at[0])}, ${em(at[1])}, ${em(at[2])}) rotateZ(${turn}deg)` }}>
+    <div
+      className={`m-group ${className}`}
+      style={{ transform: `translate3d(${em(at[0])}, ${em(at[1])}, ${em(at[2])}) rotateZ(${turn}deg)${scale !== 1 ? ` scale3d(${scale}, ${scale}, ${scale})` : ''}` }}
+    >
       {children}
     </div>
   );
