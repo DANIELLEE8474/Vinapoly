@@ -46,6 +46,9 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   own HUD a bar along the foot, turn log bottom-left); the board's place is `--board-y` / `--size`. Zoom and pan
   (`game/zoom3d.ts`: wheel, +/- buttons `.zoom-ctl`, drag; a drag never clicks a tile) via `--zoom` / `--pan-x` /
   `--pan-y` in `.is3d .board`'s transform.
+  D56: the 3D board is a rectangle: the tiles of the axis running up the screen are `STRETCH` (1.3) deeper, corners stay
+  square; rows / columns come from `boardTracks(is3d, quarter)` (grid templates inline, `--board-w` / `--board-h`), so
+  any position on the board must use those tracks (`trackPos(k, f, tracks)`), never assume a square.
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

@@ -22,7 +22,7 @@ export interface TileBox {
 const HOUSE_W = 0.95;
 const HOUSE_STEP = 1.2;
 /** Wide tiles have twice the room along the band: their buildings are drawn this much bigger. */
-const WIDE_GROW = 1.3;
+const WIDE_GROW = 1.15;
 
 /** One house: walls with a door and a window on the front, a gable roof with the ridge across the screen. */
 function House({ x }: { x: number }) {

@@ -15,14 +15,25 @@ const GlbLayer = lazy(() => import('./models/GlbLayer'));
 
 // Grid tracks of the 11x11 board (see .board in styles.css): deep outer ring, 9 tiles between, 2px gaps.
 const TRACKS = [1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.9];
-const TRACK_SUM = TRACKS.reduce((a, b) => a + b, 0);
 const GAP_PX = 2;
+/** D56: on the 3D board the tiles of the two columns that look wide on screen (the left and right sides as seen) are
+ *  this much deeper, so the tilt does not squash their name under the buildings; the board is a rectangle, the
+ *  corners stay square (the corner models fill them). Which axis it is follows the turn. */
+export const STRETCH = 1.3;
+const STRETCHED = TRACKS.map((t, k) => (k === 0 || k === TRACKS.length - 1 ? t : t * STRETCH));
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
-/** CSS position at fraction `f` across grid track `k` (1-based), relative to the token layer. */
-function trackPos(k: number, f: number): string {
-  const before = TRACKS.slice(0, k - 1).reduce((a, b) => a + b, 0);
-  const frac = (before + TRACKS[k - 1] * f) / TRACK_SUM;
-  return `(100% - ${GAP_PX * (TRACKS.length - 1)}px) * ${frac.toFixed(5)} + ${(k - 1) * GAP_PX}px`;
+/** The board's row and column tracks: on the 3D board the axis that runs up the screen is stretched. */
+export function boardTracks(is3d: boolean, quarter: number): { rows: number[]; cols: number[] } {
+  if (!is3d) return { rows: TRACKS, cols: TRACKS };
+  return quarter % 2 === 0 ? { rows: STRETCHED, cols: TRACKS } : { rows: TRACKS, cols: STRETCHED };
+}
+
+/** CSS position at fraction `f` across grid track `k` (1-based) of `tracks`, relative to the token layer. */
+function trackPos(k: number, f: number, tracks: number[] = TRACKS): string {
+  const before = sum(tracks.slice(0, k - 1));
+  const frac = (before + tracks[k - 1] * f) / sum(tracks);
+  return `(100% - ${GAP_PX * (tracks.length - 1)}px) * ${frac.toFixed(5)} + ${(k - 1) * GAP_PX}px`;
 }
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,6 +136,9 @@ function TokenLayer({
   const left: [number, number] = [-down[1], down[0]];
   const alive = players.filter((p) => !p.bankrupt);
   const { shown, hops } = pawns;
+  const tr = boardTracks(!!unit, quarter);
+  const colPos = (k: number, f: number) => trackPos(k, f, tr.cols);
+  const rowPos = (k: number, f: number) => trackPos(k, f, tr.rows);
 
   // Tokens sharing a tile stand side by side, up to three a row.
   const byTile = new Map<number, PlayerId[]>();
@@ -158,18 +172,18 @@ function TokenLayer({
         const toward = side === 'corner' || !wide ? down : left;
         const reach = side === 'corner' ? 0.36 : wide ? 0.3 : 0.32;
         const [x, y] = spot
-          ? [`${trackPos(col, 0.5)} + ${spot[0]}em`, `${trackPos(row, 0.5)} + ${spot[1]}em`]
+          ? [`${colPos(col, 0.5)} + ${spot[0]}em`, `${rowPos(row, 0.5)} + ${spot[1]}em`]
           : unit
             ? [
-                `${trackPos(col, 0.5 + reach * toward[0] + (wide ? 0.12 * down[0] : 0))}`,
-                `${trackPos(row, 0.5 + reach * toward[1] + (wide ? 0.12 * down[1] : 0))}`,
+                `${colPos(col, 0.5 + reach * toward[0] + (wide ? 0.12 * down[0] : 0))}`,
+                `${rowPos(row, 0.5 + reach * toward[1] + (wide ? 0.12 * down[1] : 0))}`,
               ]
             : {
-                bottom: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.5em`],
-                top: [trackPos(col, 0.5), `${trackPos(row, 0)} + 2.6em`],
-                left: [trackPos(col, 0.2), `${trackPos(row, 0.5)} + 1em`],
-                right: [trackPos(col, 0.8), `${trackPos(row, 0.5)} + 1em`],
-                corner: [trackPos(col, 0.5), `${trackPos(row, 1)} - 0.4em`],
+                bottom: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.5em`],
+                top: [colPos(col, 0.5), `${rowPos(row, 0)} + 2.6em`],
+                left: [colPos(col, 0.2), `${rowPos(row, 0.5)} + 1em`],
+                right: [colPos(col, 0.8), `${rowPos(row, 0.5)} + 1em`],
+                corner: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.4em`],
               }[side];
         return (
           <div
@@ -296,6 +310,18 @@ export function Board({
   const quarter = is3d ? ((Math.round(spin / 90) % 4) + 4) % 4 : 0;
   const unit = useModelUnit(boardRef, is3d, quarter);
   const zoom = useBoardZoom(stageRef, is3d);
+  const tracks = boardTracks(is3d, quarter);
+  const colPos = (k: number) => trackPos(k, 0.5, tracks.cols);
+  const rowPos = (k: number) => trackPos(k, 0.5, tracks.rows);
+  const fr = (t: number[]) => t.map((x) => `${x}fr`).join(' ');
+  const boardStyle = is3d
+    ? ({
+        gridTemplateColumns: fr(tracks.cols),
+        gridTemplateRows: fr(tracks.rows),
+        '--board-w': sum(tracks.cols) / sum(TRACKS),
+        '--board-h': sum(tracks.rows) / sum(TRACKS),
+      } as CSSProperties)
+    : undefined;
   const quarterOdd = quarter % 2 === 1;
   return (
     <div
@@ -311,7 +337,7 @@ export function Board({
       }
       {...(is3d ? zoom.handlers : {})}
     >
-      <div className="board" ref={boardRef}>
+      <div className={`board${quarterOdd ? ' q-odd' : ''}`} ref={boardRef} style={boardStyle}>
         {is3d && (
           // The board's thickness: four lacquered sides hanging under its edges.
           <>
@@ -383,7 +409,7 @@ export function Board({
             {TILE_MODELS.map((m) => {
               const { row, col } = cellOf(m.tile);
               return (
-                <div key={m.tile} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
+                <div key={m.tile} className="model-spot" style={{ left: `calc(${colPos(col)})`, top: `calc(${rowPos(row)})` }}>
                   <PlacedModel m={m} />
                 </div>
               );
@@ -395,7 +421,7 @@ export function Board({
               const { row, col, side } = cellOf(i);
               const wide = (side === 'left' || side === 'right') !== quarterOdd;
               return (
-                <div key={`b${i}`} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
+                <div key={`b${i}`} className="model-spot" style={{ left: `calc(${colPos(col)})`, top: `calc(${rowPos(row)})` }}>
                   <TileBuildings n={ps.houses} color={playerColor(ps.owner)} box={wide ? unit.wide : unit.tall} set={pieces} />
                 </div>
               );

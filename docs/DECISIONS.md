@@ -626,3 +626,14 @@ Nay trên máy tính, ở bàn 3D (bàn 2D và điện thoại giữ bố cục 
   `--pan-x` / `--pan-y` trong transform của `.board`, nên ô vẫn là nút bấm thật và lớp WebGL đi theo. Ở 2,6x một căn nhà
   to gần bằng quân cờ.
 (`client game/zoom3d.ts`, `Board.tsx`, `styles.css`)
+
+**D56. Bàn 3D hình chữ nhật: ô hai bên sâu hơn.** Theo PO (20/12/2026: "khi có khách sạn, những ô đất phía trái và phải
+bị đè tên đất, làm cho đẹp hơn; cũng không cần giữa bàn phải là hình vuông"). Hai cột ô nhìn ngang trên màn hình bị
+bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải màu lấn xuống tên ô. Tự chốt:
+- Trên bàn 3D, các ô của trục chạy lên màn hình sâu hơn **1,3 lần** (`STRETCH` trong `Board.tsx`); bàn và phần giữa
+  thành hình chữ nhật, bốn ô góc vẫn vuông (mô hình góc giữ nguyên). Xoay 90° thì đổi trục kéo dài (`boardTracks`), bề
+  rộng / chiều cao bàn chuyển mượt cùng lúc xoay. Quân, mô hình, nhà tính chỗ theo lưới đó; phần giữa bàn xếp theo
+  hình trên màn hình (`.board.q-odd`).
+- Nhà trên ô ngang chỉ to thêm 1,15 lần (trước 1,3) để không sâu quá dải màu. Bàn 2D vẫn vuông như cũ.
+- Cỡ bàn tính lại theo chiều sâu mới, để mép gần nằm trên thanh ví (máy tính) và nút phóng nằm dưới bàn (điện thoại).
+(`client Board.tsx`, `styles.css`, `models/Houses.tsx`)
