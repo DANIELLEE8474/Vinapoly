@@ -1,5 +1,5 @@
 // Bắt đầu (D51, simplified D58 by the PO 2026-12-20): the go corner is a chequered black-and-white square, like a
-// race's start, with "BẮT ĐẦU" on a red plate in its middle. The words turn back against the board's turn (the tile
+// race's start, with "BẮT ĐẦU" in white on a black plate in its middle. The words turn back against the board's turn (the tile
 // is square), so they always read.
 // Units: a tenth of the tile's side (the tile is 10 x 10).
 import type { ReactNode } from 'react';

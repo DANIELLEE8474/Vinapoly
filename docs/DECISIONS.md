@@ -649,5 +649,5 @@ bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải
 
 ## D58 - Ô Bắt đầu chỉ còn ô caro (PO 2026-12-20)
 - Bỏ cổng chào, cột Km 0, chậu hoa, mũi tên và chữ "+50K". Ô Bắt đầu trên bàn 3D giờ là một ô caro đen trắng, ở giữa
-  có tấm biển đỏ viền vàng ghi "BẮT ĐẦU". Tấm biển luôn quay về phía người xem nên đọc được ở mọi góc xoay.
+  có tấm biển nền đen viền trắng, chữ "BẮT ĐẦU" màu trắng (PO đổi từ biển đỏ chữ vàng). Tấm biển luôn quay về phía người xem nên đọc được ở mọi góc xoay.
 (`client models/BatDau.tsx`, `styles.css`)
