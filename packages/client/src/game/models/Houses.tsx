@@ -1,5 +1,5 @@
 // Houses and hotels on the 3D board (D52): small CSS 3D buildings in the owner's colour (--c, like their pawn and
-// the 2D icons), standing on the tile's head band as on a printed board. The band is always at the tile's top on
+// the 2D icons), standing in the tile's body under its head band (D57). The band is always at the tile's top on
 // screen (the tile's face turns back against the board's turn, D45), so the row is built in screen axes inside a
 // group turned back by -spin: x to the right on screen, y towards the viewer. A building rises out of the band
 // when it is built (`.m-built`).
@@ -21,15 +21,13 @@ export interface TileBox {
 // see; tall walls and roofs read best under the board's tilt.
 const HOUSE_W = 0.95;
 const HOUSE_STEP = 1.2;
-/** Wide tiles have twice the room along the band: their buildings are drawn this much bigger. */
-const WIDE_GROW = 1.15;
 
 /** One house: walls with a door and a window on the front, a gable roof with the ridge across the screen. */
-function House({ x }: { x: number }) {
+function House({ x, y = 0 }: { x: number; y?: number }) {
   const d = 0.95;
   const h = 0.95;
   return (
-    <Group at={[x, 0, 0]} className="m-built">
+    <Group at={[x, y, 0]} className="m-built">
       <Ground at={[0.12, 0.1]} w={HOUSE_W + 0.25} d={d + 0.2} mat="m-house-shadow" />
       <Box at={[0, 0, 0]} w={HOUSE_W} d={d} h={h} mat="m-house" faces={{ s: { className: 'm-house-front' } }} />
       <GableRoof at={[0, 0, h]} w={HOUSE_W} d={d} rh={0.72} o={0.1} mat="m-house-roof" gable="m-house" />
@@ -53,9 +51,9 @@ function Hotel({ wide }: { wide: boolean }) {
 }
 
 /** A building set's model (D53) rising out of the band, with the same soft shadow as the CSS ones. */
-function SetPiece({ x = 0, model, color, shadow }: { x?: number; model: PieceSet['house'] & { hide?: string[] }; color: string; shadow: [number, number] }) {
+function SetPiece({ x = 0, y = 0, model, color, shadow }: { x?: number; y?: number; model: PieceSet['house'] & { hide?: string[] }; color: string; shadow: [number, number] }) {
   return (
-    <Group at={[x, 0, 0]} className="m-built">
+    <Group at={[x, y, 0]} className="m-built">
       <Ground at={[0.1, 0.1]} w={shadow[0]} d={shadow[1]} mat="m-house-shadow" />
       {/* Keyed by colour: a traded tile repaints its building (the WebGL layer reads the tint once). */}
       <Glb key={color} src={model.src} scale={model.scale} turn={model.turn} tint={color} hide={model.hide} />
@@ -63,25 +61,48 @@ function SetPiece({ x = 0, model, color, shadow }: { x?: number; model: PieceSet
   );
 }
 
-/** The buildings on one owned tile; `n` = 1..4 houses, 5 = a hotel. Placed at the tile's centre by Board. */
+/** The buildings on one owned tile; `n` = 1..4 houses, 5 = a hotel. Placed at the tile's centre by Board.
+ *  D57 (PO 2026-12-20): they stand in the tile's body under the band (which then shows the land's name): a tall tile
+ *  takes its houses two by two, a wide tile in a row; both sized to the room the body leaves. */
 export function TileBuildings({ n, color, box, set = null }: { n: number; color: string; box: TileBox; set?: PieceSet | null }): ReactNode {
   if (!n) return null;
-  // The band's middle, from the tile's centre, towards the top of the screen.
-  const y = -(box.h / 2 - box.band / 2);
-  const grow = box.w > box.h ? WIDE_GROW : 1;
+  const wide = box.w > box.h;
+  // The body's middle, from the tile's centre (the band takes the top of the tile on screen).
+  const bodyH = box.h - box.band;
+  const y = box.band / 2;
+  // Room for the row (wide: 4 across, tall: 2 across and 2 deep), never bigger than 1.6x the band-sized houses.
+  const across = wide ? 4 : 2;
+  const deep = wide ? 1 : 2;
+  const grow = Math.min(1.6, (box.w * 0.84) / (across * HOUSE_STEP), (bodyH * 0.8) / (deep * HOUSE_STEP));
+  const spot = (k: number): [number, number] => {
+    if (wide || n === 1) return [(k - (n - 1) / 2) * HOUSE_STEP, 0];
+    // Two by two: the back pair first (further on screen), the third and fourth in front.
+    const row = n <= 2 ? 0 : k < 2 ? -0.5 : 0.5;
+    const inRow = n <= 2 ? n : k < 2 ? 2 : n - 2;
+    const j = k < 2 ? k : k - 2;
+    return [(j - (inRow - 1) / 2) * HOUSE_STEP, row * HOUSE_STEP];
+  };
+  // The hotel fills the body's width (the CSS one is 4.1 long at scale 1).
+  const hotelGrow = Math.min(grow * 1.15, (box.w * 0.86) / 4.3);
   return (
     <div className="m-group m-upright" style={{ '--c': color } as CSSProperties}>
-      <Group at={[0, y, 0]} scale={grow}>
+      <Group at={[0, y, 0]} scale={n === 5 ? hotelGrow : grow}>
         {set ? (
           n === 5 ? (
             <SetPiece key="hotel" model={set.hotel} color={color} shadow={[4.2, 1.8]} />
           ) : (
-            Array.from({ length: n }, (_, k) => <SetPiece key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} model={set.house} color={color} shadow={[1.2, 1.1]} />)
+            Array.from({ length: n }, (_, k) => {
+              const [x, yy] = spot(k);
+              return <SetPiece key={k} x={x} y={yy} model={set.house} color={color} shadow={[1.2, 1.1]} />;
+            })
           )
         ) : n === 5 ? (
-          <Hotel key="hotel" wide={grow > 1} />
+          <Hotel key="hotel" wide={wide} />
         ) : (
-          Array.from({ length: n }, (_, k) => <House key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} />)
+          Array.from({ length: n }, (_, k) => {
+            const [x, yy] = spot(k);
+            return <House key={k} x={x} y={yy} />;
+          })
         )}
       </Group>
     </div>

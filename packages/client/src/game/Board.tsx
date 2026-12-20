@@ -157,38 +157,51 @@ function TokenLayer({
         let dx = ((k % 3) - (perRow - 1) / 2) * 1.15;
         let dy = (Math.floor(k / 3) - (rows - 1) / 2) * 1.1;
         const { row, col, side } = cellOf(tile);
-        // 3D tiles with a model (D44): pawns stand at the model's spots, a jailed pawn inside the walls.
-        const model = unit ? modelOn(tile) : undefined;
-        const at = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside, quarter);
-        const spot = at && unit && [at[0] * unit.em, at[1] * unit.em];
-        // Side by side along the model's own x (e.g. along the jail's gateway), not across its walls; elsewhere on
-        // the 3D board, side by side across the screen whatever the turn.
-        const r = spot && model ? ((model.turn - (model.upright ? quarter * 90 : 0)) * Math.PI) / 180 : unit ? (-quarter * Math.PI) / 2 : 0;
-        if (r) [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
-        // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
-        // 3D: pawns stand where the upright face leaves room: at the screen-bottom of a tall tile, on the screen-left
-        // of a wide one (the name keeps to the right), at the screen-bottom of a corner.
-        const wide = (side === 'left' || side === 'right') !== (quarter % 2 === 1);
-        const toward = side === 'corner' || !wide ? down : left;
-        const reach = side === 'corner' ? 0.36 : wide ? 0.3 : 0.32;
-        const [x, y] = spot
-          ? [`${colPos(col, 0.5)} + ${spot[0]}em`, `${rowPos(row, 0.5)} + ${spot[1]}em`]
-          : unit
-            ? [
-                `${colPos(col, 0.5 + reach * toward[0] + (wide ? 0.12 * down[0] : 0))}`,
-                `${rowPos(row, 0.5 + reach * toward[1] + (wide ? 0.12 * down[1] : 0))}`,
-              ]
-            : {
-                bottom: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.5em`],
-                top: [colPos(col, 0.5), `${rowPos(row, 0)} + 2.6em`],
-                left: [colPos(col, 0.2), `${rowPos(row, 0.5)} + 1em`],
-                right: [colPos(col, 0.8), `${rowPos(row, 0.5)} + 1em`],
-                corner: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.4em`],
-              }[side];
+        let x: string;
+        let y: string;
+        let inside = false;
+        if (unit) {
+          const jail = p.inJail && tile === JAIL ? modelOn(JAIL) : undefined;
+          if (jail?.spots) {
+            // A jailed pawn waits in the jail's yard, on the raised ring (D44).
+            inside = true;
+            const at = modelPoint(jail, jail.spots.inside, quarter);
+            const r = ((jail.turn - (jail.upright ? quarter * 90 : 0)) * Math.PI) / 180;
+            [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
+            x = `${colPos(col, 0.5)} + ${at[0] * unit.em}em`;
+            y = `${rowPos(row, 0.5)} + ${at[1] * unit.em}em`;
+          } else {
+            // D57 (PO 2026-12-20): pawns walk on the lane round the board's outer edge, beside their tile, never on it.
+            // A corner's pawns stand on its outer side nearest the viewer.
+            const outs: Array<[number, number]> =
+              side === 'bottom' ? [[0, 1]] : side === 'top' ? [[0, -1]] : side === 'left' ? [[-1, 0]] : side === 'right' ? [[1, 0]]
+              : tile === 0 ? [[0, 1], [1, 0]] : tile === 10 ? [[0, 1], [-1, 0]] : tile === 20 ? [[0, -1], [-1, 0]] : [[0, -1], [1, 0]];
+            const n = outs.reduce((best, o) => (o[0] * down[0] + o[1] * down[1] > best[0] * down[0] + best[1] * down[1] ? o : best));
+            // Side by side along the lane (left to right or top to bottom on screen), a second row across it.
+            const along: [number, number] = [-n[1], n[0]];
+            const sign = along[0] * -left[0] + along[1] * -left[1] < 0 || (along[0] * -left[0] + along[1] * -left[1] === 0 && along[0] * down[0] + along[1] * down[1] < 0) ? -1 : 1;
+            const per = Math.min(here.length, 4);
+            const lanes = Math.ceil(here.length / 4);
+            const a = ((k % 4) - (per - 1) / 2) * 1.05 * sign;
+            const c = (Math.floor(k / 4) - (lanes - 1) / 2) * 0.9;
+            dx = a * along[0] + c * n[0];
+            dy = a * along[1] + c * n[1];
+            x = n[0] ? (n[0] > 0 ? '100% + var(--lane) / 2' : '0% - var(--lane) / 2') : colPos(col, 0.5);
+            y = n[1] ? (n[1] > 0 ? '100% + var(--lane) / 2' : '0% - var(--lane) / 2') : rowPos(row, 0.5);
+          }
+        } else {
+          [x, y] = {
+            bottom: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.5em`],
+            top: [colPos(col, 0.5), `${rowPos(row, 0)} + 2.6em`],
+            left: [colPos(col, 0.2), `${rowPos(row, 0.5)} + 1em`],
+            right: [colPos(col, 0.8), `${rowPos(row, 0.5)} + 1em`],
+            corner: [colPos(col, 0.5), `${rowPos(row, 1)} - 0.4em`],
+          }[side];
+        }
         return (
           <div
             key={p.id}
-            className={`token3d${p.id === current ? ' current' : ''}${p.inJail ? ' jailed' : ''}`}
+            className={`token3d${p.id === current ? ' current' : ''}${p.inJail ? ' jailed' : ''}${inside ? ' on-ring' : ''}`}
             style={{
               left: `calc(${x} + ${dx}em)`,
               top: `calc(${y} + ${dy}em)`,
@@ -346,6 +359,8 @@ export function Board({
             <span className="slab slab-e" aria-hidden />
             <span className="slab slab-w" aria-hidden />
             {/* D45: the ring of tiles is raised; walls round its outer edge and round the sunken middle. */}
+            {/* D57: the lane round the board's outer edge, where the pawns walk. */}
+            <span className="lane" aria-hidden />
             <div className="ring-walls rim" aria-hidden>
               <span className="wall wall-n" />
               <span className="wall wall-s" />
@@ -369,7 +384,7 @@ export function Board({
           return (
             <button
               key={i}
-              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${is3d ? (side === 'corner' ? '' : wide ? ' o-wide' : ' o-tall') + (quarterOdd ? ' q-odd' : '') : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}`}
+              className={`tile side-${side} kind-${t.kind}${t.kind === 'corner' ? ` corner-${t.corner}` : ''}${modelOn(i) ? ' has-model' : ''}${is3d ? (side === 'corner' ? '' : wide ? ' o-wide' : ' o-tall') + (quarterOdd ? ' q-odd' : '') : ''}${selected === i ? ' selected' : ''}${ps?.mortgaged ? ' mortgaged' : ''}${ps?.owner ? ' owned' : ''}`}
               style={{ gridRow: row, gridColumn: col }}
               onClick={() => onSelect(i)}
               title={tileName(i)}
@@ -381,9 +396,14 @@ export function Board({
                   // number and its price (or what it is), as on a printed board.
                   <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
                     {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
-                    <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
-                      {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}
-                    </span>
+                    {ps?.owner ? (
+                      // D57: once owned, the head shows the land's name (its buildings stand in the tile below).
+                      <span className="band-label band-name">{tileName(i)}</span>
+                    ) : (
+                      <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
+                        {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}
+                      </span>
+                    )}
                   </div>
                 )}
                 <div className="tile-body">

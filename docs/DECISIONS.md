@@ -637,3 +637,12 @@ bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải
 - Nhà trên ô ngang chỉ to thêm 1,15 lần (trước 1,3) để không sâu quá dải màu. Bàn 2D vẫn vuông như cũ.
 - Cỡ bàn tính lại theo chiều sâu mới, để mép gần nằm trên thanh ví (máy tính) và nút phóng nằm dưới bàn (điện thoại).
 (`client Board.tsx`, `styles.css`, `models/Houses.tsx`)
+
+## D57 - Đường viền cho quân cờ, nhà nằm trong ô đất (PO 2026-12-20)
+- Bàn 3D có thêm một đường đi (`.lane`, rộng `--lane`) chạy quanh mép ngoài bàn, có vạch vàng đứt ở giữa. Quân cờ đứng
+  trên đường này, cạnh ô của mình, không đứng trong ô nữa. Ở ô góc, quân đứng ở cạnh ngoài gần người xem hơn. Nhiều quân
+  xếp hàng dọc theo đường, tối đa 4 quân một hàng. Riêng quân đang ở tù vẫn đứng trong sân nhà tù.
+- Ô đã có chủ: dải màu ở đầu ô hiện tên đất thay cho giá, phần thân ô để trống cho nhà. Nhà xếp 2 x 2 trên ô đứng,
+  thành một hàng trên ô ngang; khách sạn rộng gần bằng ô. Cỡ nhà tính theo chỗ trống của thân ô.
+- Bàn 2D giữ nguyên như cũ.
+(`client Board.tsx`, `styles.css`, `models/Houses.tsx`)

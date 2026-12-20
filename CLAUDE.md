@@ -49,6 +49,9 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   D56: the 3D board is a rectangle: the tiles of the axis running up the screen are `STRETCH` (1.3) deeper, corners stay
   square; rows / columns come from `boardTracks(is3d, quarter)` (grid templates inline, `--board-w` / `--board-h`), so
   any position on the board must use those tracks (`trackPos(k, f, tracks)`), never assume a square.
+  D57: pawns stand on the lane `.lane` round the 3D board's outer edge (`--lane`, the board's padding; token / model layers
+  inset by it; only a jailed pawn stands on the raised ring, `.on-ring`); an owned tile's band shows its name (`.owned`,
+  body hidden) and its buildings stand in the tile body (2 x 2 on tall tiles, a row on wide ones).
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and
