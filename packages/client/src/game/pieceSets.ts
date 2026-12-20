@@ -19,7 +19,7 @@ export const PIECE_SETS: PieceSet[] = [
     // Katan's settlement (a shophouse with a lantern) and capital ("metro": the Japanese covered bridge over a
     // lotus pond), which flies one of three flags: the hotel keeps the yellow one.
     house: { src: '/assets/models/hoian-settlement.glb', scale: 2.95, turn: 0 },
-    hotel: { src: '/assets/models/hoian-capital.glb', scale: 4.9, turn: 0, hide: ['_council', '_learning'] },
+    hotel: { src: '/assets/models/hoian-capital.glb', scale: 4.9, turn: 0, hide: ['_commerce', '_council', '_learning'] },
   },
 ];
 

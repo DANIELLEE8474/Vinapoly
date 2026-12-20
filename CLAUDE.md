@@ -51,6 +51,9 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   D57: pawns stand on the lane `.lane` round the 3D board's outer edge (`--lane`, the board's padding; token / model layers
   inset by it; only a jailed pawn stands on the raised ring, `.on-ring`); an owned tile's band shows its name (`.owned`,
   body hidden) and its buildings stand in the tile body (2 x 2 on tall tiles, a row on wide ones).
+  D59: on desktop the 3D board is laid out `--ss` (2) times bigger and scaled back in its transform (`scale3d`), so its
+  words paint sharp: px sizes inside `.is3d .board` must use `var(--px)` (= 1px x --ss), and percentages in its transform
+  are divided by --ss. Light bands (`LIGHT_BANDS`) take dark ink.
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

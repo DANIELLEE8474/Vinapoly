@@ -815,19 +815,25 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   /* Square, and small enough that the near edge (enlarged by the perspective) stays in the column. */
   --size: min((100cqi - 12px) * 0.8, (100vh - 78px) * 0.9);
   /* D56: a rectangle, deeper along the axis that runs up the screen (`--board-w` / `--board-h` set by Board). */
-  width: calc(var(--size) * var(--board-w, 1)); height: calc(var(--size) * var(--board-h, 1)); min-height: 0; margin: 0;
-  transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) translateY(var(--board-y, -3%)) scale(var(--zoom, 1)) rotateX(var(--tilt)) rotateZ(var(--spin));
+  /* Sharp words (PO 2026-12-20): a 3D layer is painted at its laid-out size and then projected, so small words under
+     the tilt came out soft. The board is laid out --ss times bigger (font, tiles, models, px details via --px) and
+     scaled back down in its transform (scale3d: z too, or the perspective would change), so it is painted finer. */
+  --ss: 1; --px: calc(1px * var(--ss));
+  width: calc(var(--size) * var(--board-w, 1) * var(--ss)); height: calc(var(--size) * var(--board-h, 1) * var(--ss)); min-height: 0; margin: 0;
+  padding: calc(3 * var(--px)); gap: calc(2 * var(--px)); border-radius: calc(16 * var(--px));
+  transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) translateY(calc(var(--board-y, -3%) / var(--ss)))
+    scale3d(calc(var(--zoom, 1) / var(--ss)), calc(var(--zoom, 1) / var(--ss)), calc(var(--zoom, 1) / var(--ss))) rotateX(var(--tilt)) rotateZ(var(--spin));
   transform-style: preserve-3d;
   transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
-  box-shadow: 0 0 0 2px var(--gold-lo), 0 0 0 4px #3a0705, 0 0 0 6px var(--gold), 0 0 0 9px #2a0503, 0 0 70px 20px rgba(0, 0, 0, 0.55);
-  font-size: clamp(7px, calc(var(--size) / 64), 14px);
+  box-shadow: 0 0 0 calc(2 * var(--px)) var(--gold-lo), 0 0 0 calc(4 * var(--px)) #3a0705, 0 0 0 calc(6 * var(--px)) var(--gold), 0 0 0 calc(9 * var(--px)) #2a0503, 0 0 calc(70 * var(--px)) calc(20 * var(--px)) rgba(0, 0, 0, 0.55);
+  font-size: calc(clamp(7px, calc(var(--size) / 64), 14px) * var(--ss));
 }
 /* The board's thickness: lacquered sides hanging under the four edges (away from the viewer, -z). */
 .slab { position: absolute; pointer-events: none; background: linear-gradient(#7a1a12, #3a0705 60%, #1c0302); }
-.slab-s { left: -9px; right: -9px; top: calc(100% + 9px); height: var(--thick); transform-origin: top; transform: rotateX(-90deg); }
-.slab-n { left: -9px; right: -9px; bottom: calc(100% + 9px); height: var(--thick); transform-origin: bottom; transform: rotateX(90deg); }
-.slab-e { top: -9px; bottom: -9px; left: calc(100% + 9px); width: var(--thick); transform-origin: left; transform: rotateY(90deg); }
-.slab-w { top: -9px; bottom: -9px; right: calc(100% + 9px); width: var(--thick); transform-origin: right; transform: rotateY(-90deg); }
+.slab-s { left: calc(-9 * var(--px)); right: calc(-9 * var(--px)); top: calc(100% + 9 * var(--px)); height: calc(var(--thick) * var(--ss)); transform-origin: top; transform: rotateX(-90deg); }
+.slab-n { left: calc(-9 * var(--px)); right: calc(-9 * var(--px)); bottom: calc(100% + 9 * var(--px)); height: calc(var(--thick) * var(--ss)); transform-origin: bottom; transform: rotateX(90deg); }
+.slab-e { top: calc(-9 * var(--px)); bottom: calc(-9 * var(--px)); left: calc(100% + 9 * var(--px)); width: calc(var(--thick) * var(--ss)); transform-origin: left; transform: rotateY(90deg); }
+.slab-w { top: calc(-9 * var(--px)); bottom: calc(-9 * var(--px)); right: calc(100% + 9 * var(--px)); width: calc(var(--thick) * var(--ss)); transform-origin: right; transform: rotateY(-90deg); }
 .slab::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(245, 217, 141, 0.18) 50%, transparent); }
 /* Pawns stand up: each turned back against the board's turn, then raised against its tilt. */
 .is3d .token-layer, .is3d .token3d { transform-style: preserve-3d; }
@@ -856,7 +862,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 @media (max-width: 900px) {
   /* Phones: a gentler tilt and a bigger board, so the tile names stay readable. */
   .board-stage.is3d { --tilt: 36deg; --thick: 12px; height: 114vw; min-height: 0; perspective: 1300px; perspective-origin: 50% 40%; }
-  .is3d .board { --size: calc((100cqi - 12px) * 0.94); font-size: clamp(5px, calc(var(--size) / 62), 11px); }
+  .is3d .board { --size: calc((100cqi - 12px) * 0.94); font-size: calc(clamp(5px, calc(var(--size) / 62), 11px) * var(--ss)); }
   /* The controls stay over the board (below it the sticky "Lan" panel would cover them), only smaller. */
   .float-panel { top: 56%; width: 66%; max-height: 64%; padding: 7px 9px; gap: 5px; font-size: 12px; border-radius: 12px; }
   .float-panel .btn { min-height: 2em; padding: 2px 11px; }
@@ -888,7 +894,9 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   .game.g3d { display: block; padding: 0; max-width: none; }
   .g3d .board-stage.is3d { height: 100vh; perspective: 2400px; perspective-origin: 50% 36%; }
   /* Fitted into the free middle (the Katan table's insets): the own HUD bar keeps ~170px at the foot. */
-  .is3d .board { --size: min((100cqi - 12px) * 0.66, (100vh - 165px) * 1.02); }
+  .is3d .board { --size: min((100cqi - 12px) * 0.66, (100vh - 165px) * 1.02); --ss: 2; }
+  /* The board's own box is --ss times the drawn one: keep the stage's grid from growing round it. */
+  .board-stage.is3d { grid-template: 100% / 100%; }
   .g3d .board { --board-y: -12.5%; }
   .g3d .float-panel { top: 46%; max-height: 40%; }
   .g3d .side { position: fixed; inset: 0; z-index: 20; width: 100vw; height: 100vh; display: block; pointer-events: none; }
@@ -1043,46 +1051,47 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 @property --lift { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .is3d .board { --lift: 0.6em; }
 /* The ring of tiles stands on a raised step; pawns and models stand on it. */
-.is3d .tile { transform: translateZ(var(--lift)); flex-direction: column !important; border-radius: 4px; }
+.is3d .tile { transform: translateZ(var(--lift)); flex-direction: column !important; border-radius: calc(4 * var(--px)); }
 .is3d .token-layer, .is3d .model-layer { transform: translateZ(var(--lift)); }
-.is3d .ring-walls { display: block; position: absolute; inset: 3px; transform-style: preserve-3d; pointer-events: none; }
+.is3d .ring-walls { display: block; position: absolute; inset: calc(3 * var(--px)); transform-style: preserve-3d; pointer-events: none; }
 .is3d .ring-walls.well { inset: 0; }
 .is3d .wall { position: absolute; background: linear-gradient(#3a0705, #5c0e0a); }
-.is3d .wall::after { content: ''; position: absolute; inset: 0; border-top: 1px solid rgba(245, 217, 141, 0.55); }
+.is3d .wall::after { content: ''; position: absolute; inset: 0; border-top: var(--px) solid rgba(245, 217, 141, 0.55); }
 /* Walls rise (+z) from the board to the tiles' height: hinged on the edge, turned up. */
 .is3d .wall-n { left: 0; right: 0; top: 0; height: var(--lift); transform-origin: top; transform: rotateX(90deg); }
 .is3d .wall-s { left: 0; right: 0; bottom: 0; height: var(--lift); transform-origin: bottom; transform: rotateX(-90deg); }
 .is3d .wall-e { top: 0; bottom: 0; right: 0; width: var(--lift); transform-origin: right; transform: rotateY(90deg); }
 .is3d .wall-w { top: 0; bottom: 0; left: 0; width: var(--lift); transform-origin: left; transform: rotateY(-90deg); }
 /* The middle sits in the well: a touch darker, as if in the shade of the ring. */
-.is3d .board-center { box-shadow: 0 0 0 1px var(--gold), inset 0 0 0 4px rgba(255, 250, 235, 0.35), inset 0 0 60px rgba(90, 45, 10, 0.45); }
+.is3d .board-center { box-shadow: 0 0 0 var(--px) var(--gold), inset 0 0 0 calc(4 * var(--px)) rgba(255, 250, 235, 0.35), inset 0 0 calc(60 * var(--px)) rgba(90, 45, 10, 0.45); }
 
 /* Every tile's head: the band runs across the top with the price (or what it is) in the middle; a wide tile's
    bến xe / công ty / thuế icon sits on its left. */
 .is3d .tile .band {
-  order: -1; width: auto !important; height: 1.75em !important; flex: none;
+  order: -1; width: auto !important; height: 2em !important; flex: none;
   display: flex; align-items: center; justify-content: center; gap: 0.3em; padding: 0 0.4em;
   color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--gold-lo) !important;
 }
 .is3d .tile .band::after { background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.15)); }
 .is3d .band-price, .is3d .band-label { display: inline; position: relative; z-index: 1; white-space: nowrap; }
-.is3d .band-price { font: 800 0.92em/1 var(--font-logo); letter-spacing: 0.02em; }
-.is3d .band-label { font: 800 0.86em/1 var(--font-body); letter-spacing: 0.04em; }
+.is3d .band-price { font: 800 1.05em/1 var(--font-logo); letter-spacing: 0.02em; }
+.is3d .band-label { font: 800 1em/1 var(--font-body); letter-spacing: 0.04em; }
 .is3d .band-station { background: linear-gradient(#4b5d78, #34445c); }
 .is3d .band-utility { background: linear-gradient(#2e8197, #1f6476); }
 .is3d .band-tax { background: linear-gradient(#b8892f, #8f6518); }
 .is3d .band-chance { background: linear-gradient(#e06a45, var(--vermilion)); }
 .is3d .band-chest { background: linear-gradient(#2f8c79, var(--jade)); }
-.is3d .band-yellow { color: #3b2a10; text-shadow: none; }
+.is3d .tile .band-light { color: #2b1c15; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
 
 /* The name under the head, bigger and bold; the price lives in the head now. */
 .is3d .tile-body { justify-content: flex-start !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 0.35em 0.3em 0 !important; gap: 0.2em; }
-.is3d .tname { font-size: 1.2em; font-weight: 800; line-height: 1.08; }
+.is3d .tname { font-size: 1.32em; font-weight: 800; line-height: 1.08; color: #1f140e; }
 .is3d .tprice { display: none; }
 /* Tiles that look wide on screen (the side columns, or the top / bottom rows once the board is turned a quarter):
-   the pawns stand on the left part, the name keeps to the right. */
-.is3d .o-wide .tname { font-size: 1.04em; }
-.is3d .o-wide .tile-body { align-items: flex-end !important; text-align: right !important; padding-left: 34% !important; padding-right: 0.45em !important; }
+   the name in the middle of the body. */
+.is3d .o-wide .tname { font-size: 1.3em; }
+/* D57: the pawns stand on the lane now, so the words take the whole body, centred. */
+.is3d .o-wide .tile-body { align-items: center !important; text-align: center !important; justify-content: center !important; padding: 0.2em 0.5em !important; }
 /* Chance and Khí vận: the head says what it is, the body is one big medallion. */
 .is3d .kind-chance .tname, .is3d .kind-chest .tname { display: none; }
 .is3d .kind-chance .glyph .icon, .is3d .kind-chest .glyph .icon { width: 2.6em; height: 2.6em; }
@@ -1100,7 +1109,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 /* Chance / Khí vận on a wide tile: the medallion in the middle. */
 .is3d .o-wide.kind-chance .tile-body, .is3d .o-wide.kind-chest .tile-body { align-items: center !important; padding: 0.2em !important; justify-content: center !important; }
 .is3d .o-wide.kind-chance .glyph .icon, .is3d .o-wide.kind-chest .glyph .icon { width: 2em; height: 2em; }
-.is3d .o-wide .band { height: 1.4em !important; }
+.is3d .o-wide .band { height: 1.65em !important; }
 
 @media (max-width: 900px) {
   .is3d .board { --lift: 0.5em; }
@@ -1340,9 +1349,9 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 /* ---------- D57 (PO 2026-12-20): pawns walk on a lane round the board's outer edge, not on the tiles; an owned
    tile's head shows its name (no price) and its buildings stand in the tile's body. */
 .lane { display: none; }
-.is3d .board { --lane: 2.5em; padding: calc(3px + var(--lane)); }
+.is3d .board { --lane: 2.5em; padding: calc(3 * var(--px) + var(--lane)); }
 .is3d .lane {
-  display: block; position: absolute; inset: 3px; border-radius: 12px; pointer-events: none;
+  display: block; position: absolute; inset: calc(3 * var(--px)); border-radius: calc(12 * var(--px)); pointer-events: none;
   background: linear-gradient(135deg, #3a302b, #26201d);
   box-shadow: inset 0 0 0 1px rgba(245, 217, 141, 0.45), inset 0 0 14px rgba(0, 0, 0, 0.5);
 }
@@ -1350,11 +1359,14 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   content: ''; position: absolute; inset: calc(var(--lane) / 2 - 0.05em); border-radius: 8px;
   border: 0.1em dashed rgba(245, 217, 141, 0.7);
 }
-.is3d .token-layer, .is3d .model-layer, .is3d .ring-walls.rim { inset: calc(3px + var(--lane)); }
+.is3d .token-layer, .is3d .model-layer, .is3d .ring-walls.rim { inset: calc(3 * var(--px) + var(--lane)); }
 .is3d .token-layer { transform: none; }
 .is3d .token3d.on-ring { transform: translateZ(var(--lift)) rotateZ(calc(-1 * var(--spin))); }
-.is3d .band-name { font-size: 0.74em; line-height: 1; letter-spacing: 0.01em; white-space: normal; text-align: center; overflow: hidden; max-height: 2em; }
+/* The name fits its band on one line: sized by its length (--n letters, set by Board) against the tile's on-screen
+   width (the face is a size container); only very long names, at the smallest size, take two lines. */
+.is3d .tile-face { container-type: inline-size; }
+.is3d .band-name { font-size: clamp(0.72em, calc(100cqi * 1.7 / var(--n, 8)), 1em); line-height: 1; letter-spacing: 0; white-space: normal; text-align: center; overflow: hidden; max-height: 2em; }
 .is3d .tile.owned .band-icon { display: none; }
 .is3d .tile.owned .tile-body > * { visibility: hidden; }
 @media (max-width: 900px) { .is3d .board { --lane: 2.2em; } }
-.is3d .o-wide .band-name { font-size: 0.92em; }
+.is3d .tile.owned .band { padding: 0 0.15em; }

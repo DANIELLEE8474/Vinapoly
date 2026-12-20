@@ -19,6 +19,8 @@ const GAP_PX = 2;
 /** D56: on the 3D board the tiles of the two columns that look wide on screen (the left and right sides as seen) are
  *  this much deeper, so the tilt does not squash their name under the buildings; the board is a rectangle, the
  *  corners stay square (the corner models fill them). Which axis it is follows the turn. */
+/** Light group colours, where the band's words are dark ink (white on them read faded). */
+const LIGHT_BANDS = new Set(['lightBlue', 'yellow', 'orange']);
 export const STRETCH = 1.3;
 const STRETCHED = TRACKS.map((t, k) => (k === 0 || k === TRACKS.length - 1 ? t : t * STRETCH));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -394,11 +396,11 @@ export function Board({
                 {t.kind !== 'corner' && (
                   // The colour band. 2D: a plain strip on land tiles only. 3D (D45): every tile's head, with the tile's
                   // number and its price (or what it is), as on a printed board.
-                  <div className={`band band-${t.kind}${t.kind === 'land' && t.group === 'yellow' ? ' band-yellow' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
+                  <div className={`band band-${t.kind}${t.kind === 'land' && LIGHT_BANDS.has(t.group) ? ' band-light' : ''}`} style={t.kind === 'land' ? { background: GROUP_COLORS[t.group] } : undefined}>
                     {(t.kind === 'station' || t.kind === 'utility' || t.kind === 'tax') && <span className="band-icon">{tileIcon(i)}</span>}
                     {ps?.owner ? (
                       // D57: once owned, the head shows the land's name (its buildings stand in the tile below).
-                      <span className="band-label band-name">{tileName(i)}</span>
+                      <span className="band-label band-name" style={{ '--n': tileName(i).length } as CSSProperties}>{tileName(i)}</span>
                     ) : (
                       <span className={t.kind === 'chance' || t.kind === 'chest' ? 'band-label' : 'band-price'}>
                         {t.kind === 'chance' ? 'CƠ HỘI' : t.kind === 'chest' ? 'KHÍ VẬN' : t.kind === 'tax' ? money(t.amount) : money(t.price)}

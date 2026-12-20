@@ -83,10 +83,11 @@ export function TileBuildings({ n, color, box, set = null }: { n: number; color:
     return [(j - (inRow - 1) / 2) * HOUSE_STEP, row * HOUSE_STEP];
   };
   // The hotel fills the body's width (the CSS one is 4.1 long at scale 1).
-  const hotelGrow = Math.min(grow * 1.15, (box.w * 0.86) / 4.3);
+  const hotelGrow = Math.min(grow * 1.15, (box.w * 0.86) / 4.3, (bodyH * 0.95) / 1.9);
   return (
     <div className="m-group m-upright" style={{ '--c': color } as CSSProperties}>
-      <Group at={[0, y, 0]} scale={n === 5 ? hotelGrow : grow}>
+      {/* A hotel stands tall: a little towards the viewer, so its roof and flag stay off the name on the band. */}
+      <Group at={[0, n === 5 ? y + bodyH * 0.16 : y, 0]} scale={n === 5 ? hotelGrow : grow}>
         {set ? (
           n === 5 ? (
             <SetPiece key="hotel" model={set.hotel} color={color} shadow={[4.2, 1.8]} />

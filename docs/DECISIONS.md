@@ -651,3 +651,14 @@ bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải
 - Bỏ cổng chào, cột Km 0, chậu hoa, mũi tên và chữ "+50K". Ô Bắt đầu trên bàn 3D giờ là một ô caro đen trắng phủ kín cả ô (8 x 8, vẽ thẳng lên ô `.corner-go`), ở giữa
   có tấm biển nền đen viền trắng, chữ "BẮT ĐẦU" màu trắng (PO đổi từ biển đỏ chữ vàng). Tấm biển luôn quay về phía người xem nên đọc được ở mọi góc xoay.
 (`client models/BatDau.tsx`, `styles.css`)
+
+## D59 - Chữ trên bàn 3D nét và rõ hơn (PO 2026-12-20)
+- Nguyên nhân mờ: trình duyệt vẽ bàn 3D ở đúng cỡ bố cục rồi mới nghiêng / chiếu phối cảnh, nên chữ nhỏ bị nhòe.
+  Trên máy tính bàn được bố cục to gấp `--ss` = 2 lần (chữ, ô, mô hình, các nét px qua `--px`) rồi thu lại trong
+  transform (`scale3d`, thu cả trục z để phối cảnh không đổi), nên được vẽ mịn gấp đôi. Điện thoại giữ 1 (màn hình đã
+  có mật độ điểm ảnh cao).
+- Chữ to và đậm hơn: giá / nhãn trên dải màu, tên đất trong ô; ô nằm ngang để tên ở giữa (quân không còn đứng trong ô).
+- Dải màu nhạt (xanh nhạt, vàng, cam) dùng chữ màu mực tối thay cho chữ trắng (trước trông bạc màu).
+- Tên đất trên dải của ô đã có chủ tự co theo độ dài để nằm trên một dòng (`--n` số chữ, ô là size container).
+- Khách sạn đứng lùi về phía người xem một chút và bộ Phố Hội bỏ cờ trên khách sạn, để không che tên ô.
+(`client styles.css`, `Board.tsx`, `models/Houses.tsx`, `pieceSets.ts`)
