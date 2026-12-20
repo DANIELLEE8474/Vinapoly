@@ -1265,10 +1265,8 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .m-congan-words span { font-size: 0.9em !important; color: rgba(140, 20, 12, 0.82) !important; text-shadow: none; }
 
 /* Bắt đầu (game/models/BatDau.tsx, D51 / D58): a chequered square with "BẮT ĐẦU" in white on a black plate in its middle. */
-.m-chequer {
-  background: repeating-conic-gradient(#f7f3ea 0 25%, #1f1d1b 0 50%) 0 0 / 1.55em 1.55em;
-  box-shadow: inset 0 0 0 0.12em #1f1d1b !important;
-}
+/* The chequer covers the whole tile: 8 x 8 squares sized to the tile (a size container in 3D). */
+.is3d .tile.corner-go { background: repeating-conic-gradient(#f7f3ea 0 25%, #1f1d1b 0 50%) 0 0 / 25% 25% !important; }
 .m-go-plate {
   display: flex; align-items: center; justify-content: center; border-radius: 0.25em;
   background: #141210 !important;
