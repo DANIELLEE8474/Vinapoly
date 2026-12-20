@@ -662,3 +662,14 @@ bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải
 - Tên đất trên dải của ô đã có chủ tự co theo độ dài để nằm trên một dòng (`--n` số chữ, ô là size container).
 - Khách sạn đứng lùi về phía người xem một chút và bộ Phố Hội bỏ cờ trên khách sạn, để không che tên ô.
 (`client styles.css`, `Board.tsx`, `models/Houses.tsx`, `pieceSets.ts`)
+
+## D60 - Con giáp làm nhân vật (PO 2026-12-20)
+- Mỗi người chơi chọn một con giáp trước khi vào trận: Tý, Sửu, Dần, Mẹo, Thìn, Tỵ, Ngọ, vẽ như người đứng hai chân
+  (kiểu mô hình đồ chơi, mặc áo kiểu Việt). Chọn ở trang đầu (chơi với máy) hoặc trong phòng chờ (online, gửi lên máy chủ
+  `setCharacter`, chỉ trước khi bắt đầu); trình duyệt nhớ lựa chọn (`vinapoly.character`). Được trùng con với người khác
+  (đế quân cờ mang màu người chơi để phân biệt); bot và người chưa chọn được gán con chưa ai dùng.
+- Con giáp hiện làm avatar (thẻ người chơi, khung của mình, phòng chờ) và làm quân cờ (hình cả người đứng trên đế màu).
+  Chỉ là trang trí: luật không đọc tới.
+- Ảnh làm miễn phí: FLUX.1-schnell vẽ ảnh mẫu, rembg tách nền (`tools/pawns`). Có trước 4 con (Tý, Sửu, Mẹo, Thìn); Dần,
+  Tỵ, Ngọ hiện "sắp có" (`CHARACTERS_READY`). Mô hình 3D (Hunyuan3D-2, miễn phí theo lượt GPU mỗi ngày) làm sau.
+(`engine characters.ts`, `server hub.ts`, `client game/characters.tsx`, `Home.tsx`, `Online.tsx`, `Pawn.tsx`)

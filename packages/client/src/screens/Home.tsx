@@ -4,6 +4,7 @@ import { savedName, type LogInfo } from '../net/connection';
 import { PLAYER_COLORS } from '../game/format';
 import type { LocalSetup } from './LocalGame';
 import { OptionsEditor } from './OptionsEditor';
+import { CharacterPicker, fillCharacters, saveCharacter, savedCharacter } from '../game/characters';
 
 export type HomeChoice =
   | { k: 'online'; name: string; join: string | null; fromLog?: string }
@@ -12,6 +13,12 @@ export type HomeChoice =
 
 export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeChoice) => void; canResume: boolean; initialCode: string }) {
   const [name, setName] = useState(savedName());
+  // D60: the character you play as (saved in this browser, also used online).
+  const [character, setCharacter] = useState(savedCharacter());
+  const pickCharacter = (c: typeof character) => {
+    setCharacter(c);
+    saveCharacter(c);
+  };
   const [code, setCode] = useState(initialCode);
   const [tab, setTab] = useState<'online' | 'local'>(initialCode ? 'online' : 'online');
   // Playing against the computer (D34): you plus the bots added with "+ Thêm bot".
@@ -32,10 +39,14 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
   const dupes = new Set(
     localNames.flatMap((n, i) => (n.trim() && localNames.some((m, k) => k !== i && nameKey(m) === nameKey(n)) ? [i] : [])),
   );
-  const localPlayers = (): LocalSetup['players'] => [
-    { name: myName(bots), bot: false },
-    ...bots.map((b) => ({ name: b.trim(), bot: true })),
-  ];
+  const localPlayers = (): LocalSetup['players'] => {
+    // D60: the bots get characters other than yours where possible.
+    const chars = fillCharacters([character, ...bots.map(() => undefined)]);
+    return [
+      { name: myName(bots), bot: false, character },
+      ...bots.map((b, i) => ({ name: b.trim(), bot: true, character: chars[i + 1] })),
+    ];
+  };
 
   return (
     <div className="page home">
@@ -62,6 +73,10 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
             Tên của bạn
             <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
           </label>
+          <div className="field">
+            Con giáp của bạn
+            <CharacterPicker value={character} onChange={pickCharacter} />
+          </div>
           <div className="btn-row">
             <button className="btn primary" onClick={() => onChoose({ k: 'online', name: name.trim(), join: null })}>
               Tạo phòng mới
@@ -112,6 +127,8 @@ export function Home({ onChoose, canResume, initialCode }: { onChoose: (c: HomeC
               </button>
             </div>
           )}
+          <h3>Con giáp của bạn</h3>
+          <CharacterPicker value={character} onChange={pickCharacter} />
           <h3>Người chơi</h3>
           <ul className="local-players">
             <li>

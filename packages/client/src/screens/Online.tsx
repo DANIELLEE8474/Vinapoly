@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, GameOptions, PlayerId, PlayerView } from '@vinapoly/engine';
 import { GameView, type LogLine } from '../game/GameView';
 import { eventsToLines } from '../game/lines';
+import { Avatar, CharacterPicker, characterMap, saveCharacter, savedCharacter } from '../game/characters';
+import { PLAYER_COLORS } from '../game/format';
 import { Connection, type RoomSettings, type SeatInfo, type ServerMsg } from '../net/connection';
 import { OptionsEditor } from './OptionsEditor';
 
@@ -70,6 +72,7 @@ export function Online({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const sentJoin = useRef(false);
+  const sentCharacter = useRef<string | null>(null);
   const roomRef = useRef(room);
   roomRef.current = room;
 
@@ -78,6 +81,7 @@ export function Online({
     for (const p of room?.players ?? []) if (p.seat) out[p.seat] = p.name;
     return out;
   }, [room]);
+  const characters = useMemo(() => characterMap((room?.players ?? []).flatMap((p) => (p.seat ? [{ seat: p.seat, character: p.character }] : []))), [room]);
   const namesRef = useRef(names);
   namesRef.current = names;
 
@@ -98,10 +102,17 @@ export function Online({
             }, 150);
           }
           break;
-        case 'room':
+        case 'room': {
           setRoom(m);
+          // D60: wear this browser's saved character in a lobby that does not know it yet (once per room).
+          const mine = m.you != null ? m.players[m.you] : null;
+          if (!m.started && mine && !mine.character && sentCharacter.current !== m.code) {
+            sentCharacter.current = m.code;
+            conn.send({ type: 'setCharacter', character: savedCharacter() });
+          }
           history.replaceState(null, '', `?room=${m.code}`);
           break;
+        }
         case 'state':
           setBusy(false);
           setGame({ view: m.view, legal: m.legal, deadline: m.deadline, waitingFor: m.waitingFor });
@@ -177,6 +188,7 @@ export function Online({
           legal={game.legal}
           me={me?.seat ?? null}
           names={names}
+          characters={characters}
           act={(a) => {
             setBusy(true);
             conn.send({ type: 'action', action: a });
@@ -268,6 +280,7 @@ function Lobby({
       <ul className="seats">
         {room.players.map((p: SeatInfo, i) => (
           <li key={i}>
+            <Avatar character={p.character} color={PLAYER_COLORS[i % PLAYER_COLORS.length]} />
             <b>{p.name}</b>
             {p.host && <span className="tag">chủ phòng</span>}
             {p.bot && <span className="tag">bot</span>}
@@ -286,6 +299,18 @@ function Lobby({
           </li>
         ))}
       </ul>
+      {me && (
+        <div className="field">
+          Con giáp của bạn
+          <CharacterPicker
+            value={me.character}
+            onChange={(c) => {
+              saveCharacter(c);
+              send({ type: 'setCharacter', character: c });
+            }}
+          />
+        </div>
+      )}
       <div className="btn-row">
         {!isHost && me && (
           <button className="btn primary" onClick={() => send({ type: 'setReady', ready: !me.ready })}>

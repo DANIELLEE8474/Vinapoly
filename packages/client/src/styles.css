@@ -1370,3 +1370,45 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .is3d .tile.owned .tile-body > * { visibility: hidden; }
 @media (max-width: 900px) { .is3d .board { --lane: 2.2em; } }
 .is3d .tile.owned .band { padding: 0 0.15em; }
+
+/* ---------- D60 (PO 2026-12-20): characters, zodiac animals standing as people. */
+/* Avatar: the head in a round frame ringed with the seat's colour. */
+.avatar {
+  display: inline-block; flex: none; border-radius: 50%; overflow: hidden; vertical-align: middle;
+  width: 1.9em; height: 1.9em; background: radial-gradient(circle at 50% 35%, #fff8e6, #ecd9b0);
+  box-shadow: 0 0 0 2px var(--c), 0 0 0 3.5px var(--gold), 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-sm { width: 1.4em; height: 1.4em; }
+.avatar-lg { width: 3em; height: 3em; }
+.pcard .avatar { width: 2.1em; height: 2.1em; }
+.my-hud .avatar { width: 2.3em; height: 2.3em; }
+.seats li .avatar { width: 2.2em; height: 2.2em; margin-right: 4px; }
+/* The picker: one card per sign; those without art yet greyed. */
+.char-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.char-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; width: 5.4em; padding: 6px 4px 5px; cursor: pointer;
+  border: 1px solid var(--paper-edge); border-radius: 10px; background: #fffaf0; color: var(--ink); font: inherit;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 3px rgba(60, 25, 5, 0.15);
+}
+.char-opt img { height: 4.6em; width: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+.char-opt b { font-size: 0.95em; }
+.char-opt small { font-size: 0.72em; color: var(--ink-soft); }
+.char-opt:hover:not(:disabled) { border-color: var(--gold); }
+.char-opt.on { border-color: var(--lacquer); box-shadow: 0 0 0 2px var(--lacquer), 0 2px 6px rgba(120, 20, 10, 0.25); background: #fff3d9; }
+.char-opt.soon { opacity: 0.5; cursor: default; }
+.char-soon { height: 2.4em; width: 2.4em; margin: 1.1em 0; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--paper-edge); color: var(--ink-soft); font-weight: 800; }
+/* The pawn: the character's figure standing on a disc in the seat's colour (two seats can wear the same sign). */
+.pawn.pawn-char { width: 2.3em; height: 3.1em; left: -1.15em; bottom: 0.05em; }
+.pawn.pawn-char::before {
+  content: ''; position: absolute; left: 50%; bottom: -0.28em; width: 1.8em; height: 0.62em; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 60%, #000));
+  box-shadow: 0 0 0 0.08em var(--gold), 0 0.1em 0.2em rgba(0, 0, 0, 0.45);
+}
+.pawn.pawn-char img { position: relative; }
+/* On the 3D board the figures stand on the lane: a little bigger so they read under the tilt. */
+.is3d .pawn.pawn-char { font-size: 1.35em; }
+@media (min-width: 901px) {
+  /* The players' strip keeps clear of the view buttons in the top-right corner (D55), wrapping to a second row. */
+  .g3d .pstrip { left: 12px; right: 350px; }
+}

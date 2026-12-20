@@ -54,6 +54,10 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   D59: on desktop the 3D board is laid out `--ss` (2) times bigger and scaled back in its transform (`scale3d`), so its
   words paint sharp: px sizes inside `.is3d .board` must use `var(--px)` (= 1px x --ss), and percentages in its transform
   are divided by --ss. Light bands (`LIGHT_BANDS`) take dark ink.
+- Characters (D60): each seat plays a zodiac animal standing as a person (`CHARACTER_IDS` / `CHARACTERS_READY` in engine
+  `characters.ts`, cosmetic only), picked before the game (Home; lobby `setCharacter`, server `Member.character`, sent in
+  `SeatInfo`), shown by `game/characters.tsx` `Avatar` (cards, own HUD, lobby) and `Pawn` (the figure on a disc in the seat's
+  colour). Art in `client/public/assets/characters/<id>.webp` + `<id>-face.webp`, made with the free pipeline in `tools/pawns`.
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

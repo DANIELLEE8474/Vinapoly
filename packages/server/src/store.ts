@@ -11,6 +11,8 @@ export interface PersistedMember {
   tokenHash: string | null;
   bot?: BotLevel;
   seat: string;
+  /** D60: the seat's character (cosmetic). */
+  character?: string;
 }
 
 export interface PersistedRoom {

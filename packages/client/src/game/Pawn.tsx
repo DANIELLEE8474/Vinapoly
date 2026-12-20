@@ -5,6 +5,7 @@
 // With neither, it is the CSS pawn shaded from the player's colour.
 import type { CSSProperties } from 'react';
 import type { PlayerId } from '@vinapoly/engine';
+import { figureUrl, isReady } from './characters';
 
 const files = import.meta.glob('../assets/pawns/*.{png,jpg,jpeg,webp,svg,gif,avif}', {
   eager: true,
@@ -22,15 +23,17 @@ export interface PawnProps {
   color: string;
   /** Bumped on every hop: restarts the hop animation. */
   hop: number;
+  /** D60: the seat's character: its figure stands as the pawn. */
+  character?: string;
 }
 
-export function Pawn({ seat, color, hop }: PawnProps) {
-  const url = ART[seat] ?? ART.default;
+export function Pawn({ seat, color, hop, character }: PawnProps) {
+  const url = isReady(character) ? figureUrl(character) : ART[seat] ?? ART.default;
   return (
     <>
       <span className="pawn-shadow" />
       {url ? (
-        <span key={hop} className={`pawn pawn-art${hop ? ' hop' : ''}`} style={{ '--c': color } as CSSProperties}>
+        <span key={hop} className={`pawn pawn-art${isReady(character) ? ' pawn-char' : ''}${hop ? ' hop' : ''}`} style={{ '--c': color } as CSSProperties}>
           <img src={url} alt="" draggable={false} />
         </span>
       ) : (

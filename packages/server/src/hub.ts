@@ -9,6 +9,10 @@ import {
   getLegalActions,
   getPlayerView,
   freeName,
+  isCharacter,
+  pickCharacter,
+  CHARACTERS_READY,
+  type CharacterId,
   nameKey,
   nameTaken,
   replay,
@@ -50,6 +54,11 @@ interface Session {
   autoName?: boolean;
 }
 
+/** D60: a bot's character, one the room's other seats do not wear where possible. */
+function botCharacter(members: Member[]): CharacterId {
+  return pickCharacter(CHARACTERS_READY, members.flatMap((m) => (m.character ? [m.character] : [])), Math.random());
+}
+
 /** D35: name for a player who left theirs empty. */
 const AUTO_NAME = 'Shark';
 
@@ -61,6 +70,8 @@ interface Member {
   ready: boolean;
   seat: PlayerId | null;
   disconnectedAt: number | null;
+  /** D60: picked in the lobby (cosmetic); bots get one at random. */
+  character?: CharacterId;
 }
 
 interface Room {
@@ -240,6 +251,7 @@ export class Hub {
         ready: true,
         seat: m.seat,
         disconnectedAt: m.bot ? null : this.o.now(),
+        ...(isCharacter(m.character) ? { character: m.character } : {}),
       })),
       host: p.host,
       state,
@@ -258,7 +270,7 @@ export class Hub {
     this.o.store.save({
       code: r.code,
       settings: r.settings,
-      members: r.members.map((m) => ({ name: m.name, tokenHash: m.tokenHash, bot: m.bot, seat: m.seat! })),
+      members: r.members.map((m) => ({ name: m.name, tokenHash: m.tokenHash, bot: m.bot, seat: m.seat!, ...(m.character ? { character: m.character } : {}) })),
       host: r.host,
       init: r.state.init,
       actions: r.state.log.map((l) => l.action),
@@ -339,6 +351,12 @@ export class Hub {
           m.ready = !!msg.ready;
           this.broadcastRoom(r);
         });
+      case 'setCharacter':
+        return this.lobbyOp(conn, ses, (r, m) => {
+          if (!isCharacter(msg.character)) return this.err(conn, 'BAD_CHARACTER', 'Unknown character.');
+          m.character = msg.character;
+          this.broadcastRoom(r);
+        });
       case 'updateSettings':
         return this.lobbyOp(conn, ses, (r, m) => {
           if (r.members.indexOf(m) !== r.host) return this.err(conn, 'NOT_HOST', 'Only the host can change settings.');
@@ -359,7 +377,7 @@ export class Hub {
           if (r.members.length >= r.settings.maxPlayers) return this.err(conn, 'ROOM_FULL', 'The room is full.');
           const level: BotLevel = msg.level === 'easy' ? 'easy' : 'normal';
           const botName = freeName('Bot', r.members.map((x) => x.name)); // names are unique, ignoring case (GitHub #1)
-          r.members.push({ name: botName, tokenHash: null, bot: level, conn: null, ready: true, seat: null, disconnectedAt: null });
+          r.members.push({ name: botName, tokenHash: null, bot: level, conn: null, ready: true, seat: null, disconnectedAt: null, character: botCharacter(r.members) });
           this.broadcastRoom(r);
         });
       case 'kick':
@@ -568,6 +586,8 @@ export class Hub {
       x.seat = `p${i + 1}`;
       x.ready = true;
     });
+    // D60: everyone plays as a character; a player who never picked one gets one.
+    for (const x of r.members) if (!x.character) x.character = botCharacter(r.members);
     this.o.log(`[room ${r.code}] started with ${r.members.length} players`);
     this.persist(r);
     this.schedule(r);
@@ -607,12 +627,14 @@ export class Hub {
       const p = log.players[i];
       const botName = nameTaken(p.name, taken) ? freeName('Bot', taken) : p.name;
       taken.push(botName);
-      return { name: botName, tokenHash: null, bot: p.bot ?? 'normal', conn: null, ready: true, seat: null, disconnectedAt: null };
+      return { name: botName, tokenHash: null, bot: p.bot ?? 'normal', conn: null, ready: true, seat: null, disconnectedAt: null, character: botCharacter(seats.filter((s): s is Member => !!s)) };
     });
     members.forEach((x, i) => {
       x.seat = `p${i + 1}`;
       x.ready = true;
     });
+    // D60: everyone plays as a character; a player who never picked one gets one.
+    for (const x of members) if (!x.character) x.character = botCharacter(members);
     r.members = members;
     r.host = members.indexOf(host);
     r.state = state;
@@ -755,6 +777,7 @@ export class Hub {
       ...(m.bot ? { bot: m.bot } : {}),
       ...(this.standIn(m) ? { standIn: true as const } : {}),
       ...(i === r.host ? { host: true as const } : {}),
+      ...(m.character ? { character: m.character } : {}),
     }));
   }
 

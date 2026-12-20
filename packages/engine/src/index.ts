@@ -31,3 +31,4 @@ export { chooseAction, type BotLevel } from './bot';
 export { actionCost } from './actions';
 export { nameKey, nameTaken, freeName } from './names';
 export { seedRng, nextU32, randInt, shuffle } from './rng';
+export { CHARACTER_IDS, CHARACTERS_READY, isCharacter, pickCharacter, type CharacterId } from './characters';

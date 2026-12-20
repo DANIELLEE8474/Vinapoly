@@ -124,7 +124,9 @@ function TokenLayer({
   pawns,
   unit,
   quarter,
+  characters,
 }: {
+  characters?: Record<PlayerId, string | undefined>;
   players: PlayerView['players'];
   current: PlayerId;
   pawns: PawnHops;
@@ -184,7 +186,7 @@ function TokenLayer({
             const sign = along[0] * -left[0] + along[1] * -left[1] < 0 || (along[0] * -left[0] + along[1] * -left[1] === 0 && along[0] * down[0] + along[1] * down[1] < 0) ? -1 : 1;
             const per = Math.min(here.length, 4);
             const lanes = Math.ceil(here.length / 4);
-            const a = ((k % 4) - (per - 1) / 2) * 1.05 * sign;
+            const a = ((k % 4) - (per - 1) / 2) * 1.5 * sign;
             const c = (Math.floor(k / 4) - (lanes - 1) / 2) * 0.9;
             dx = a * along[0] + c * n[0];
             dy = a * along[1] + c * n[1];
@@ -211,7 +213,7 @@ function TokenLayer({
             }}
             title={p.id}
           >
-            <Pawn seat={p.id} color={playerColor(p.id)} hop={hops[p.id] ?? 0} />
+            <Pawn seat={p.id} color={playerColor(p.id)} hop={hops[p.id] ?? 0} character={characters?.[p.id]} />
           </div>
         );
       })}
@@ -301,6 +303,7 @@ export function Board({
   mode = '2d',
   spin = 0,
   pieces = null,
+  characters,
   float,
 }: {
   view: PlayerView;
@@ -315,6 +318,8 @@ export function Board({
   spin?: number;
   /** D53: the building set the 3D board's houses and hotels are drawn with (null = the CSS buildings). */
   pieces?: PieceSet | null;
+  /** D60: each seat's character, drawn as its pawn. */
+  characters?: Record<PlayerId, string | undefined>;
   /** 3D only: controls drawn flat over the board's middle, so they stay easy to read and press. */
   float?: ReactNode;
 }) {
@@ -450,7 +455,7 @@ export function Board({
             })}
           </div>
         )}
-        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} quarter={quarter} />
+        <TokenLayer players={view.players} current={view.turn.current} pawns={pawns} unit={unit} quarter={quarter} characters={characters} />
       </div>
       {is3d && unit && (
         <Suspense fallback={null}>

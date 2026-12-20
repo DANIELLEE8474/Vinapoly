@@ -15,6 +15,7 @@ import {
 } from '@vinapoly/engine';
 import { Board, usePawnHops } from './Board';
 import { cardText, money, playerColor, tileName, setLandmarkNames } from './format';
+import { Avatar } from './characters';
 import { TileCard } from './TileCard';
 import { TradeDialog, sideText } from './TradeDialog';
 import { PayDialog } from './Notes';
@@ -37,6 +38,8 @@ export interface GameViewProps {
   /** The seat this screen acts for (hot-seat: whoever is being controlled). */
   me: PlayerId | null;
   names: Record<PlayerId, string>;
+  /** D60: each seat's character (avatar and pawn); a seat without one keeps its colour token / CSS pawn. */
+  characters?: Record<PlayerId, string | undefined>;
   act: (a: Action) => void;
   log: LogLine[];
   /** Epoch ms when the server acts for the waiting player. */
@@ -566,7 +569,7 @@ export function GameView(props: GameViewProps) {
             onClick={() => props.onPickPlayer?.(p.id)}
           >
             <div className="pc-head">
-              <span className="token" style={{ background: playerColor(p.id) }} />
+              <Avatar character={props.characters?.[p.id]} color={playerColor(p.id)} />
               <b>{name(p.id)}</b>
               {props.bots?.includes(p.id) && <span className="tag">bot</span>}
               {p.id === me && <span className="tag">bạn</span>}
@@ -622,6 +625,7 @@ export function GameView(props: GameViewProps) {
           mode={boardView.mode}
           spin={boardView.spin}
           pieces={pieces}
+          characters={props.characters}
           float={float}
           selected={selected}
           onSelect={(t) => {
@@ -652,7 +656,7 @@ export function GameView(props: GameViewProps) {
             </div>
           ))}
         </div>
-        {me && <MyHud view={view} me={me} name={name} worth={worth(me)} onTile={setSelected} onAutoPay={setAutoPay} />}
+        {me && <MyHud view={view} me={me} name={name} character={props.characters?.[me]} worth={worth(me)} onTile={setSelected} onAutoPay={setAutoPay} />}
       </aside>
 
       <button className="btn exit-btn" onClick={() => setConfirmExit(true)}>

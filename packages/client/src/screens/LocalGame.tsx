@@ -15,9 +15,11 @@ import {
 } from '@vinapoly/engine';
 import { GameView, type LogLine } from '../game/GameView';
 import { eventsToLines } from '../game/lines';
+import { fillCharacters } from '../game/characters';
 
 export interface LocalSetup {
-  players: Array<{ name: string; bot: boolean }>;
+  /** `character` (D60): the seat's zodiac character; saves from before it get one when loaded. */
+  players: Array<{ name: string; bot: boolean; character?: string }>;
   options: Partial<GameOptions>;
 }
 
@@ -47,6 +49,10 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
       createGame({ seed: `${Date.now()}-${Math.random()}`, playerCount: setup.players.length, options: setup.options }),
   );
   const names = useMemo(() => Object.fromEntries(setup.players.map((p, i) => [`p${i + 1}`, p.name])), [setup]);
+  const characters = useMemo(() => {
+    const c = fillCharacters(setup.players.map((p) => p.character), () => 0);
+    return Object.fromEntries(c.map((x, i) => [`p${i + 1}`, x]));
+  }, [setup]);
   const bots = setup.players.flatMap((p, i) => (p.bot ? [`p${i + 1}`] : []));
   const name = (id: PlayerId | null) => (id ? names[id] ?? id : 'Ngân hàng');
   const [log, setLog] = useState<LogLine[]>([]);
@@ -112,6 +118,7 @@ export function LocalGame({ setup, initial, onExit }: { setup: LocalSetup; initi
         legal={legal}
         me={me}
         names={names}
+        characters={characters}
         act={act}
         log={log}
         waitingFor={waiting}

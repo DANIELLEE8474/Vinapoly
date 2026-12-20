@@ -20,6 +20,7 @@ or deck order).
 | joinRoom | code (5 chars) | lobby only, unless your token already has a seat there |
 | leaveRoom | | lobby: frees the place. Game: the seat is kept (D17); the last real player leaving closes the room and saves the game log (D29) |
 | setReady | ready | lobby |
+| setCharacter | character (`ty`, `suu`, `dan`, `meo`, `thin`, `ti`, `ngo`; D60) | lobby; `SeatInfo.character` carries it |
 | updateSettings | settings (partial) | host, lobby; un-readies everyone |
 | addBot | level 'easy' \| 'normal' | host, lobby |
 | kick | index | host, lobby; closes the kicked socket with 4001 |

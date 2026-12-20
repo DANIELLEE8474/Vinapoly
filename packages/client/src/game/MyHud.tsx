@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 import { BOARD, CARD_BY_ID, DENOMINATIONS, OWNABLE_TILES, toWallet, type PlayerId, type PlayerView } from '@vinapoly/engine';
 import { GROUP_COLORS, GROUP_NAMES, money, playerColor, tileName } from './format';
+import { Avatar } from './characters';
 import { NOTE_COLORS } from './Notes';
 import { TileArt } from './TileArt';
 
@@ -31,6 +32,7 @@ export function MyHud({
   worth,
   onTile,
   onAutoPay,
+  character,
 }: {
   view: PlayerView;
   me: PlayerId;
@@ -38,6 +40,8 @@ export function MyHud({
   worth: number;
   onTile: (tile: number) => void;
   onAutoPay: (on: boolean) => void;
+  /** D60: the seat's character, shown as the HUD's portrait. */
+  character?: string;
 }) {
   const [open, setOpen] = useState(true);
   const p = view.players.find((x) => x.id === me);
@@ -51,7 +55,7 @@ export function MyHud({
   return (
     <section className={`my-hud${open ? '' : ' closed'}`} style={{ '--me': playerColor(me) } as CSSProperties} aria-label="Thông tin của bạn">
       <header className="hud-head" onClick={() => setOpen(!open)}>
-        <span className="token" style={{ background: playerColor(me) }} />
+        <Avatar character={character} color={playerColor(me)} />
         <b className="hud-name">{name(me)}</b>
         {myTurn && !p.bankrupt && <span className="tag ok">lượt của bạn</span>}
         {p.inJail && <span className="tag warn">trong tù</span>}

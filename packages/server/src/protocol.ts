@@ -25,6 +25,8 @@ export interface SeatInfo {
   /** Disconnected longer than the grace period: a bot plays this seat until they come back (D16). */
   standIn?: true;
   host?: true;
+  /** D60: the seat's character (a zodiac animal), picked in the lobby; cosmetic. */
+  character?: string;
 }
 
 export type ClientMsg =
@@ -33,6 +35,7 @@ export type ClientMsg =
   | { type: 'joinRoom'; code: string }
   | { type: 'leaveRoom' }
   | { type: 'setReady'; ready: boolean }
+  | { type: 'setCharacter'; character: string }
   | { type: 'updateSettings'; settings: Partial<RoomSettings> }
   | { type: 'addBot'; level?: BotLevel }
   | { type: 'kick'; index: number }

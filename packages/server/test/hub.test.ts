@@ -66,6 +66,29 @@ describe('hub', () => {
     hub.shutdown();
   });
 
+  it('characters: picked in the lobby, checked, given to bots and to anyone without one at the start (D60)', () => {
+    const hub = new Hub({ log: quiet, botDelayMs: 10 });
+    const a = join(hub, 'An');
+    hub.handle(a, { type: 'createRoom', settings: { maxPlayers: 4, turnTimer: 0 } });
+    hub.handle(a, { type: 'setCharacter', character: 'dragon' });
+    expect(a.last('error')!.code).toBe('BAD_CHARACTER');
+    hub.handle(a, { type: 'setCharacter', character: 'meo' });
+    expect(a.last('room')!.players[0].character).toBe('meo');
+    hub.handle(a, { type: 'addBot' });
+    const bot = a.last('room')!.players[1].character;
+    expect(bot).toBeTruthy();
+    expect(bot).not.toBe('meo');
+    const b = join(hub, 'Bình');
+    hub.handle(b, { type: 'joinRoom', code: a.last('room')!.code });
+    hub.handle(b, { type: 'setReady', ready: true });
+    hub.handle(a, { type: 'startGame' });
+    const seats = a.last('room')!.players;
+    expect(seats.every((p) => !!p.character)).toBe(true);
+    hub.handle(a, { type: 'setCharacter', character: 'ty' });
+    expect(a.last('error')!.code).toBe('ROOM_STARTED');
+    hub.shutdown();
+  });
+
   it('names are unique in a room, ignoring case (GitHub #1)', () => {
     const hub = new Hub({ log: quiet });
     const a = join(hub, 'PlayerA');

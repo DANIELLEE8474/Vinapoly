@@ -16,6 +16,8 @@ export interface SeatInfo {
   /** A bot plays this seat until the disconnected player comes back (D16). */
   standIn?: true;
   host?: true;
+  /** D60: the seat's character (a zodiac animal), picked in the lobby. */
+  character?: string;
 }
 
 /** A saved game (D29): GET /api/logs lists these; a room can continue one. */
