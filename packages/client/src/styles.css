@@ -1264,45 +1264,17 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 }
 .m-congan-words span { font-size: 0.9em !important; color: rgba(140, 20, 12, 0.82) !important; text-shadow: none; }
 
-/* Bắt đầu (game/models/BatDau.tsx, D51): a brick plaza, the chequered start line, the welcome gate, Km 0. */
-.m-plaza {
-  background:
-    linear-gradient(90deg, rgba(110, 40, 20, 0.25) 0.04em, transparent 0.04em) 0 0 / 0.8em 0.4em,
-    linear-gradient(rgba(110, 40, 20, 0.25) 0.04em, transparent 0.04em) 0 0 / 0.8em 0.4em,
-    linear-gradient(135deg, #cf8a68, #b8714f);
-  box-shadow: inset 0 0 0.8em rgba(70, 25, 10, 0.4) !important;
+/* Bắt đầu (game/models/BatDau.tsx, D51 / D58): a chequered square with "BẮT ĐẦU" on a red plate in its middle. */
+.m-chequer {
+  background: repeating-conic-gradient(#f7f3ea 0 25%, #1f1d1b 0 50%) 0 0 / 1.55em 1.55em;
+  box-shadow: inset 0 0 0 0.12em #1f1d1b !important;
 }
-.m-start-line { background: repeating-conic-gradient(#f7f3ea 0 25%, #1f1d1b 0 50%) 0 0 / 0.45em 0.45em; box-shadow: none !important; }
-.m-go-arrow {
-  clip-path: polygon(0 50%, 34% 0, 34% 28%, 100% 28%, 100% 72%, 34% 72%, 34% 100%);
-  background: rgba(255, 246, 225, 0.85); box-shadow: none !important;
+.m-go-plate {
+  display: flex; align-items: center; justify-content: center; border-radius: 0.25em;
+  background: linear-gradient(#d33a2c, #a8231a) 50% 50% / calc(100% - 0.24em) calc(100% - 0.24em) no-repeat, #f2c94c !important;
+  box-shadow: 0 0.12em 0.3em rgba(0, 0, 0, 0.5) !important;
 }
-.m-go-words span { font-size: 1.15em !important; color: #ffd84a !important; text-shadow: 0 0.05em 0 rgba(90, 30, 10, 0.55); }
-.m-gate-stone { background: linear-gradient(#b9b1a2, #918a7d); }
-.m-gate-pillar {
-  background:
-    linear-gradient(#f2c94c 0 0) 0 12% / 100% 0.1em no-repeat,
-    linear-gradient(#f2c94c 0 0) 0 88% / 100% 0.1em no-repeat,
-    linear-gradient(90deg, #c8352a, #a8231a);
-}
-.m-gate-gold { background: linear-gradient(#f6d77a, #c99a2e); }
-.m-gate-banner { background: #9c1c14; }
-.m-gate-banner-face {
-  display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(#d33a2c, #a8231a) 50% 50% / calc(100% - 0.16em) calc(100% - 0.16em) no-repeat, #f2c94c !important;
-}
-.m-gate-banner-face span { font: 800 1.3em/1 var(--font-body); letter-spacing: 0.06em; color: #ffd84a; white-space: nowrap; text-shadow: 0 0.05em 0 rgba(0, 0, 0, 0.45); }
-.m-pot { background: linear-gradient(#a0522d, #7a3a1c); }
-.m-flowers {
-  background:
-    radial-gradient(circle, #ffd84a 0 0.06em, transparent 0.07em) 0 0 / 0.22em 0.2em,
-    radial-gradient(circle, #e8453c 0 0.07em, transparent 0.08em) 0.1em 0.1em / 0.24em 0.22em,
-    #3f8a3a;
-}
-.m-km-post { background: linear-gradient(90deg, #faf8f2, #dcd8ce); }
-.m-km-face { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.18em; box-sizing: border-box; }
-.m-km-face span { font: 800 0.42em/1 var(--font-body); color: #1f1d1b; white-space: nowrap; }
-.m-km-cap { background: linear-gradient(#d8342a, #b0241b); border-radius: 0.5em 0.5em 0 0; }
+.m-go-plate span { font: 800 1.55em/1 var(--font-body); letter-spacing: 0.06em; color: #ffd84a; white-space: nowrap; text-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.45); }
 
 /* Houses and hotels on the 3D board (game/models/Houses.tsx, D52): walls in the owner's colour (--c), a darker roof. */
 .m-upright { transform: rotateZ(calc(-1 * var(--spin, 0deg))); transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
