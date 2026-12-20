@@ -16,7 +16,7 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   flourish on titles, all in `client/src/styles.css` tokens (no dark-mode variant). Fonts in `client/public/assets/fonts`
   (EB Garamond for Vietnamese text; Cinzel has no Vietnamese marks: logo, money, codes only). Tile / deck icons and
   the Đông Sơn drum face are SVG in `game/Icons.tsx`; never emoji on the board.
-- 2D / 3D (D43): pure CSS 3D (three.js only for Sculta .glb models, D48, and the dice tray, D50). `.board-stage.is3d` tilts (`--tilt`) and turns (`--spin`) the same
+- 2D / 3D (D43): pure CSS 3D (three.js only for .glb models: Sculta's, D48, and building sets, D53; and the dice tray, D50). `.board-stage.is3d` tilts (`--tilt`) and turns (`--spin`) the same
   `.board` under a perspective (`preserve-3d`: never put `filter` / `overflow` other than visible on `.board`, the
   token layer or `.token3d`, it flattens them); pawns stand via `rotate: x -tilt` after un-turning `.token3d`;
   controls float flat in `.board-float` (`float` prop of Board), with the dice tray (D50) in them. Choice in
@@ -27,9 +27,17 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
   by Board (`useModelUnit`). Listed in `game/models/index.tsx` `TILE_MODELS` (tile, turn, shift, pawn spots; pawns
   line up along the model's own x), drawn on the 3D board only, the tile's own text hidden (`.has-model`); materials
   `.m-*` in styles.css. Done: jail (`Jail.tsx`, fills its tile, "NHÀ TÙ" on the yard), Bò sữa Long Thành (`BoSua.tsx`, D47: rest stop with milk shop, signboard, coach; the cow statue is a Sculta .glb, D48),
-  Vào tù (`CongAn.tsx`, D49: ward police station, the officer a Sculta .glb). Keep .glb pieces clear of CSS parts
+  Vào tù (`CongAn.tsx`, D49: ward police station, the officer a Sculta .glb), Bắt đầu (`BatDau.tsx`, D51: welcome gate
+  over the start line, Km 0; the gate group is `.m-upright`, turning back by -spin, and its pawn spot is in screen axes:
+  `upright` in `TILE_MODELS`). Keep .glb pieces clear of CSS parts
   that could stand in front of them: the WebGL layer always draws over the DOM.
   Check a model with close-ups at the four turns (spin 0 / 90 / 180 / 270).
+- Houses / hotels on the 3D board (D52, `models/Houses.tsx`): 3D buildings on the tile's head band, built in screen
+  axes inside `.m-upright`; Board measures the tall / wide tiles and their bands (`useModelUnit` `tall` / `wide`); the flat
+  `.houses` are hidden in 3D. Building sets (D53, `game/pieceSets.ts`): .glb houses / hotels taken from the PO's Katan
+  repo (`../Catan` `client/public/assets/models/<set>-settlement.glb` = house, `<set>-capital.glb` = hotel; Y-up, meshopt,
+  `player...` materials tinted with the owner's colour via `Glb tint`); only the model files are taken, never code.
+  Trial: chosen on the 3D board ("Nhà: ..."), localStorage `vinapoly.pieces`, one set (Phố Hội) for every owner.
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

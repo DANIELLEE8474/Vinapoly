@@ -1,0 +1,84 @@
+// Houses and hotels on the 3D board (D52): small CSS 3D buildings in the owner's colour (--c, like their pawn and
+// the 2D icons), standing on the tile's head band as on a printed board. The band is always at the tile's top on
+// screen (the tile's face turns back against the board's turn, D45), so the row is built in screen axes inside a
+// group turned back by -spin: x to the right on screen, y towards the viewer. A building rises out of the band
+// when it is built (`.m-built`).
+// Units: a tenth of a corner tile's side (the model layer's em), as for the corner models.
+import type { CSSProperties, ReactNode } from 'react';
+import { Box, GableRoof, Glb, Ground, Group } from './kit';
+import type { PieceSet } from '../pieceSets';
+
+/** A tile's shape on screen and its band, in model units (measured by Board). */
+export interface TileBox {
+  /** On-screen width and height of the tile. */
+  w: number;
+  h: number;
+  /** Height of its head band. */
+  band: number;
+}
+
+const HOUSE_W = 0.82;
+const HOUSE_STEP = 1.25;
+
+/** One house: walls with a door and a window on the front, a gable roof with the ridge across the screen. */
+function House({ x }: { x: number }) {
+  const d = 0.82;
+  const h = 0.7;
+  return (
+    <Group at={[x, 0, 0]} className="m-built">
+      <Ground at={[0.12, 0.1]} w={HOUSE_W + 0.25} d={d + 0.2} mat="m-house-shadow" />
+      <Box at={[0, 0, 0]} w={HOUSE_W} d={d} h={h} mat="m-house" faces={{ s: { className: 'm-house-front' } }} />
+      <GableRoof at={[0, 0, h]} w={HOUSE_W} d={d} rh={0.55} o={0.1} mat="m-house-roof" gable="m-house" />
+    </Group>
+  );
+}
+
+/** The hotel: a long block with two rows of lit windows, a red-tiled roof and a gold sign over the door. */
+function Hotel({ wide }: { wide: boolean }) {
+  const w = wide ? 3.6 : 3.3;
+  const d = 1.15;
+  const h = 1.35;
+  return (
+    <Group className="m-built">
+      <Ground at={[0.15, 0.12]} w={w + 0.3} d={d + 0.25} mat="m-house-shadow" />
+      <Box at={[0, 0, 0]} w={w} d={d} h={h} mat="m-hotel" faces={{ s: { className: 'm-hotel-front' }, n: { className: 'm-hotel-front' } }} />
+      <GableRoof at={[0, 0, h]} w={w} d={d} rh={0.6} o={0.14} mat="m-hotel-roof" gable="m-hotel" />
+      <Box at={[0, d / 2 + 0.04, 0.95]} w={1.2} d={0.08} h={0.3} mat="m-hotel-sign" />
+    </Group>
+  );
+}
+
+/** A building set's model (D53) rising out of the band, with the same soft shadow as the CSS ones. */
+function SetPiece({ x = 0, model, color, shadow }: { x?: number; model: PieceSet['house'] & { hide?: string[] }; color: string; shadow: [number, number] }) {
+  return (
+    <Group at={[x, 0, 0]} className="m-built">
+      <Ground at={[0.1, 0.1]} w={shadow[0]} d={shadow[1]} mat="m-house-shadow" />
+      {/* Keyed by colour: a traded tile repaints its building (the WebGL layer reads the tint once). */}
+      <Glb key={color} src={model.src} scale={model.scale} turn={model.turn} tint={color} hide={model.hide} />
+    </Group>
+  );
+}
+
+/** The buildings on one owned tile; `n` = 1..4 houses, 5 = a hotel. Placed at the tile's centre by Board. */
+export function TileBuildings({ n, color, box, set = null }: { n: number; color: string; box: TileBox; set?: PieceSet | null }): ReactNode {
+  if (!n) return null;
+  // The band's middle, from the tile's centre, towards the top of the screen.
+  const y = -(box.h / 2 - box.band / 2);
+  return (
+    <div className="m-group m-upright" style={{ '--c': color } as CSSProperties}>
+      <Group at={[0, y, 0]}>
+        {set ? (
+          n === 5 ? (
+            <SetPiece key="hotel" model={set.hotel} color={color} shadow={[3.4, 1.6]} />
+          ) : (
+            Array.from({ length: n }, (_, k) => <SetPiece key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} model={set.house} color={color} shadow={[1.2, 1.1]} />)
+          )
+        ) : n === 5 ? (
+          <Hotel key="hotel" wide={box.w > box.h} />
+        ) : (
+          Array.from({ length: n }, (_, k) => <House key={k} x={(k - (n - 1) / 2) * HOUSE_STEP} />)
+        )}
+      </Group>
+    </div>
+  );
+}

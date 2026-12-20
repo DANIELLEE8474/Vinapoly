@@ -135,12 +135,30 @@ export function Ground({ at, w, d, mat, turn = 0 }: { at: [number, number]; w: n
  * sits in the CSS scene: it follows the board's tilt, turn and lift like every CSS part. The .glb is Z-up in model
  * units (1 = a tenth of the tile's side, the same as `at`), its +X to the model's x, its +Y to the model's north (-y).
  */
-export function Glb({ src, at = [0, 0, 0], turn = 0, scale = 1 }: { src: string; at?: [number, number, number]; turn?: number; scale?: number }) {
+export function Glb({
+  src,
+  at = [0, 0, 0],
+  turn = 0,
+  scale = 1,
+  tint,
+  hide,
+}: {
+  src: string;
+  at?: [number, number, number];
+  turn?: number;
+  scale?: number;
+  /** Colour for the model's `player...` materials (D53: a building set in its owner's colour). */
+  tint?: string;
+  /** Node names (their endings) to leave out. */
+  hide?: string[];
+}) {
   return (
     <div
       className="m-group glb-anchor"
       data-glb={src}
       data-scale={scale}
+      data-tint={tint}
+      data-hide={hide?.join(',')}
       style={{ transform: `translate3d(${em(at[0])}, ${em(at[1])}, ${em(at[2])}) rotateZ(${turn}deg)` }}
     />
   );

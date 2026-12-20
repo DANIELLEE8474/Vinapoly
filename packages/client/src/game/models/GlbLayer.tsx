@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const NEAR = 1;
 
@@ -20,12 +21,19 @@ function cssMatrix(el: HTMLElement, stop: HTMLElement): DOMMatrix {
       const [ox = 0, oy = 0, oz = 0] = cs.transformOrigin.split(' ').map((v) => parseFloat(v) || 0);
       local.translateSelf(ox, oy, oz).multiplySelf(new DOMMatrix(cs.transform)).translateSelf(-ox, -oy, -oz);
     }
+    // The `scale` property (a building rising as it is built, `.m-built`) is applied before `transform`.
+    if (cs.scale && cs.scale !== 'none') {
+      const [sx = 1, sy = sx, sz = 1] = cs.scale.split(' ').map(parseFloat);
+      const [ox = 0, oy = 0, oz = 0] = cs.transformOrigin.split(' ').map((v) => parseFloat(v) || 0);
+      local.translateSelf(ox, oy, oz).scaleSelf(sx, sy, sz).translateSelf(-ox, -oy, -oz);
+    }
     m = local.multiply(m);
   }
   return m;
 }
 
-const loader = new GLTFLoader();
+// Building sets (D53) are meshopt-compressed, as the Katan repo ships them.
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const scenes = new Map<string, Promise<THREE.Object3D>>();
 function loadModel(src: string): Promise<THREE.Object3D> {
   let p = scenes.get(src);
@@ -107,9 +115,27 @@ export default function GlbLayer() {
           placed.set(el, holder);
           scene.add(holder);
           obj = holder;
+          const tint = el.dataset.tint;
+          const hide = el.dataset.hide?.split(',').filter(Boolean) ?? [];
           loadModel(el.dataset.glb!).then(
             (m) => {
-              holder.add(m.clone());
+              const copy = m.clone();
+              copy.traverse((o) => {
+                // Parts a piece leaves out (a capital keeps one of its three flags).
+                if (hide.some((h) => o.name.endsWith(h))) o.visible = false;
+                // `player...` materials take the owner's colour (D53), on this copy only.
+                const mesh = o as THREE.Mesh;
+                if (tint && mesh.isMesh) {
+                  const paint = (mt: THREE.Material) => {
+                    if (!mt.name.startsWith('player')) return mt;
+                    const c = mt.clone() as THREE.MeshStandardMaterial;
+                    c.color?.set(tint);
+                    return c;
+                  };
+                  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(paint) : paint(mesh.material);
+                }
+              });
+              holder.add(copy);
               dirty = true;
             },
             () => {},

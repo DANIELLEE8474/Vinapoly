@@ -3,11 +3,12 @@
 // Units: a model is built on its tile as a 10 x 10 square (1 unit = a tenth of the tile's side); Board measures the
 // tile and sets that size, so a model fills its tile exactly on every screen.
 import type { ReactNode } from 'react';
-import { FREE_PARKING, GO_TO_JAIL, JAIL } from '@vinapoly/engine';
+import { FREE_PARKING, GO, GO_TO_JAIL, JAIL } from '@vinapoly/engine';
 import { Group } from './kit';
 import { JailModel, JAIL_SPOTS, JAIL_TURN } from './Jail';
 import { BoSuaModel, BO_SUA_SPOT } from './BoSua';
 import { CongAnModel, CONG_AN_SPOT, CONG_AN_TURN } from './CongAn';
+import { BatDauModel, BAT_DAU_SPOT } from './BatDau';
 
 export interface TileModel {
   tile: number;
@@ -18,9 +19,14 @@ export interface TileModel {
   draw: () => ReactNode;
   /** Pawn spots in the model's own axes: `inside` for a pawn held there (in jail), `outside` for everyone else. */
   spots?: { inside: [number, number]; outside: [number, number] };
+  /** The model turns back against the board's turn (a square corner whose front always faces the viewer): its
+   *  spots are in screen axes (x right, y towards the viewer). */
+  upright?: boolean;
 }
 
 export const TILE_MODELS: TileModel[] = [
+  // The whole go corner, a welcome gate over the start line (D51); it faces the board's bottom edge.
+  { tile: GO, turn: 0, shift: [0, 0], draw: () => <BatDauModel />, spots: { inside: BAT_DAU_SPOT, outside: BAT_DAU_SPOT }, upright: true },
   // The whole jail tile (PO 2026-12-18); the gate opens towards the tiles pawns come from (Bắt đầu's side).
   { tile: JAIL, turn: JAIL_TURN, shift: [0, 0], draw: () => <JailModel />, spots: JAIL_SPOTS },
   // The whole free-parking corner, Bò sữa Long Thành (D47); the entrance faces the side column pawns come up from.
@@ -32,8 +38,8 @@ export const TILE_MODELS: TileModel[] = [
 export const modelOn = (tile: number): TileModel | undefined => TILE_MODELS.find((m) => m.tile === tile);
 
 /** A point given in a model's own axes, as an offset (units) from its tile's centre in board axes. */
-export function modelPoint(m: TileModel, [x, y]: [number, number]): [number, number] {
-  const r = (m.turn * Math.PI) / 180;
+export function modelPoint(m: TileModel, [x, y]: [number, number], quarter = 0): [number, number] {
+  const r = ((m.turn - (m.upright ? quarter * 90 : 0)) * Math.PI) / 180;
   return [m.shift[0] + x * Math.cos(r) - y * Math.sin(r), m.shift[1] + x * Math.sin(r) + y * Math.cos(r)];
 }
 

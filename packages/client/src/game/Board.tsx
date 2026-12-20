@@ -5,7 +5,9 @@ import { TileArt } from './TileArt';
 import { Pawn } from './Pawn';
 import { DrumFace, tileIcon } from './Icons';
 import type { BoardMode } from './view3d';
+import type { PieceSet } from './pieceSets';
 import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
+import { TileBuildings, type TileBox } from './models/Houses';
 
 /** D48: the WebGL layer for Sculta-built .glb models, loaded with the 3D board only (three.js stays out of the 2D game). */
 const GlbLayer = lazy(() => import('./models/GlbLayer'));
@@ -142,11 +144,11 @@ function TokenLayer({
         const { row, col, side } = cellOf(tile);
         // 3D tiles with a model (D44): pawns stand at the model's spots, a jailed pawn inside the walls.
         const model = unit ? modelOn(tile) : undefined;
-        const at = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside);
+        const at = model?.spots && modelPoint(model, p.inJail && tile === JAIL ? model.spots.inside : model.spots.outside, quarter);
         const spot = at && unit && [at[0] * unit.em, at[1] * unit.em];
         // Side by side along the model's own x (e.g. along the jail's gateway), not across its walls; elsewhere on
         // the 3D board, side by side across the screen whatever the turn.
-        const r = spot && model ? (model.turn * Math.PI) / 180 : unit ? (-quarter * Math.PI) / 2 : 0;
+        const r = spot && model ? ((model.turn - (model.upright ? quarter * 90 : 0)) * Math.PI) / 180 : unit ? (-quarter * Math.PI) / 2 : 0;
         if (r) [dx, dy] = [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
         // Tokens stand in the outer half of a tile; its name and price sit by the colour band, inside.
         // 3D: pawns stand where the upright face leaves room: at the screen-bottom of a tall tile, on the screen-left
@@ -191,10 +193,15 @@ function TokenLayer({
 interface ModelUnit {
   px: number;
   em: number;
+  /** D52: the side tiles' shapes on screen (tall: the rows at 0°, wide: the columns), for the 3D houses. */
+  tall: TileBox;
+  wide: TileBox;
 }
 
+const sameBox = (a: TileBox, b: TileBox) => Math.abs(a.w - b.w) < 0.01 && Math.abs(a.h - b.h) < 0.01 && Math.abs(a.band - b.band) < 0.01;
+
 /** Measures the model unit while the 3D board is shown (layout sizes: CSS transforms do not change them). */
-function useModelUnit(board: RefObject<HTMLDivElement>, on: boolean): ModelUnit | null {
+function useModelUnit(board: RefObject<HTMLDivElement>, on: boolean, quarter: number): ModelUnit | null {
   const [unit, setUnit] = useState<ModelUnit | null>(null);
   useLayoutEffect(() => {
     const el = board.current;
@@ -207,13 +214,25 @@ function useModelUnit(board: RefObject<HTMLDivElement>, on: boolean): ModelUnit 
       const font = parseFloat(getComputedStyle(el).fontSize);
       if (!corner || !font) return;
       const px = corner.offsetWidth / 10;
-      setUnit((u) => (u && Math.abs(u.px - px) < 0.01 ? u : { px, em: px / font }));
+      // A side tile and its band, as laid out on screen (the face takes the tile's on-screen shape, D45).
+      const box = (cls: string, wide: boolean): TileBox => {
+        const t = el.querySelector<HTMLElement>(`.tile.${cls}`);
+        const band = t?.querySelector<HTMLElement>('.band');
+        const long = t ? Math.max(t.offsetWidth, t.offsetHeight) / px : 10 / 1.9;
+        const short = t ? Math.min(t.offsetWidth, t.offsetHeight) / px : 10 / 1.9;
+        return { w: wide ? long : short, h: wide ? short : long, band: band ? band.offsetHeight / px : 1.75 };
+      };
+      const tall = box('o-tall', false);
+      const wide = box('o-wide', true);
+      setUnit((u) =>
+        u && Math.abs(u.px - px) < 0.01 && sameBox(u.tall, tall) && sameBox(u.wide, wide) ? u : { px, em: px / font, tall, wide },
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [on]);
+  }, [on, quarter]);
   return unit;
 }
 
@@ -251,6 +270,7 @@ export function Board({
   children,
   mode = '2d',
   spin = 0,
+  pieces = null,
   float,
 }: {
   view: PlayerView;
@@ -263,14 +283,16 @@ export function Board({
   mode?: BoardMode;
   /** Degrees the 3D board is turned clockwise. */
   spin?: number;
+  /** D53: the building set the 3D board's houses and hotels are drawn with (null = the CSS buildings). */
+  pieces?: PieceSet | null;
   /** 3D only: controls drawn flat over the board's middle, so they stay easy to read and press. */
   float?: ReactNode;
 }) {
   const festival = view.festivalTile;
   const is3d = mode === '3d';
   const boardRef = useRef<HTMLDivElement>(null);
-  const unit = useModelUnit(boardRef, is3d);
   const quarter = is3d ? ((Math.round(spin / 90) % 4) + 4) % 4 : 0;
+  const unit = useModelUnit(boardRef, is3d, quarter);
   const quarterOdd = quarter % 2 === 1;
   return (
     <div className={`board-stage${is3d ? ' is3d' : ''}`} style={{ '--spin': `${is3d ? spin : 0}deg` } as CSSProperties}>
@@ -348,6 +370,18 @@ export function Board({
               return (
                 <div key={m.tile} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
                   <PlacedModel m={m} />
+                </div>
+              );
+            })}
+            {/* D52: houses and hotels stand on their tiles' head bands. */}
+            {BOARD.map((_, i) => {
+              const ps = view.props[i];
+              if (!ps?.owner || !ps.houses) return null;
+              const { row, col, side } = cellOf(i);
+              const wide = (side === 'left' || side === 'right') !== quarterOdd;
+              return (
+                <div key={`b${i}`} className="model-spot" style={{ left: `calc(${trackPos(col, 0.5)})`, top: `calc(${trackPos(row, 0.5)})` }}>
+                  <TileBuildings n={ps.houses} color={playerColor(ps.owner)} box={wide ? unit.wide : unit.tall} set={pieces} />
                 </div>
               );
             })}
