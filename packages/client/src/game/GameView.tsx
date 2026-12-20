@@ -21,6 +21,7 @@ import { PayDialog } from './Notes';
 import { MyHud } from './MyHud';
 import { IconChance, IconEnvelope, IconTrophy, IconTurn } from './Icons';
 import { useBoardView, type BoardMode } from './view3d';
+import { PIECE_SETS, usePieceSet, type PieceSet } from './pieceSets';
 import { Dice3D } from './Dice3D';
 
 export interface LogLine {
@@ -160,7 +161,24 @@ function ExitConfirm({ note, onStay, onLeave }: { note: string; onStay: () => vo
 }
 
 /** 2D / 3D switch and, in 3D, the turn button: top of the side column; on phones above the board. */
-function ViewSwitch({ mode, onMode, onTurn, where }: { mode: BoardMode; onMode: (m: BoardMode) => void; onTurn: () => void; where: 'side' | 'top' }) {
+function ViewSwitch({
+  mode,
+  onMode,
+  onTurn,
+  where,
+  pieces,
+  onPieces,
+}: {
+  mode: BoardMode;
+  onMode: (m: BoardMode) => void;
+  onTurn: () => void;
+  where: 'side' | 'top';
+  pieces: PieceSet | null;
+  onPieces: (id: string) => void;
+}) {
+  // D53: the 3D board's building set, cycling through the game's own buildings and the sets.
+  const ids = ['', ...PIECE_SETS.map((p) => p.id)];
+  const next = ids[(ids.indexOf(pieces?.id ?? '') + 1) % ids.length];
   return (
     <div className={`view-switch at-${where}`}>
       <div className="seg" role="group" aria-label="Kiểu bàn cờ">
@@ -173,6 +191,11 @@ function ViewSwitch({ mode, onMode, onTurn, where }: { mode: BoardMode; onMode: 
       {mode === '3d' && (
         <button type="button" className="turn-btn" onClick={onTurn} title="Xoay bàn cờ 90°">
           <IconTurn /> Xoay bàn
+        </button>
+      )}
+      {mode === '3d' && (
+        <button type="button" className="turn-btn pieces-btn" onClick={() => onPieces(next)} title="Đổi bộ nhà / khách sạn trên bàn 3D">
+          Nhà: {pieces?.name ?? 'Cơ bản'}
         </button>
       )}
     </div>
@@ -302,6 +325,7 @@ export function GameView(props: GameViewProps) {
   const worth = (id: PlayerId) => netWorth(view as unknown as GameState, id);
 
   const boardView = useBoardView();
+  const [pieces, setPieces] = usePieceSet();
   const is3d = boardView.mode === '3d';
   const deckChest = (
     <DeckCard
@@ -531,12 +555,13 @@ export function GameView(props: GameViewProps) {
   return (
     <div className="game">
       <div className="board-wrap">
-        <ViewSwitch where="top" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} />
+        <ViewSwitch where="top" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} pieces={pieces} onPieces={setPieces} />
         <Board
           view={view}
           pawns={pawns}
           mode={boardView.mode}
           spin={boardView.spin}
+          pieces={pieces}
           float={float}
           selected={selected}
           onSelect={(t) => {
@@ -551,7 +576,7 @@ export function GameView(props: GameViewProps) {
 
       <aside className="side">
         <div className="side-scroll">
-          <ViewSwitch where="side" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} />
+          <ViewSwitch where="side" mode={boardView.mode} onMode={boardView.setMode} onTurn={boardView.turn} pieces={pieces} onPieces={setPieces} />
           {props.topRight}
           {view.players.map((p) => {
             const tiles = OWNABLE_TILES.filter((t) => view.props[t].owner === p.id);

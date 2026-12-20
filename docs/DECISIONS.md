@@ -570,3 +570,34 @@ gợi ý dưới xúc xắc, toast sự kiện, âm thanh, hình ô, font, luậ
 - Test: `client/test/physics.test.ts` (đúng mặt trên, nằm phẳng trong khay, tất định); `pnpm test` chạy cả client.
 (`client GameView.tsx, Dice3D.tsx, dice3d/*, styles.css, package.json (three 0.169.0), test/physics.test.ts`)
 - Khi gộp với D43: xúc xắc khối CSS cũ của bàn 3D bỏ đi; bàn 3D dùng cùng khay xúc xắc này trong bảng điều khiển nổi.
+
+**D51. Mô hình 3D ô Bắt đầu: cổng chào trên vạch xuất phát.** ⏳ *Chờ PO xem.* Theo PO (20/12/2026: "cải thiện 3D"):
+góc cuối cùng còn phẳng nay có mô hình (`models/BatDau.tsx`), phủ trọn ô góc. Tự chốt:
+- Sân lát gạch đỏ; cổng chào hai trụ đỏ viền vàng, băng rôn đỏ chữ vàng "BẮT ĐẦU" (hai mặt), chậu hoa dưới chân trụ;
+  vạch xuất phát ca-rô dưới cổng; cột mốc **Km 0** (trụ trắng, chóp đỏ) phía sau; chữ "+50K" (lương qua Bắt đầu,
+  `ECONOMY.salary`) sơn trên sân; mũi tên trắng chỉ chiều đi (gắn với bàn, không xoay).
+- Ô góc vuông nên cụm cổng (cổng, vạch, Km 0, chữ) xoay ngược theo bàn như chữ trên ô: cổng luôn quay mặt về người
+  xem, băng rôn đọc được ở cả bốn hướng xoay; quân đứng trước cổng theo hướng màn hình (`upright` trong `TILE_MODELS`).
+  Không có mái trên băng rôn: nhìn từ trên xuống, mái che mất chữ.
+(`client models/BatDau.tsx`, `models/index.tsx`, `Board.tsx`, `styles.css`)
+
+**D52. Nhà và khách sạn 3D thật trên bàn 3D.** ⏳ *Chờ PO xem.* Trước đây bàn 3D chỉ kéo cao hình nhà 2D. Nay
+(`models/Houses.tsx`) mỗi nhà là một khối CSS 3D (tường màu chủ đất, mái sẫm, cửa, cửa sổ sáng), khách sạn là dãy dài
+hai hàng cửa sổ, mái ngói đỏ, biển vàng. Đứng trên dải đầu ô (dải luôn ở phía trên ô theo màn hình, D45), quay mặt về
+người xem ở mọi hướng xoay; mọc lên từ dải khi vừa xây (`.m-built`, tắt khi giảm chuyển động). Bàn 2D không đổi.
+Board đo kích thước ô dọc / ô ngang và dải đầu (`useModelUnit`) để đặt nhà đúng chỗ trên mọi màn hình.
+(`client models/Houses.tsx`, `Board.tsx`, `styles.css`)
+
+**D53. Bộ nhà mua được: lấy mô hình từ repo Katan, thử bộ Phố Hội.** ⏳ *Chờ PO xem.* Theo PO (20/12/2026: "trong repo
+Catan có các bộ nhà settlement và metro, lấy các mẫu 3D đó... kiểu như mua mô hình của người chơi, cứ lấy 1 set mẫu
+làm thử"):
+- Chỉ lấy file mô hình (`.glb`), không chép code: `hoian-settlement.glb` = nhà, `hoian-capital.glb` ("metro": cầu
+  Nhật Bản trên hồ sen) = khách sạn, trong `client/public/assets/models/`. Bộ Phố Hội vì hợp chủ đề Việt.
+- `game/pieceSets.ts` `PIECE_SETS` là danh mục bộ nhà (mỗi bộ: mô hình nhà, khách sạn, tỉ lệ, hướng). Vật liệu
+  `player...` của bộ (cửa, đèn lồng) nhận màu chủ đất; khách sạn giữ một cờ (vàng) trong ba cờ của capital.
+  `GlbLayer` nay giải nén meshopt (file Katan nén sẵn), tô màu theo từng mô hình (`Glb tint`), ẩn phần (`hide`) và
+  tính cả thuộc tính `scale` (nhà mọc lên).
+- Tự chốt cho bản thử: chưa có cửa hàng / tài khoản, nên chọn bộ ngay trên bàn 3D bằng nút "Nhà: Cơ bản / Phố Hội"
+  (lưu trên máy, `vinapoly.pieces`), áp cho mọi chủ đất. Khi có cửa hàng thì mỗi người chơi mang bộ mình đã mua.
+- Lưu ý: lớp WebGL luôn vẽ đè lên DOM, nên nhà của bộ có thể che một phần quân cờ / ô góc đứng ngay sau nó.
+(`client game/pieceSets.ts`, `models/Houses.tsx`, `models/GlbLayer.tsx`, `models/kit.tsx`, `GameView.tsx`)
