@@ -815,7 +815,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
   /* Square, and small enough that the near edge (enlarged by the perspective) stays in the column. */
   --size: min((100cqi - 12px) * 0.8, (100vh - 78px) * 1.08);
   width: var(--size); height: var(--size); min-height: 0; margin: 0;
-  transform: translateY(-3%) rotateX(var(--tilt)) rotateZ(var(--spin));
+  transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)) translateY(var(--board-y, -3%)) scale(var(--zoom, 1)) rotateX(var(--tilt)) rotateZ(var(--spin));
   transform-style: preserve-3d;
   transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
   box-shadow: 0 0 0 2px var(--gold-lo), 0 0 0 4px #3a0705, 0 0 0 6px var(--gold), 0 0 0 9px #2a0503, 0 0 70px 20px rgba(0, 0, 0, 0.55);
@@ -855,7 +855,7 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 @media (max-width: 900px) {
   /* Phones: a gentler tilt and a bigger board, so the tile names stay readable. */
   .board-stage.is3d { --tilt: 36deg; --thick: 12px; height: 88vw; min-height: 0; perspective: 1300px; perspective-origin: 50% 40%; }
-  .is3d .board { --size: calc((100cqi - 12px) * 0.94); font-size: clamp(5px, calc(var(--size) / 62), 11px); transform: translateY(-3%) rotateX(var(--tilt)) rotateZ(var(--spin)); }
+  .is3d .board { --size: calc((100cqi - 12px) * 0.94); font-size: clamp(5px, calc(var(--size) / 62), 11px); }
   /* The controls stay over the board (below it the sticky "Lan" panel would cover them), only smaller. */
   .float-panel { top: 56%; width: 66%; max-height: 64%; padding: 7px 9px; gap: 5px; font-size: 12px; border-radius: 12px; }
   .float-panel .btn { min-height: 2em; padding: 2px 11px; }
@@ -881,16 +881,46 @@ input.invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .pstrip .pc-tiles, .pstrip .pc-foot { display: none; }
 .pstrip .pcard.current::before { top: -0.85em; right: 50%; transform: translateX(50%); }
 @media (min-width: 901px) {
-  .game.g3d { grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding-top: 6px; }
-  /* A softer perspective: the near edge grows less, so the board can fill more of the column without spilling. */
-  .board-stage.is3d { height: calc(100vh - 20px); perspective: 2400px; perspective-origin: 50% 34%; }
-  .is3d .board { --size: min((100cqi - 12px) * 0.86, (100vh - 20px) * 1.06); transform: translateY(-7%) rotateX(var(--tilt)) rotateZ(var(--spin)); }
-  .g3d .side { height: calc(100vh - 20px); top: 6px; }
+  /* The board fills the window, centred on it; everything else floats over its margins (as the Katan table):
+     players along the top, the view buttons top-right, the own HUD as a bar along the foot, the turn's log
+     bottom-left, zoom on the right edge. */
+  .game.g3d { display: block; padding: 0; max-width: none; }
+  .g3d .board-stage.is3d { height: 100vh; perspective: 2400px; perspective-origin: 50% 36%; }
+  /* Fitted into the free middle (the Katan table's insets): the own HUD bar keeps ~170px at the foot. */
+  .is3d .board { --size: min((100cqi - 12px) * 0.68, (100vh - 175px) * 1.22); }
+  .g3d .board { --board-y: -10%; }
+  .g3d .float-panel { top: 46%; max-height: 40%; }
+  .g3d .side { position: fixed; inset: 0; z-index: 20; width: 100vw; height: 100vh; display: block; pointer-events: none; }
+  .g3d .side > * { position: absolute; pointer-events: auto; }
+  .g3d .side-scroll { top: 10px; right: 14px; left: auto; bottom: auto; flex: none; overflow: visible; align-items: flex-end; max-width: 330px; }
+  .g3d .turn-log { left: 14px; bottom: 64px; width: 280px; max-height: 26vh; font-size: 0.86em; }
+  .g3d .my-hud { left: 50%; bottom: 8px; transform: translateX(-50%); width: min(980px, calc(100vw - 640px)); max-height: 164px; border-radius: 14px; font-size: 0.9em; }
+  .g3d .my-hud .hud-head { padding: 6px 12px; }
+  .g3d .my-hud .hud-body { flex-direction: row; align-items: flex-start; gap: 18px; padding: 0 12px 10px; overflow-x: auto; }
+  .g3d .my-hud .hud-body > * { flex: none; }
+  .g3d .my-hud .hud-deeds { grid-template-columns: repeat(auto-fill, 4.6em); grid-auto-flow: row; width: 26em; }
 }
 @media (max-width: 900px) {
   /* Phones: the strip scrolls sideways above the board instead of floating over it. */
   .pstrip { position: static; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 8px 4px 4px; scrollbar-width: none; }
 }
+
+/* Zoom and pan (D55): no easing while dragged; a grab cursor once zoomed. */
+.board-stage.is3d { touch-action: none; }
+.board-stage.is3d.dragging .board { transition: none; }
+.board-stage.is3d.dragging, .board-stage.is3d.dragging * { cursor: grabbing !important; }
+.board-stage.is3d.zoomed { overflow: hidden; }
+.zoom-ctl {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%); z-index: 11;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.zoom-ctl button {
+  width: 38px; height: 38px; border-radius: 50%; font: 700 1.25em/1 var(--font-body); cursor: pointer;
+  color: var(--on-dark); background: var(--scrim); border: 1px solid var(--scrim-line); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.zoom-ctl button:hover:not(:disabled) { color: var(--gold-hi); border-color: var(--gold); }
+.zoom-ctl button:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 900px) { .zoom-ctl { right: 6px; top: auto; bottom: 8px; transform: none; flex-direction: row; } .zoom-ctl button { width: 32px; height: 32px; } }
 
 /* ---------- 3D models on the board (D44): CSS 3D faces from game/models/kit.tsx, only on the 3D board */
 .model-layer { position: absolute; inset: 3px; pointer-events: none; transform-style: preserve-3d; }

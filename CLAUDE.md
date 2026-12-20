@@ -42,6 +42,10 @@ Vietnamese property-trading board game ("Cờ Tỷ Phú"), 2-6 players, online +
 - 3D table layout (D54, after the Katan table): on the 3D board the players' cards are a compact strip `.pstrip`
   floating over the board's far edge (`playerCards` in GameView; 2D keeps them in the side column), the side column is
   300px (`.game.g3d`, desktop only: keep 3D layout rules inside `@media (min-width: 901px)`, the phone layout is one column).
+  D55: on desktop 3D the board is centred in the whole window and `.side` is a fixed overlay (view buttons top-right,
+  own HUD a bar along the foot, turn log bottom-left); the board's place is `--board-y` / `--size`. Zoom and pan
+  (`game/zoom3d.ts`: wheel, +/- buttons `.zoom-ctl`, drag; a drag never clicks a tile) via `--zoom` / `--pan-x` /
+  `--pan-y` in `.is3d .board`'s transform.
 - Sculta models (D48): pieces can be `.glb` files built by Sculta from `tools/sculta/*.sculta` (README there), saved
   in `client/public/assets/models/`, placed with `Glb` (kit.tsx, an empty anchor in the CSS model) and drawn by
   `models/GlbLayer.tsx`: a lazy three.js canvas over the stage whose camera copies the stage's CSS perspective and

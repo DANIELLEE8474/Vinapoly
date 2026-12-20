@@ -6,6 +6,7 @@ import { Pawn } from './Pawn';
 import { DrumFace, tileIcon } from './Icons';
 import type { BoardMode } from './view3d';
 import type { PieceSet } from './pieceSets';
+import { useBoardZoom, ZOOM_MAX, ZOOM_MIN } from './zoom3d';
 import { PlacedModel, TILE_MODELS, modelOn, modelPoint } from './models';
 import { TileBuildings, type TileBox } from './models/Houses';
 
@@ -291,11 +292,25 @@ export function Board({
   const festival = view.festivalTile;
   const is3d = mode === '3d';
   const boardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const quarter = is3d ? ((Math.round(spin / 90) % 4) + 4) % 4 : 0;
   const unit = useModelUnit(boardRef, is3d, quarter);
+  const zoom = useBoardZoom(stageRef, is3d);
   const quarterOdd = quarter % 2 === 1;
   return (
-    <div className={`board-stage${is3d ? ' is3d' : ''}`} style={{ '--spin': `${is3d ? spin : 0}deg` } as CSSProperties}>
+    <div
+      ref={stageRef}
+      className={`board-stage${is3d ? ' is3d' : ''}${zoom.dragging ? ' dragging' : ''}${zoom.zoom > 1 ? ' zoomed' : ''}`}
+      style={
+        {
+          '--spin': `${is3d ? spin : 0}deg`,
+          '--zoom': zoom.zoom,
+          '--pan-x': `${zoom.pan[0]}px`,
+          '--pan-y': `${zoom.pan[1]}px`,
+        } as CSSProperties
+      }
+      {...(is3d ? zoom.handlers : {})}
+    >
       <div className="board" ref={boardRef}>
         {is3d && (
           // The board's thickness: four lacquered sides hanging under its edges.
@@ -395,6 +410,20 @@ export function Board({
         </Suspense>
       )}
       {is3d && float && <div className="board-float">{float}</div>}
+      {is3d && (
+        // D55: zoom buttons on the stage's right edge.
+        <div className="zoom-ctl" role="group" aria-label="Phóng to bàn cờ">
+          <button type="button" title="Phóng to (hoặc cuộn chuột)" disabled={zoom.zoom >= ZOOM_MAX} onClick={() => zoom.zoomBy(1.25)}>
+            +
+          </button>
+          <button type="button" title="Thu nhỏ" disabled={zoom.zoom <= ZOOM_MIN} onClick={() => zoom.zoomBy(0.8)}>
+            −
+          </button>
+          <button type="button" title="Về cỡ ban đầu" disabled={zoom.zoom <= ZOOM_MIN && !zoom.pan[0] && !zoom.pan[1]} onClick={zoom.reset}>
+            ⟲
+          </button>
+        </div>
+      )}
     </div>
   );
 }

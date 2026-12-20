@@ -613,3 +613,16 @@ mép bàn. Tự chốt, chỉ cho bàn 3D (bàn 2D giữ nguyên):
 - Nhà / khách sạn tự thân to hơn: nhà cao 0,95 (trước 0,7), mái cao hơn, rộng 0,95; khách sạn 4,1 × 1,3 × 1,75; ô
   ngang (gấp đôi chỗ dọc dải) vẽ nhà to thêm 1,3 lần (`WIDE_GROW`). Bộ Phố Hội to theo (khách sạn 4,3 → 4,9).
 (`client GameView.tsx` `playerCards` / `.pstrip`, `styles.css`, `models/Houses.tsx`, `models/kit.tsx Group scale`, `pieceSets.ts`)
+
+**D55. Bàn 3D chiếm trọn màn hình, phóng to / kéo bàn (theo bàn Katan).** Theo PO (20/12/2026: "vẫn còn nhỏ, với lại
+tại sao bàn cờ lại lệch trái trên PC"; "cứ làm theo Catan repo"). Bàn lệch vì được canh giữa trong phần bên trái cột phải.
+Nay trên máy tính, ở bàn 3D (bàn 2D và điện thoại giữ bố cục cũ):
+- Bàn canh giữa cả cửa sổ, nằm trong vùng trống giữa các lề HUD (như các `--inset-*` của Katan); mọi thứ khác nổi trên
+  lề: dải người chơi ở trên (D54), nút xem / bộ nhà / ngân hàng góc trên phải, **ví của mình thành thanh ngang ở chân
+  màn hình** (tiền và đất xếp một hàng, như bài trên tay ở Katan), diễn biến lượt góc dưới trái, nút phóng ở mép phải.
+  Bảng xúc xắc / nút nằm giữa lòng bàn.
+- **Phóng to / kéo bàn** (`game/zoom3d.ts`): cuộn chuột hoặc nút + / − (1x đến 2,6x), kéo bàn bằng chuột (nút nào cũng
+  được) hoặc ngón tay để di chuyển, nút ⟲ về cỡ ban đầu. Kéo quá 6px thì không tính là bấm ô. Áp bằng `--zoom` /
+  `--pan-x` / `--pan-y` trong transform của `.board`, nên ô vẫn là nút bấm thật và lớp WebGL đi theo. Ở 2,6x một căn nhà
+  to gần bằng quân cờ.
+(`client game/zoom3d.ts`, `Board.tsx`, `styles.css`)
