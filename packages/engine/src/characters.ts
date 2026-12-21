@@ -4,7 +4,7 @@ export const CHARACTER_IDS = ['ty', 'suu', 'dan', 'meo', 'thin', 'ti', 'ngo'] as
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 /** The ones with art in the client so far (`client/public/assets/characters/<id>.webp`): offered to pick and given to bots. */
-export const CHARACTERS_READY: readonly CharacterId[] = ['ty', 'suu', 'meo', 'thin'];
+export const CHARACTERS_READY: readonly CharacterId[] = ['ty', 'suu', 'dan', 'meo', 'thin', 'ti', 'ngo'];
 
 export function isCharacter(x: unknown): x is CharacterId {
   return typeof x === 'string' && (CHARACTER_IDS as readonly string[]).includes(x);

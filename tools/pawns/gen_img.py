@@ -8,7 +8,7 @@ STYLE = ("cute chibi anthropomorphic {a} character, standing upright on two legs
 ANIMALS = {
   'ty':   ('rat', 'wearing a small red Vietnamese ao dai tunic and holding a gold coin'),
   'suu':  ('water buffalo with curved horns', 'wearing a brown farmer shirt and a conical non la hat on its back'),
-  'dan':  ('tiger cub', 'wearing a cozy orange tunic with a yellow belt'),
+  'dan':  ('Lunar New Year tiger mascot, a friendly smiling orange cartoon tiger', 'wearing a red festive tunic with a yellow belt'),
   'meo':  ('cat', 'wearing a blue Vietnamese ao dai tunic with a bell collar'),
   'thin': ('dragon with small horns and a short tail', 'wearing a green jade-patterned royal tunic'),
   'ti':   ('snake standing upright on a coiled tail', 'wearing a purple scholar robe and a little hat'),
@@ -17,7 +17,7 @@ ANIMALS = {
 c = Client('https://black-forest-labs-flux-1-schnell.hf.space/', verbose=False, headers={'Authorization': 'Bearer hf_proxyinjected'}, download_files='dl', analytics_enabled=False)
 for k in (sys.argv[1:] or ANIMALS):
     a, o = ANIMALS[k]
-    for seed in (11, 23):
+    for seed in [int(x) for x in __import__('os').environ.get('SEEDS', '11,23').split(',')]:
         try:
             res, s = c.predict(STYLE.format(a=a, o=o), seed, False, 1024, 1024, 4, api_name='/infer')
         except Exception as e:

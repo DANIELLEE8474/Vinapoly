@@ -670,6 +670,6 @@ bàn nghiêng ép thấp còn ~⅔, nên nhà / khách sạn đứng trên dải
   (đế quân cờ mang màu người chơi để phân biệt); bot và người chưa chọn được gán con chưa ai dùng.
 - Con giáp hiện làm avatar (thẻ người chơi, khung của mình, phòng chờ) và làm quân cờ (hình cả người đứng trên đế màu).
   Chỉ là trang trí: luật không đọc tới.
-- Ảnh làm miễn phí: FLUX.1-schnell vẽ ảnh mẫu, rembg tách nền (`tools/pawns`). Có trước 4 con (Tý, Sửu, Mẹo, Thìn); Dần,
-  Tỵ, Ngọ hiện "sắp có" (`CHARACTERS_READY`). Mô hình 3D (Hunyuan3D-2, miễn phí theo lượt GPU mỗi ngày) làm sau.
+- Ảnh làm miễn phí: FLUX.1-schnell vẽ ảnh mẫu, rembg tách nền (`tools/pawns`). Đủ 7 con từ 21/12 (Tỵ, Ngọ, Dần vẽ
+  sau khi lượt GPU miễn phí hồi; hổ phải mô tả là "linh vật Tết" mới qua bộ lọc của FLUX). `CHARACTERS_READY` liệt kê con đã có ảnh. Mô hình 3D (Hunyuan3D-2, miễn phí theo lượt GPU mỗi ngày) làm sau.
 (`engine characters.ts`, `server hub.ts`, `client game/characters.tsx`, `Home.tsx`, `Online.tsx`, `Pawn.tsx`)
